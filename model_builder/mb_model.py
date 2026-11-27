@@ -49,15 +49,15 @@ def _model_spec():
               note="Location mode: mature-equivalent locations x volume per location. Segment mode: volume growth (Drivers A)"
               if s_ == "a" else None)
         t.row(f"gvol_{s_}", "Volume growth", "%", fmt=F_PCT, italic=True, indent=1, hist_from=1,
-              hist=m(f"{{vol_{s_}}}/[vol_{s_}]-1"), fc=m(f"{{vol_{s_}}}/[vol_{s_}]-1"))
+              hist=m(f"IFERROR({{vol_{s_}}}/[vol_{s_}]-1,\"\")"), fc=m(f"IFERROR({{vol_{s_}}}/[vol_{s_}]-1,\"\")"))
         t.row(f"rpu_{s_}", "Revenue per unit", "NOK '000", fmt=F_NOK,
               hist=m(f"IF({{vol_{s_}}}=0,0,{{rev_{s_}}}/{{vol_{s_}}})"), fc=m(f"IF({{vol_{s_}}}=0,0,{{rev_{s_}}}/{{vol_{s_}}})"))
         t.row(f"px_{s_}", "Price/mix growth", "%", fmt=F_PCT, italic=True, indent=1, hist_from=1,
-              hist=m(f"(1+{{grev_{s_}}})/(1+{{gvol_{s_}}})-1"), fc=m(f"(1+{{grev_{s_}}})/(1+{{gvol_{s_}}})-1"))
+              hist=m(f"IFERROR((1+{{grev_{s_}}})/(1+{{gvol_{s_}}})-1,\"\")"), fc=m(f"IFERROR((1+{{grev_{s_}}})/(1+{{gvol_{s_}}})-1,\"\")"))
         t.row(f"rev_{s_}", "Revenue", "NOKm", bold=True, line=True, hist=HL(f"rev_{s_}"),
               fc=m(f"IF([vol_{s_}]=0,[rev_{s_}]*(1+<vol_{s_}>),[rev_{s_}]*{{vol_{s_}}}/[vol_{s_}])*(1+<px_{s_}>)"))
         t.row(f"grev_{s_}", "Revenue growth", "%", fmt=F_PCT, italic=True, indent=1, hist_from=1,
-              hist=m(f"{{rev_{s_}}}/[rev_{s_}]-1"), fc=m(f"{{rev_{s_}}}/[rev_{s_}]-1"))
+              hist=m(f"IFERROR({{rev_{s_}}}/[rev_{s_}]-1,\"\")"), fc=m(f"IFERROR({{rev_{s_}}}/[rev_{s_}]-1,\"\")"))
         t.blank()
     t.sub("Group – locations")
     t.row("loc", "Locations (end of year)", "#", fmt=F_NUM, bold=True,

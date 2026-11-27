@@ -81,6 +81,10 @@ written before the model, and `LÆRDOM.md` records what in the template did not 
 | ![Elkem report front page](docs/img/elkem_report_p01.png) | ![Elkem investment case](docs/img/elkem_report_p02.png) | ![Elkem deep dive](docs/img/elkem_report_deepdive.png) |
 |---|---|---|
 
+The second consumer case is **Europris ASA** (27 November 2026, [`examples/EPR`](examples/EPR)): Norway's largest discount variety retailer and its
+loss-making Swedish chain ÖoB. A segment build in the data module drives the workbook, values Norway, its openings, the pure plays and ÖoB separately and
+runs the bear and bull stories; the report is 36 pages through the full gate. `LÆRDOM.md` records what the template should get next.
+
 `docs/rapport/skalering.md` lists what a new company needs, what depends on the sector, and a checklist per sector
 (consumer, salmon, oil service, industrials and materials, banks).
 

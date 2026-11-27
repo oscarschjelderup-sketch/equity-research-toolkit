@@ -388,8 +388,11 @@ def quarter_preview(r):
     parts = []
     # seasonality: share of each quarter in the full year, averaged over the full years available
     full_years = sorted({int(l_.split()[1]) for l_ in labels if all(f"Q{i} {l_.split()[1]}" in q["rows"] for i in (1, 2, 3, 4))})
-    lines = [("Revenue", "rev", "n"), ("EBITDA reported", "ebitda", "n"), ("EBITDA after leases", "ebitdaal", "n"), ("EBIT adj.", "ebit_adj", "n"),
-             ("Net profit", "np", "n"), ("EPS (NOK)", "eps", "n2")]
+    lines = q.get("preview_lines") or [("Revenue", "rev", "n"), ("EBITDA reported", "ebitda", "n"), ("EBITDA after leases", "ebitdaal", "n"),
+                                       ("EBIT adj.", "ebit_adj", "n"), ("Net profit", "np", "n"), ("EPS (NOK)", "eps", "n2")]
+    # opt-in (QUARTERS['q4_residual']): when the quarter to preview closes a year whose first three quarters are reported, our quarter is the
+    # full-year model less those quarters – the same Q4 as the model and the text, instead of a seasonality split
+    resid = bool(q.get("q4_residual")) and nq == 4 and all(f"Q{i} {ny}" in q["rows"] for i in (1, 2, 3))
     ya = f"Q{nq} {ny - 1}"
     cons = (r.consensus().get("quarter") or {})
     rows = []
@@ -398,6 +401,9 @@ def quarter_preview(r):
         yrs_used = full_years[-2:]
         est_note = (f"Our quarter EST = the full-year forecast for {ny}E × the average share of Q{nq} in the full year over {', '.join(map(str, yrs_used))} "
                     f"(a seasonality split of the annual model, not a separate quarterly forecast).")
+        if resid:
+            est_note = (f"Our quarter EST = the full-year forecast for {ny}E less the reported Q1-Q3 {ny} (the explicit Q4 that closes the model's "
+                        f"first forecast year).")
         for lab, key, kind in lines:
             fy = r.val(key, ny)
             shares = []
@@ -407,6 +413,9 @@ def quarter_preview(r):
                 if tot and qv is not None and key != "eps":
                     shares.append(qv / tot)
             est = fy * statistics.mean(shares) if (shares and isnum(fy)) else None
+            if resid:
+                part = [q["rows"][f"Q{i} {ny}"].get(key) for i in (1, 2, 3)]
+                est = fy - sum(part) if (isnum(fy) and all(isnum(x) for x in part)) else None
             if key == "eps" and est is None:
                 np_est = None
                 for rr in rows:

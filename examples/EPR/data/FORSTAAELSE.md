@@ -109,17 +109,18 @@ publisert prissammenligning. Det er en oppgave for prissporeren (skalering.md).
 
 | Dato | Hendelse | Pris | Kilde |
 |---|---|---|---|
-| 13. des 2019 (oppdraget sa 2020; riktig er 2019) | Europris kjøpte 20 % av Runsvengruppen AB (ÖoB) med betaling i 4 349 695 egne aksjer à NOK 26,48 | NOK 115 mill. for 20 %, dvs. egenkapitalverdi NOK 574 mill. for 100 %; prising på EV/EBITDA 7,7x justert for netto gjeld og arbeidskapital | F6c (årsrapport 2019) |
+| Juni 2018 (kunngjort 18. jun 2018) – oppgjort 13. des 2019 | Europris kjøpte 20 % av Runsvengruppen AB (ÖoB) i juni 2018 og regnskapsførte posten som tilknyttet selskap fra 2018 (resultatandel NOK 6,4 mill. for 2018). Kjøpesummen ble gjort opp 13. des 2019, da selgerreversen ble konvertert til 4 349 695 egne aksjer à NOK 26,48 | NOK 115,2 mill. for 20 % (119,5 med kostnader), dvs. egenkapitalverdi NOK 574 mill. for 100 %; prising på EV/EBITDA 7,7x på justert EBITDA for 2018, justert for netto gjeld og arbeidskapital | F6c (årsrapport 2019 s. 14–15 og note 15 s. 87) |
 | 2020–2022 | Opsjonen på de resterende 80 % skulle prises på snittet av EBITDA for 2019 og 2020. Partene ble ikke enige om EBITDA for 2019 og gikk til voldgift. Europris vant i feb 2022 en tvist om retten til å bestride EBITDA for 2020. Opsjonen ble utsatt flere ganger og var «immaterial» i balansen (2022) | – | F6e; F6f; F6g |
 | 2023 | Nedskrivning på NOK 43 mill. av 20 %-posten, men opsjonen ble bokført til NOK 102 mill. | – | F6b s. 17 |
 | Jan 2024 | Europris erklærte opsjonen | – | F6b |
 | 2. mai 2024 | Full eierskap. Steget ble målt til virkelig verdi: gevinst på opsjonen NOK 32 mill. og på 20 %-posten NOK 17 mill. | **NOK 201 mill. for 80 %**, oppgjort med egne aksjer | F6a s. 12, 14 |
 
-**Lesning:** 80 % kostet NOK 201 mill. i 2024 mot NOK 460 mill. (EST: 574 × 0,8) etter 2019-prisingen. ÖoBs svekkelse er altså delvis
+**Lesning:** 80 % kostet NOK 201 mill. i 2024 mot NOK 460 mill. (EST: 574 × 0,8) etter 2018-prisingen. ÖoBs svekkelse er altså delvis
 betalt av selgeren. Goodwill i segment Sverige er NOK 302 mill. (31. des 2025). Nedskrivningstesten viser «limited headroom», og
 «reasonably possible adverse changes» kan gi nedskrivning. Testen bruker en avkastning før skatt på 14,6 %, kontantstrømmer 2026–2032
-og 2 % terminalvekst [F3 note 13]. Konsernet balansefører heller ikke skatteinntekt på de svenske underskuddene [F1 s. 5]. En vellykket
-snuoperasjon frigjør derfor også en skatteeiendel (EST).
+og 2 % terminalvekst [F3 note 13]. Konsernet balansefører ingen skatteinntekt på de svenske underskuddene i 2026 [F1 s. 5]; ved utgangen av 2025 sto det likevel en utsatt
+skattefordel på NOK 113 mill. for svenske fremførbare underskudd, som forutsetter at snuoperasjonen lykkes [F3 note 11 s. 155]. En vellykket
+snuoperasjon frigjør derfor også en skatteeiendel for tapene fra 2026 (EST).
 
 **Utgangspunktet.** Selskapet skriver at ÖoB har hatt «flat sales and declining profitability since 2018». I samme periode vokste
 flere andre aktører i svensk lavpris-varehandel tosifret [F4a s. 5]. Ved kjøpet hadde ÖoB ~90 butikker og en omsetning på ~SEK 4 mrd
@@ -487,3 +488,21 @@ rentebanene, og venter reallønnsvekst i 2026–2027 [F1 s. 11]. Det kommenterer
 - M7b – Konjunkturinstitutet, «Ytterligare försämring av konsumentförtroendet», 27. nov 2026. https://www.konj.se/publikationer/konjunkturbarometern/2026-11-27-ytterligare-forsamring-av-konsumentfortroendet/
 - M8 – Tolletaten, «EU innfører kontrollgebyr på fjernsalg», 3. nov 2026, https://www.toll.no/no/om-oss/aktuelt-fra-tolletaten/eu-innforer-kontrollgebyr-pa-fjernsalg; Tolletaten, «The VOEC scheme», https://toll.no/en/online-shopping/the-voec-scheme; Regjeringen, «Høring av endringer i helligdagsfredloven – unntak for kino» (høringsfrist 15. mai 2026)
 - M9 – Drewry, «World Container Index», 26. nov 2026, https://www.drewry.co.uk/supply-chain-advisors/supply-chain-expertise/world-container-index-assessed-by-drewry; DCN, «World Container Index – 20 November 2025», 21. nov 2025
+
+## Tillegg 27. nov 2026 – rettelser og hva modellen bygger på
+
+- **ÖoB-datoen (rettet etter primærkilden).** De to kollegaene var uenige: denne siden sa «13. des 2019», kildeoversikten sa «20 % siden juni
+  2018». Årsrapporten 2019 sier begge deler: note 15 (s. 87) – «In June 2018, the group acquired 20 per cent of Runsvengruppen AB» (posten er
+  regnskapsført som tilknyttet selskap med resultatandel for 2018), og styrets beretning (s. 12 og 15) – kjøpet ble «completed … on 13 December
+  2019, with payment in Europris shares» (selgerreversen konvertert til aksjer). Riktig formulering: eid 20 % fra juni 2018, oppgjort i aksjer
+  13. des 2019. Tabellen i avsnitt 2 er rettet; KILDER.md var riktig.
+- **Utsatt skattefordel.** Konsernet har en balanseført utsatt skattefordel på NOK 113 mill. for svenske underskudd (AR25 note 11 s. 155), men
+  inntektsfører ikke skatt på tapene i 2026 (Q3-26 s. 5). Modellen: 22 % skatt på Norge, ingen skatt på svenske tap, og ingen skatt på svenske
+  overskudd så lenge underskuddene (ca. NOK 0,9 mrd ved utgangen av 2033 i basisscenarioet) varer.
+- **«Provisions» 30. sep 2026 (NOK 203,5 mill. mot 39,8 ved årsskiftet).** Q3-rapporten forklarer ikke linjen. Den var 207,7 også 30. sep 2025,
+  så det er et mønster i delårsbalansen, ikke noe nytt; økningen siden årsskiftet (163,7) er nær årets skattekostnad etter ni måneder (162,6),
+  mens betalbar skatt falt til 25,3 etter at NOK 281 mill. ble betalt. Vår lesning (ikke bekreftet): periodisert skatt føres som avsetning i
+  delårsbalansen. Modellen behandler den som kortsiktig gjeld i broen fra 30. sep til årsslutt.
+- **ÖoBs margin i basisscenarioet.** Pilotregnestykket (+12,5 % salg og +2,5 pp bruttomargin per ombygd butikk) gir rundt 3 % EBIT bare hvis
+  kostnadene står stille i reelle termer. 2026 viste opex +6 % i SEK og stigende husleie og avskrivninger. Med kostnader som vokser med svensk
+  lønn og KPI lander basisscenarioet på ~1 % EBIT fra 2029 (se europris_data._sweden_path). Det er en vurdering for Oscar (case.md).

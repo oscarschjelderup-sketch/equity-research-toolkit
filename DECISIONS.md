@@ -266,3 +266,29 @@ the exhibit says the case must explain why, and the build gate marks the line `[
 the case may be the exception, and the report is where it says so. SATS (2 Nov estimates): +5.7 % a year, real
 +3.6 %, 59 % of companies did at least as much – no flag. The dashboard runs the same check against the Oslo Børs
 store as a second reference class (oslo-quant D47).
+
+## 2026-11-27 – Europris: two segments with opposite economics (examples/EPR)
+
+- **The case question decides the structure.** At NOK 84.60 the market pays ~10x Norway's EBIT and nothing for ÖoB, so the report answers in
+  that order: what Norway is worth, what ÖoB is worth in each outcome, what the price implies – with a sum of the parts (Norway estate /
+  Norway openings / pure play / ÖoB / net debt) per scenario that adds up to the DCF.
+- **A segment build drives the workbook.** The workbook has one COGS share and one cost base; `europris_data._build()` models Norway and ÖoB
+  separately (revenue, gross margin, opex, rent, D&A, capex, cash tax) and hands the workbook the group drivers they imply (price/mix per segment,
+  COGS from the mix, variable cost shares and rent inflation solved). A Python copy of the Model sheet checks that the workbook reproduces the build;
+  the same build values the parts and the bear/bull story runs. Segments: A = Europris chain, B = ÖoB, C = Norway's pure plays (A + C = the company's
+  segment Norway). The perimeter breaks in 2024 (ÖoB 20 % associate from June 2018, settled in shares on 13 Dec 2019, consolidated from 2 May 2024).
+- **Base case deliberately below the company's targets:** Norway like-for-like 2.5 % (market growth, not 'above market'), three net openings a year
+  (delivered 2024-26) instead of five, opex growing with 4 % wages, gross margin back to the 2020-2025 mean after the 2027 FX tailwind; ÖoB on the
+  remodelling arithmetic (+12.5 % sales, +2.5pp gross margin) with costs rising with Swedish wages and CPI, which lands at ~1 % EBIT from 2029 – not
+  the ~3 % of the advisor's framing (that needs costs flat in real terms; 2026 showed opex +6 % in SEK). Flagged for Oscar.
+- **Elkem-review lessons applied:** 2026E = 9M reported + an explicit Q4E (same Q4 in model, text and preview); the net-debt roll from 30 Sep 2026 is
+  shown as a bridge, and the Q4 cash flow the stub misses is in the EV bridge (EST, NOK 628m; a what-if removes it); the what-if file is written for
+  this case (`whatif_europris.py`); kill criteria are dated and exported (`KILL_TEXT`); historical multiples on each year's own share count.
+- **Result:** DCF NOK 100.1 (WACC 7.8 %, g 2 %, RONIC 12 %), peer value 106.5, target NOK 107, BUY by the house rule (expected total return 30 % vs
+  Ke 8.2 %); bear / base / bull 60 / 100 / 140 (25 / 55 / 20 %). The price implies a WACC of 8.9 % or ~1.6 % Norway like-for-like. Gate passed;
+  36 pages. The rating rests on the discount rate: WACC +1pp still BUY (NOK 85), 10 % HOLD.
+- **Template changes, minimal and backwards compatible:** (1) `rb_sections.quarter_preview`: opt-in `QUARTERS['q4_residual']` (Q4 = year less
+  reported Q1-Q3) and `QUARTERS['preview_lines']`; (2) `mb_inputs`/`mb_model`: segment growth rows return blank instead of #DIV/0! when the
+  previous year is zero (segments that start later). SATS and the example are unchanged; tests green.
+- **Not in the template yet (examples/EPR/LÆRDOM.md):** segment EBITDA rows, a 'cash flow after the balance-sheet date' input, scenario adjustments
+  per segment with an exit-cost line, a data-driven what-if runner, Comps sized to the peer list, line-wrapping key-value tables.

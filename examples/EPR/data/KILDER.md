@@ -11,7 +11,7 @@ nedlastede PDF-er i `analyse-2026-11-27/europris/kilder/` (ikke i git).
 
 | Forhold | Hva tallene viser | Kilde |
 |---|---|---|
-| ÖoB eid 20 % siden juni 2018 (tilknyttet selskap), resterende 80 % kjøpt 2. mai 2024 for NOK 200,5 mill. (187,5 i egne aksjer + 13 kontant); konsolidert fra 2. mai 2024 | 2024 har 8 måneder Sverige; 2019–2023 er bare Norge (Europris + nettselskapene). Ingen omarbeidet proforma-konsern publisert – bare ÖoBs egne tall i SEK (100 %) | AR25 note 15 s. 159; AR19 note 15 s. 87; XLS «Sweden (ÖoB) historical» |
+| ÖoB eid 20 % siden juni 2018 (tilknyttet selskap; kjøpesummen oppgjort i 4 349 695 egne aksjer 13. des 2019, AR19 s. 12/15), resterende 80 % kjøpt 2. mai 2024 for NOK 200,5 mill. (187,5 i egne aksjer + 13 kontant); konsolidert fra 2. mai 2024 | 2024 har 8 måneder Sverige; 2019–2023 er bare Norge (Europris + nettselskapene). Ingen omarbeidet proforma-konsern publisert – bare ÖoBs egne tall i SEK (100 %) | AR25 note 15 s. 159; AR19 note 15 s. 87; XLS «Sweden (ÖoB) historical» |
 | Revidert 2025 avviker fra Q4-rapporten | Resultat 808,6 (AR25) mot 815,0 (Q4-25-rapporten); finansposter 6,6 mer negative. Regnearket har fortsatt de urevidert kvartalene. 2024: 838,0 mot 839,8 | AR25 s. 135; Q4-25-rapport s. 7; XLS «Profit & Loss» |
 | Sverige taper penger | EBIT −157 (2025) og −157 (9M 2026); ledelsen guider 2026 på linje med 2025 og holder fast ved SEK 5 mrd / 5 % EBIT innen utgangen av 2028 | Q3-26-rapport s. 9–11; Q4-25-rapport s. 12 |
 | Leieinteresser ligger i kontantstrøm fra drift | «Interest paid» (206 i 2025) inkluderer leierente 134; bare avdrag (891) i finansiering | AR25 s. 139 og note 14 s. 158 |
@@ -86,3 +86,15 @@ enkeltmeldinger på `https://newsweb.oslobors.no/message/<id>`.
 
 Lokale kopier (ikke i git): `C:\Users\oscar\OneDrive\Desktop\Oscar\Pareto Equity Research\analyse-2026-11-27\europris\kilder\` –
 AR2019–AR2025, Q4-rapporter 2019–2025 med presentasjoner, Q2/Q3 2025, Q1–Q3 2026, XLS, NewsWeb-vedleggene 684099 og 671876.
+
+## 5. Tillegg 27. nov 2026 – brukt i modellen og rapporten
+
+| Kode | Kilde | Lest | Brukt til |
+|---|---|---|---|
+| NB-10Y | Norges Bank, GOVT_GENERIC_RATES B.10Y.GBON (https://data.norges-bank.no/api/data/GOVT_GENERIC_RATES/B.10Y.GBON) | 27. nov 2026 | Risikofri rente 4,165 % (26. nov 2026) i WACC |
+| YF-PEERS | Yahoo Finance via yfinance: Tokmanni (TOKMAN.HE), Rusta (RUSTA.ST), Clas Ohlson (CLAS-B.ST), Kid (KID.OL), B&M (BME.L), Dollarama (DOL.TO), Dollar General (DG), Five Below (FIVE); i tillegg lest, men ikke i tabellen: Outlet Group (OUTLT.OL, bare P/E), Pepco (PCO.WA), Dollar Tree (DLTR) | 27. nov 2026 | Markedsverdi, EV, omsetning og driftsresultat siste tolv måneder, P/E, 5-års månedlig beta, gjeld og leieforpliktelser fra kvartalsbalansen; valutakurser (EURNOK, SEKNOK, GBPNOK, CADNOK, USDNOK) samme dag |
+| AR19-ÖoB | Annual report 2019, s. 12, 14–15 og note 15 s. 87 | 27. nov 2026 | Primærkilden for ÖoB-datoene: 20 % kjøpt juni 2018 (kunngjort 18. jun 2018), oppgjort i aksjer 13. des 2019 |
+| AR25-n11 | Annual report 2025, note 11 s. 154–155 | 27. nov 2026 | Utsatt skattefordel på svenske underskudd NOK 113,4 mill. (20,6 %), forutsetter snuoperasjonen |
+| Q3-26-CF | Q3 2026 report s. 16 (kontantstrøm) | 27. nov 2026 | 9M 2026: endring arbeidskapital −161,6, betalt skatt −280,8, CFO 900,0, avdrag leie −659,3 |
+
+Det som fortsatt mangler, er oppført i rapportens «What we do not know» og i case.md.

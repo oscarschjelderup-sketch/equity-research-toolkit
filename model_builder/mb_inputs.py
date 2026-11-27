@@ -258,13 +258,13 @@ def _hist_spec():
     t.row("g_rev", "Revenue growth", "%", hist=f("{rev}/[rev]-1"), hist_from=1, fmt=F_PCT, italic=True)
     for s_ in "abc":
         t.row(f"g_rev_{s_}", (lambda s_=s_: f'="  Revenue growth – "&{I("seg_" + s_)}'), "%",
-              hist=f(f"{{rev_{s_}}}/[rev_{s_}]-1"), hist_from=1, fmt=F_PCT, italic=True)
+              hist=f(f"IFERROR({{rev_{s_}}}/[rev_{s_}]-1,\"\")"), hist_from=1, fmt=F_PCT, italic=True)
     for s_ in "abc":
         t.row(f"g_vol_{s_}", (lambda s_=s_: f'="  Volume growth – "&{I("seg_" + s_)}'), "%",
-              hist=f(f"{{vol_{s_}}}/[vol_{s_}]-1"), hist_from=1, fmt=F_PCT, italic=True)
+              hist=f(f"IFERROR({{vol_{s_}}}/[vol_{s_}]-1,\"\")"), hist_from=1, fmt=F_PCT, italic=True)
     for s_ in "abc":
         t.row(f"px_{s_}", (lambda s_=s_: f'="  Price/mix growth – "&{I("seg_" + s_)}'), "%",
-              hist=f(f"(1+{{g_rev_{s_}}})/(1+{{g_vol_{s_}}})-1"), hist_from=1, fmt=F_PCT, italic=True)
+              hist=f(f"IFERROR((1+{{g_rev_{s_}}})/(1+{{g_vol_{s_}}})-1,\"\")"), hist_from=1, fmt=F_PCT, italic=True)
     for s_ in "abc":
         t.row(f"rpu_{s_}", (lambda s_=s_: f'="  Revenue per unit – "&{I("seg_" + s_)}'), "NOK '000",
               hist=f(f"IF({{vol_{s_}}}=0,0,{{rev_{s_}}}/{{vol_{s_}}})"), fmt=F_NOK, italic=True)
