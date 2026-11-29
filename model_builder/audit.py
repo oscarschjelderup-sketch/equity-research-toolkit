@@ -324,8 +324,10 @@ def audit(case: Case, price_now: float | None = None, today: datetime | None = N
 
     erp, size, spec = case.c("WACC|erp"), case.c("WACC|size") or 0, case.c("WACC|specific") or 0
     mcap_bn = price * case.c("Inputs|shares") / 1000
-    size_ref = next(p for lo, p in SIZE_PREMIUM if mcap_bn >= lo)
     cur = case.c("Inputs|currency")
+    if cur and cur != "NOK" and (m.get("fx") or {}).get("nok_per_unit"):      # the size table is in NOK: convert at the dated rate
+        mcap_bn *= m["fx"]["nok_per_unit"]
+    size_ref = next(p for lo, p in SIZE_PREMIUM if mcap_bn >= lo)
     rcur = m.get("reporting_currency")
     probs_ = []
     if not ERP_BAND[0] <= erp <= ERP_BAND[1]:

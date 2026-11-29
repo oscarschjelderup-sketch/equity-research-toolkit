@@ -147,7 +147,11 @@ def _model_spec():
     t.row("lease_int", "Interest on lease liabilities", "NOKm", hist=HL("lease_int"), fc=m("{lease}*<lint>"))
     t.row("pbt", "Profit before tax", "NOKm", bold=True, line=True,
           hist=m("{ebit}+{netfin}+{lease_int}"), fc=m("{ebit}+{netfin}+{lease_int}"))
-    t.row("tax", "Income tax", "NOKm", hist=HL("tax"), fc=m("-{pbt}*<tax>"))
+    # ENGINE['tax_base'] = 'ebit': tax is a share of operating profit, not of profit before tax – for contractors taxed on revenue or deemed
+    # profit in the countries they work in (drilling, shipping), where interest at group level shields no tax. Default: tax on PBT.
+    _tb = ex.ENGINE.get("tax_base") == "ebit"
+    t.row("tax", "Income tax", "NOKm", hist=HL("tax"), fc=m("-{ebit_adj}*<tax>" if _tb else "-{pbt}*<tax>"),
+          note="Tax on operating profit (EBIT adj.) – revenue- and deemed-profit-based regimes; interest shields no tax" if _tb else None)
     t.row("np", "Net profit", "NOKm", bold=True, line=True, hist=m("{pbt}+{tax}"), fc=m("{pbt}+{tax}"))
     t.row("min_pl", "Minority interests", "NOKm", hist=HL("min_pl"), fc=m("-{np}*<mins>"))
     t.row("np_sh", "Net profit to shareholders", "NOKm", key_row=True,
@@ -202,7 +206,8 @@ def _model_spec():
     t.row("div_paid", "Dividends paid", "NOKm", hist=HL("div_paid"), fc=m("-[dps]*[shares]"),
           note="Dividend for year t-1 is paid in year t")
     t.row("nibd_pre", "NIBD before buybacks", "NOKm", italic=True, indent=1,
-          fc=lambda c, p, i, f_=m("[nibd]-({fcff}+({netfin}+{special})*(1-<tax>))-{div_paid}"): f_(c, p, i) + (f"-{I('eq_issue')}" if i == 0 else ""),
+          fc=lambda c, p, i, f_=m("[nibd]-({fcff}+{netfin}+{special})-{div_paid}" if ex.ENGINE.get("tax_base") == "ebit"
+                                  else "[nibd]-({fcff}+({netfin}+{special})*(1-<tax>))-{div_paid}"): f_(c, p, i) + (f"-{I('eq_issue')}" if i == 0 else ""),
           note="Opening NIBD less free cash flow to equity plus dividends; less net equity raised (Inputs 7) in the first forecast year")
     t.row("bb_price", "Assumed buyback price", "NOK", fmt=F_NOK, italic=True, indent=1,
           fc=lambda c, p, i: f"={I('price')}*(1+{DR('bb_g')})^{i + 1}", note="Current share price grown at the rate on Drivers E")

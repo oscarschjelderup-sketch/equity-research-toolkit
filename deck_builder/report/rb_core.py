@@ -58,6 +58,18 @@ def nok(x, d=0):
     return f"NOK {num(x, d, paren=False)}"
 
 
+def last_pass(text, currency="NOK", relabel=()):
+    """The last pass over the rendered sections. A case that reports in another currency (Inputs currency, e.g. USD) gets the
+    template's 'NOK' labels in its own currency; a case text that means Norwegian kroner writes [[NOK]]. `relabel` = the case's
+    (old, new) pairs for template labels that do not fit its business (report key 'relabel', e.g. 'EBITDA after leases' for a
+    company without leases). NOK cases without the key are unchanged."""
+    for old, new in relabel or ():
+        text = text.replace(old, new)
+    if currency and currency != "NOK":
+        text = text.replace("[[NOK]]", "\x00").replace("NOK", currency).replace("\x00", "NOK")
+    return text.replace("[[NOK]]", "NOK")
+
+
 def esc(s) -> str:
     return html.escape("" if s is None else str(s), quote=False)
 

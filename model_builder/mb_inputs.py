@@ -109,7 +109,8 @@ def _inputs_spec():
     s.item("seg_b", "Segment B name", M.get("seg_b", "Sweden"), kind="text")
     s.item("seg_c", "Segment C name", M.get("seg_c", "Denmark & Finland"), kind="text")
     s.item("vol_unit", "Volume KPI (unit)", M.get("vol_unit", "Customers ('000)"), kind="text", note="E.g. members, FTEs, stores, tonnes")
-    s.item("norm_tax", "Normalised tax rate (historical NOPAT)", 0.22, fmt=F_PCT, note="Norwegian corporate tax rate")
+    s.item("norm_tax", "Normalised tax rate (historical NOPAT)", M.get("norm_tax", 0.22), fmt=F_PCT,
+           note=M.get("norm_tax_note", "Norwegian corporate tax rate"))
     s.blank()
     s.section("7. Financing events after the last actual year-end")
     s.item("eq_issue", "Net equity raised in the first forecast year", M.get("equity_issue_fc1", 0.0), fmt=F_NUM, unit="NOKm",
@@ -422,8 +423,8 @@ def _drivers_spec():
         def fc(c, p, i, key=key):
             base = f"{c}{ROWS[('Drivers', 'b_' + key)]}"
             extra = ""
-            if key in ADJ_MAP:
-                extra += f"+{S('Drivers', 'adj_' + ADJ_MAP[key], 'Drivers')}"
+            if key in ADJ_MAP and i >= ex.ENGINE.get("scen_from", 0):     # ENGINE['scen_from'] = 1: the first forecast year (nine months
+                extra += f"+{S('Drivers', 'adj_' + ADJ_MAP[key], 'Drivers')}"   # reported + Q4E) is the same in every scenario
             if key.startswith(("vol_", "lfl_")):
                 extra += f"+N({S('Sensitivity', 'ovr_growth')})"
             if key == "oth_var":

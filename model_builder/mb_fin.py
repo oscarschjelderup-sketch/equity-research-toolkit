@@ -1,5 +1,6 @@
 """Output (linked financial statements) and Analysis (ratios) sheets – Campari style."""
 from mb_core import *
+import case_data as ex
 
 OUTPUT = TS("Output", start_row=7)
 ANALYSIS = TS("Analysis", start_row=7)
@@ -194,7 +195,7 @@ def _analysis_spec():
     t.row("pe", "P / E", "x", fmt=F_MULT, bold=True, hist=a(pe), fc=a(pe))
     t.row("pb", "P / B", "x", fmt=F_MULT, hist=a("@price/{bvps}"), fc=a("@price/{bvps}"))
     t.row("fcf_yield", "FCF yield (FCFE / market cap)", "%", fmt=F_PCT, hist_from=1,
-          hist=a("(~fcff~+~netfin~*(1-@norm_tax))/{mcap}"), fc=a("(~fcff~+~netfin~*(1-<tax>))/{mcap}"))
+          hist=a("(~fcff~+~netfin~*(1-@norm_tax))/{mcap}"), fc=a("(~fcff~+~netfin~+~special~)/{mcap}" if ex.ENGINE.get("tax_base") == "ebit" else "(~fcff~+~netfin~*(1-<tax>))/{mcap}"))
     t.row("div_yield", "Dividend yield", "%", fmt=F_PCT, hist=a("~dps~/@price"), fc=a("~dps~/@price"))
     t.blank()
     t.section("Company metrics on peer basis (used by Comps – basis follows the Inputs switch)")
