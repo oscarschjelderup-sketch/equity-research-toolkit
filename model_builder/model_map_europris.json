@@ -663,7 +663,7 @@
   "DCF|tp_tr": "E112",
   "DCF|tp_excess": "E113",
   "DCF|rating": "E114",
-  "WACC|blume": "M17",
+  "WACC|blume": "M13",
   "WACC|rf": "C6",
   "WACC|erp": "C7",
   "WACC|bu_med": "C8",

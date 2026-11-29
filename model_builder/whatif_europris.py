@@ -69,14 +69,15 @@ try:
     snap("Base case")
     B = {k: getrow(ROWKEY[k]) for k in ROWKEY}
     shift = lambda key, dx, first=1: [x + (dx if i >= first else 0) for i, x in enumerate(B[key])]
-    run("Norway like-for-like -1pp a year from 2027E", {"b_px_a": shift("priceA", -0.01)})
-    run("Norway like-for-like +1pp a year from 2027E", {"b_px_a": shift("priceA", 0.01)})
-    run("Gross margin -0.5pp, every year from 2027E", {"b_cogs": shift("cogs", 0.005)})
-    run("Gross margin +0.5pp, every year from 2027E", {"b_cogs": shift("cogs", -0.005)})
     oa = ws("Inputs").Range(C("Inputs", "other_adj")).Value
     run("ÖoB worth nothing (its base-case value removed in the EV bridge)", cells=[("Inputs", "other_adj", oa - E.OOB_VALUE_BASE)],
         note=f"ÖoB base value {E.OOB_VALUE_BASE:.0f} NOKm")
-    for key, tag in (("oob_target", "ÖoB at the target a year late: SEK 5bn sales, 5 % EBIT in 2029 (Norway base)"),
+    for key, tag in (("lfl_m1", "Norway like-for-like -1pp a year from 2027E (segment build)"),
+                     ("lfl_p1", "Norway like-for-like +1pp a year from 2027E (segment build)"),
+                     ("gm_m05", "Gross margin -0.5pp, both segments, every year from 2027E (segment build)"),
+                     ("gm_p05", "Gross margin +0.5pp, both segments, every year from 2027E (segment build)"),
+                     ("opex_p1", "Opex +1 % in every year from 2027E, both segments (segment build)"),
+                     ("oob_target", "ÖoB at the target a year late: SEK 5bn sales, 5 % EBIT in 2029 (Norway base)"),
                      ("oob_bear", "ÖoB fails: losses to 2028, closed in 2029 with ~NOK 1.3bn exit costs (Norway base)"),
                      ("bear", "Bear story: Norway LFL 1 %, net 1 opening a year, gross margin -0.5pp; ÖoB closed in 2029"),
                      ("bull", "Bull story: Norway LFL 3.5 %, five openings a year; ÖoB SEK 5bn / 5 % in 2029")):
@@ -91,12 +92,12 @@ try:
     run("NOK 5 % weaker vs USD/EUR on Norway's purchasing in 2027E (half passed on)", {"b_cogs": one(B["cogs"], k_ * n_cogs[1] / rev[1])})
     run("SEK 5 % weaker vs USD/EUR on ÖoB's purchasing in 2027E (half passed on)", {"b_cogs": one(B["cogs"], k_ * s_cogs[1] / rev[1])})
     run("SEK 5 % stronger vs USD/EUR on ÖoB's purchasing in 2027E (half passed on)", {"b_cogs": one(B["cogs"], -k_ * s_cogs[1] / rev[1])})
-    opex = [-x for x in b["opex"]]
-    half = lambda key: [x + (0.01 * o / r * 0.5 if i else 0) for i, (x, o, r) in enumerate(zip(B[key], opex, rev))]
-    run("Opex +1 % in every year from 2027E", {"b_pers_var": half("pers_var"), "b_oth_var": half("oth_var")})
     w = ws("WACC").Range(C("WACC", "wacc")).Value
     run(f"WACC +1pp ({(w + 0.01) * 100:.1f} %)", cells=[("WACC", "wacc_ovr", round(w + 0.01, 4))])
     run(f"WACC -1pp ({(w - 0.01) * 100:.1f} %)", cells=[("WACC", "wacc_ovr", round(w - 0.01, 4))])
+    run(f"Risk-free rate at its 3-month average ({E.RF_3M_AVG * 100:.2f} %)", cells=[("WACC", "rf", E.RF_3M_AVG)])
+    run("Size premium 0.75 % (the Elkem case's practice)", cells=[("WACC", "size", 0.0075)])
+    run("Size premium 1.0 % (the SATS case's practice)", cells=[("WACC", "size", 0.010)])
     run("Payout 50 % (bottom of the policy)", {"b_payout": [0.50] * 8})
     run("Payout 70 % (what was paid for 2024-2025)", {"b_payout": [0.70] * 8})
     run("No net openings in Norway after 2026E", {"b_net_a": B["netA"][:1] + [0] * 7})

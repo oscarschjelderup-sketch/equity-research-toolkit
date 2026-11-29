@@ -96,10 +96,14 @@ HIST = dict(
     volA=SEG_VOL["A"], volB=SEG_VOL["B"], volC=SEG_VOL["C"],
     locA=SEG_LOC["A"], locB=SEG_LOC["B"], locC=SEG_LOC["C"], locations=LOCATIONS,
     ftes=[1814, 1992, 2116, 2132, 2144, 3071, 3202],                            # note 6 of each annual report; 2024-25 incl. ÖoB
-    shares=[165.819, 160.819, 160.972, 161.031, 161.047, 163.649, 163.649],    # 166 968 888 issued less treasury shares
+    # weighted-average shares, DERIVED = profit to owners of the parent / reported EPS (2.32 / 4.86 / 6.72 / 6.34 / 5.64 / 5.15 / 4.93, income statements
+    # AR19 p60 ... AR25 p135), so that history EPS and P/E are on the reported basis of their own year (review F1)
+    shares=[round(a / b, 3) for a, b in zip([375.4, 803.6, 1081.8, 1020.0, 908.6, 837.2, 807.1], [2.32, 4.86, 6.72, 6.34, 5.64, 5.15, 4.93])],
     dps=[1.95, 2.70, 4.00, 3.75, 3.25, 3.50, 3.75],                             # for the fiscal year (ordinary + additional)
     price=[34.20, 50.65, 69.98, 68.15, 76.75, 72.70, 95.80],                    # year-end close (AR shareholder pages)
 )
+SHARES_YE = [165.819, 160.819, 160.972, 161.031, 161.047, 163.649, 163.649]  # issued less treasury shares at year end (for market caps)
+EPS_REPORTED = [2.32, 4.86, 6.72, 6.34, 5.64, 5.15, 4.93]
 LFL_NORWAY = [0.044, 0.267, 0.0152, -0.0114, 0.0258, 0.0349, 0.0632]           # Europris chain like-for-like, value [AR19 p12; XLS]
 CHAIN_SALES_NORWAY = [6561.3, 8387.5, 8569.2, 8585.6, 8944.8, 9323.4, 10032.2]  # incl. franchise stores' retail sales [XLS]
 
@@ -136,7 +140,8 @@ _Q4N = dict(chain_g=0.016,   # Europris chain sales Q4: LFL +1.0 % (Q2 -0.9 %, Q
 _Q4S = dict(lfl=0.02,        # ÖoB LFL in SEK: 9M +1.7 %, Q3 +2.1 %
             lost=20.0,       # SEK 2m lost sales per store closed 2-3 weeks for remodelling [Q4-25P p11] x 10 stores (38 -> 48 remodelled, Q3-26 p10)
             gm=0.340,        # Q4 2025 34.0 %; remodelling gains offset by the SEK 1m gross-profit loss per closed store and a weaker SEK vs USD
-            opex_g=0.060,    # opex in SEK +6 % y/y (9M +6.4 % in SEK: remodelling opex SEK 1.1m per store, ERP)
+            opex_g=0.070,    # opex in SEK +7 % y/y (EST): 9M +5.6 % in local currency, Q3 +9.7 %; 34 remodellings in 9M, 10 in Q4; the 2025 base held ERP
+                             # implementation costs [Q3-26 p10] (review M8: the earlier comment cited Norway's +6.4 %)
             da=85.0)         # Sweden D&A: 9M 2026 259.0 = 86 a quarter, lower in NOK at the weaker SEK
 Q4_NETFIN = -64.0            # net financial items incl. lease interest: Q2 -66.6, Q3 -61.5 (Q1 -40.6 incl. a one-off gain of 13)
 Q4_NCI = -0.5
@@ -293,6 +298,7 @@ def _build(name="base"):
     n_cap = 128.0                                                     # Norway capex excl. openings 2027E: IT/maintenance 50 + category 25-35 + ~11 modernisations x 2.0 +
                                                                       # ~10 relocations x 1.7 + Moss initiatives (Q3-26P p28), EST
     closed = False
+    n_opex_u = [n["opex"][0]]
     for i in range(7):
         # ---- Norway
         net = p["net"][i]
@@ -301,12 +307,14 @@ def _build(name="base"):
         meq = meq_n[-1] + min(0, net) + op * RAMP[0] + o1 * (RAMP[1] - RAMP[0]) + o2 * (RAMP[2] - RAMP[1]) + o3 * (1 - RAMP[2])
         opens = [o2, o1, op]
         stores = n["stores"][-1] + net
-        rev_x = (n["rev"][-1] - n["pp"][-1]) * (meq / meq_n[-1]) * (1 + p["lfl"][i])
+        rev_x = (n["rev"][-1] - n["pp"][-1]) * (meq / meq_n[-1]) * (1 + p["lfl"][i] + p.get("lfl_shift", 0.0))
         pp = n["pp"][-1] * (1 + p["pp"][i])
         rev = rev_x + pp
-        gm = p["gm"][i]
+        gm = p["gm"][i] + p.get("gm_shift", 0.0)
         g_st = stores / n["stores"][-1] - 1
-        opex = n["opex"][-1] * (0.75 * (1 + NO_COST[i + 1]) * (1 + g_st) + 0.25 * rev / n["rev"][-1])
+        opex_u = n_opex_u[-1] * (0.75 * (1 + NO_COST[i + 1]) * (1 + g_st) + 0.25 * rev / n["rev"][-1])
+        n_opex_u.append(opex_u)
+        opex = opex_u * p.get("opex_mult", 1.0)                         # what-if: opex level +1 % (not compounding)
         ln = lease_n[-1] * (1 + NO_CPI[i + 1]) * (1 + g_st)
         da_own = 0.0100 * rev                                            # Norway owned D&A ~1.0 % of sales (2025: ~1.07 % by our allocation, EST)
         n["rev"].append(rev); n["gp"].append(rev * gm); n["opex"].append(opex); n["pp"].append(pp); n["stores"].append(stores)
@@ -325,8 +333,8 @@ def _build(name="base"):
             lease_s.append(0.0)
             s_capex = 0.0
         else:
-            s["rev"].append(x["rev"] * fx); s["rev_sek"].append(x["rev"]); s["gp"].append(x["rev"] * x["gm"] * fx)
-            s["opex"].append(-x["opex"] * fx); s["stores"].append(92)
+            s["rev"].append(x["rev"] * fx); s["rev_sek"].append(x["rev"]); s["gp"].append(x["rev"] * (x["gm"] + p.get("gm_shift", 0.0)) * fx)
+            s["opex"].append(-x["opex"] * fx * p.get("opex_mult", 1.0)); s["stores"].append(92)
             ls = lease_s[-1] * (1 + SE_CPI[i + 1]) * fx / (SEKNOK[i] or rate26) if i else lease_s[-1] * (1 + SE_CPI[1]) * fx / rate26
             lease_s.append(ls)
             s["da"].append(x["da"] * fx)
@@ -479,7 +487,8 @@ BASE = dict(
     nwc=_D["nwc"],
     tax=[round(x, 5) for x in _D["tax"]],                      # 22 % on Norway, nothing on Swedish losses (no tax income recognised in 2026, Q3-26 p5) and nothing on
                                                                # Swedish profits while the loss carry-forwards last (~NOK 550m recognised at YE2025 + the losses from 2026)
-    payout=[0.60] * 8,                                         # top of the 50-60 % policy (Q3-26P p25); paid 68 % (2024) and 76 % (2025) – see the leverage exhibit
+    payout=[0.74, 0.65] + [0.60] * 6,                          # DPS held at NOK 3.75 in 2026E-2027E (74 % / 65 %), then the top of the 50-60 % policy (Q3-26P p25);
+                                                               # paid 68 % (2024) and 76 % (2025). Review F7: a cut to 60 % in 2026E was not credible at 0.6x leverage
     rate_debt=[round(-(G9["netfin"] + Q4_NETFIN + LEASE_INT_2026) / (HIST["debt_nc"][-1] + HIST["debt_c"][-1] - HIST["cash"][-1]), 5)] + [0.10] * 7,
     # interest on OPENING year-end NIBD (the workbook avoids circularity): year-end is the seasonal low (858 at YE2025, 1 402 at 30 Sep 2026), so
     # 2026E net financial items ex leases of 98.7 (9M 168.7 incl. lease interest + Q4E 64 - 134) are 11.5 % of it; 10 % from 2027E, EST
@@ -488,18 +497,24 @@ BASE = dict(
     min_share=[0.0008] + [0.002] * 7,                          # Strikkemekka 33 % (NCI 0.2 % of profit in 2025)
 )
 
-TERMINAL = dict(tg=0.020, ronic=0.12, tax=0.22, exit=9.0)
+TERMINAL = dict(tg=0.020, ronic=0.10, tax=0.22, exit=9.0)
+# RONIC 10 % (review M5, advisor's decision): ~1.2x the WACC. Incremental returns 2021-2025 were negative (NOPAT down, capital +NOK 1.9bn with the
+# pure plays, ÖoB and inventory), against 52 % in 2019-2023; a new Europris store still earns far above the WACC (deep dive 4).
 # g 2.0 % = PwC/NFF 2025 survey median and Norges Bank's inflation target. RONIC 12 % (EST): a new Europris store costs NOK 2.4m of capex plus
 # ~NOK 5m of net working capital and earns far more than the WACC (deep dive 4), but terminal growth is mostly price, competitors keep opening and
 # ÖoB earns below its cost of capital – 12 % is ~1.5x the WACC, below today's 18 % ROIC. Exit 9.0x EV/EBITDAaL is a cross-check only.
 
 WACC_INPUTS = dict(rf=0.04165, erp=0.050, size=0.0, specific=0.0, spread=0.0125, target_dv=0.10, blume=1)
+RF_3M_AVG = 0.044585   # Norges Bank B.10Y.GBON, average of 67 business days 26 Aug-26 Nov 2026 (sensitivity, not the base: house practice is the spot rate)
+# Beta (review M2, advisor's decision): median Blume-adjusted unlevered beta of the four Nordic peers regressed on their home indices (HOME_BETAS, 0.855);
+# Europris's own regression beta (0.62 5y monthly / 0.42 2y weekly vs OSEBX, R² < 0.1) is shown beside it and is lower; the international discounters
+# are a memo line. Size premium 0 % per ANALYSE.md 1.2 (> NOK 5bn); the SATS (1.0 %) and Elkem (0.75 %) cases differ – Oscar's call (case.md).
 # rf = Norwegian 10-year government bond, 26 Nov 2026 (Norges Bank GOVT_GENERIC_RATES, 4.165 %). ERP 5.0 % = PwC/NFF 2025 median. Size premium
 # 0 %: market cap NOK 13.8bn > NOK 5bn (house rule, ANALYSE 1.2); liquid OSEBX share. Spread 125bp: NIBOR + margin on the DNB/Nordea/Danske
 # facilities (no rating; covenant 3.5x vs 0.64x). Target D/(D+E) 10 %: NIBD of ~NOK 1.0-1.5bn over the year against a NOK 13.8bn market cap.
 # Cross-check: the company's own impairment test uses 10.0 % pre-tax for Norway and 14.6 % pre-tax for Sweden (AR25 note 12 p156).
 
-ENGINE = dict(rev_mode=2, ramp=RAMP, util_tol=0.15)
+ENGINE = dict(rev_mode=2, ramp=RAMP, util_tol=0.15, scenario_from_year2=True)   # 2026E = 9M reported + Q4E in every scenario
 
 # ---- the workbook replica (Python) – the same formulas as Model/DCF/WACC, used for the SOTP, the story runs and the scenario calibration
 MARKET_SHARES = 163.6595
@@ -515,7 +530,7 @@ def _wacc():
     return (1 - dv) * ke + dv * (w["rf"] + w["spread"]) * (1 - TERMINAL["tax"]), ke, bu, bl
 
 
-STUB = 35 / 365          # 26 Nov -> 31 Dec 2026, as the workbook computes it (Inputs stub)
+STUB = 34 / 365          # 27 Nov -> 31 Dec 2026, as the workbook computes it (Inputs stub)
 
 
 def _fcff(b, d):
@@ -555,7 +570,7 @@ def value(name="base", wacc=None):
 # The balance sheet of 30 September 2026 and the fourth quarter (lessons from the Elkem review: roll from the reported
 # balance sheet, and value the cash the quarter after it generates)
 # ================================================================================================================
-BS_Q3 = dict(inv=3697.2, rec=202.7, oca=222.5, pay=1309.6, ocl=25.3 + 297.2 + 27.8 + 533.5, debt=998.4 + 1442.4, cash=1039.3, leases=2432.2 + 919.8,
+BS_Q3 = dict(inv=3697.2, rec=202.7, oca=222.5, pay=1309.6, ocl=25.3 + 297.2 + 27.8 + 533.5, debt=998.375 + 1442.403, cash=1039.300, leases=2432.2 + 919.8,
              equity=4046.5, nci=47.2, provisions=203.5)       # Q3-26 p14; ocl = tax payable, public duties, put option liability, other current liabilities
 TAX_ACCRUAL_Q3 = BS_Q3["provisions"] - HIST["deftax"][-1]   # 163.7: 'Provisions' rose from 39.8 (YE2025 = deferred tax) to 203.5 while tax payable fell to 25.3 after
 # NOK 281m of tax was paid; the rise matches the 9M tax expense (162.6) and the line was 207.7 at 30 Sep 2025 too. The report does not explain it –
@@ -580,19 +595,19 @@ def _q4_bridge(b, d):
 Q4_BRIDGE = _q4_bridge(_B, _D)
 FCFF_2026_MODEL = _fcff(_B, _D)[0]
 # The workbook values STUB (9.6 %) of the full-year 2026E FCFF; the cash generated after the 30 Sep balance sheet is the Q4 2026E FCFF (the
-# seasonal working-capital build of ~430 reverses at Christmas). The difference is added in the EV bridge (Inputs other_adj), EST.
+# seasonal working-capital release of ~268 at Christmas, net of the interim tax accrual). The difference is added in the EV bridge (Inputs other_adj), EST.
 Q4_CASH_ADJ = Q4_BRIDGE["fcff"] - STUB * FCFF_2026_MODEL
 
 MARKET = dict(
     company="Europris ASA", ticker="EPR", exchange="Oslo Børs", sector="Discount variety retail – Norway and Sweden",
     currency="NOK", unit="NOKm", team="[Case team name]",
-    model_date=(2026, 11, 27), val_date=(2026, 11, 26), price_date=(2026, 11, 26), bs_date=(2026, 9, 30),
-    share_price=84.60,                # close 26 Nov 2026, the last completed close before the model date [YF]
+    model_date=(2026, 11, 29), val_date=(2026, 11, 27), price_date=(2026, 11, 27), bs_date=(2026, 9, 30),
+    share_price=84.60,                # close Fri 27 Nov 2026 (unchanged from 26 Nov), the last close before the reviewed edition of 29 Nov 2026 [YF]
     shares=163.66,                    # m, 166 968 888 issued less 3 309 373 treasury shares (Q3-26 note 7 p20; NewsWeb 681200)
     dilutive=0.0,                     # EPS basic = diluted; no options or convertibles (AR25 note 17)
     high52=99.80, low52=79.60,        # closing prices, 12 months to 26 Nov 2026 (28 Apr 2026 cum-dividend / 30 Oct 2026) [YF]
     consensus_tp=95.2,                # mean of 5 analysts (85-110), Yahoo Finance 27 Nov 2026; the company publishes no consensus
-    debt_q=BS_Q3["debt"], cash_q=BS_Q3["cash"], leases_q=BS_Q3["leases"],   # 30 Sep 2026 [Q3-26 p14]: NIBD 1 401.5 = the company's APM
+    debt_q=BS_Q3["debt"], cash_q=BS_Q3["cash"], leases_q=BS_Q3["leases"],   # 30 Sep 2026 [Q3-26 p14]: NIBD 1 401.478 = the company's APM 1 401 (Q3-26 p4)
     minority_q=47.2,                  # non-controlling interests (Strikkemekka 33 %), book value
     associates_q=0.0,                 # no associates since ÖoB was consolidated (2 May 2024)
     pension_q=0.0,                    # defined-contribution pensions; the NCI put option (27.8) sits in other current liabilities, i.e. in NWC
@@ -601,34 +616,40 @@ MARKET = dict(
     seg_a="Norway – Europris", seg_b="Sweden – ÖoB", seg_c="Norway – pure play", vol_unit="Stores / web shops, year end",
     loc_label="stores / web shops", rpu_label="revenue per store / web shop (NOKm)",
     peer_lease=1,                     # Yahoo enterprise values include lease liabilities (IFRS 16); EBIT is IFRS 16 operating profit
-    peer_year=1,                      # peers' trailing multiples on 2026E; NTM EV multiples are not public without a paid terminal
+    peer_year=1,                      # EV/EBIT: peers' trailing multiple on 2026E (≈ LTM); NTM EV multiples are not public without a paid terminal
+    peer_year_by={"pe": 2},           # P/E: forward P/E on 2027E EPS (review M3; advisor: EV/EBIT + forward P/E, Nordic set)
     fictional=False,
     data_note="Europris reports and NewsWeb; Yahoo Finance; Norges Bank – line by line in KILDER.md and europris_data.py",
     yahoo="EPR.OL", index_yahoo="OSEBX.OL", free_float="~98 % (AR25 note 21)",
-    beta_note="Adjusted beta = 0.67 x raw + 0.33 x 1.0. Raw betas: Yahoo Finance, 5y monthly (27 Nov 2026). D/E = financial debt excl. lease liabilities "
-              "over market cap (Yahoo quarterly balance sheet).",
-    cons_note="Source: Yahoo Finance, 27 Nov 2026 (FX of the day). IFRS 16 basis: EV incl. lease liabilities; EV/EBIT = EV / trailing operating profit. "
-              "EV multiples only for IFRS reporters with consistent currency (Dollar General and Five Below report US GAAP with rent in opex; "
-              "Tokmanni's trailing EBIT holds a EUR 24m goodwill impairment); EV/EBITDA left blank (Yahoo's EBITDA basis is not consistent); P/E for all. "
-              "2026E column = trailing twelve months, 2027E = forward P/E.",
+    beta_note="Raw betas: OLS on each peer's home index (Kid vs OSEBX, Clas Ohlson vs OMXSPI, Tokmanni vs OMX Helsinki 25: 5y monthly; Rusta vs OMXSPI: "
+              "3y weekly, listed Oct 2023), Yahoo adjusted closes to 26 Nov 2026. Blume-adjusted (0.67 x raw + 0.33), unlevered with D/E = financial debt excl. "
+              "leases over market cap (Yahoo quarterly balance sheet).",
+    beta_blume_column=True,
+    cons_note="Yahoo Finance, 27 Nov 2026 (FX of the day); home-index betas: own regressions. One lease basis (IFRS 16): EV = market cap + financial "
+              "debt + lease liabilities - cash from each peer's latest quarterly balance sheet (Clas Ohlson rebuilt this way – Yahoo's EV field was below "
+              "its market cap); EV/EBIT = EV / trailing operating profit. Tokmanni's trailing EBIT holds a EUR 24m goodwill impairment (left blank), Clas "
+              "Ohlson's forward P/E of 41x is inconsistent with its 27x trailing (left blank). 2026E column = trailing twelve months, 2027E = forward P/E",
 )
 
-# Peers [YF 27 Nov 2026]: market cap and EV in NOKm at Yahoo FX (EUR 10.689, SEK 0.953, GBP 12.800, CAD 6.849, USD 9.763). The Comps sheet holds
-# eight peers. Multiples: FY0 = trailing twelve months; FY1 = forward P/E only. Blank = not comparable (see cons_note) or not available.
-PEERS = [  # name, country, mcap, ev, evs(3), evebitda(3), evebit(3), pe(3), ebit margin, growth, raw beta, D/E (ex leases), tax
-    ("Tokmanni", "FI", 3920, 13550, (0.71, None, None), (None, None, None), (None, None, None), (None, 8.5, None), 0.046, 0.029, 0.905, 0.764, 0.20),
-    ("Rusta", "SE", 11355, 15946, (1.30, None, None), (None, None, None), (16.7, None, None), (20.0, 16.5, None), 0.077, 0.099, 0.922, 0.0, 0.206),
-    ("Clas Ohlson", "SE", 31833, 31179, (2.52, None, None), (None, None, None), (19.9, None, None), (26.6, None, None), 0.127, 0.165, 1.010, 0.0, 0.206),
-    ("Kid", "NO", 6194, 8437, (2.02, None, None), (None, None, None), (16.4, None, None), (19.6, 14.5, None), 0.123, 0.123, 0.523, 0.156, 0.22),
-    ("B&M", "UK", 44700, 71602, (0.95, None, None), (None, None, None), (13.7, None, None), (18.3, 13.8, None), 0.069, 0.036, 1.103, 0.283, 0.25),
-    ("Dollarama", "CA", 413183, 450333, (8.34, None, None), (None, None, None), (36.5, None, None), (45.1, 38.4, None), 0.228, 0.176, 0.313, 0.050, 0.265),
-    ("Dollar General", "US", 299974, 438449, (None, None, None), (None, None, None), (None, None, None), (18.1, 16.7, None), 0.057, 0.052, 0.191, 0.149, 0.21),
-    ("Five Below", "US", 117223, 125529, (None, None, None), (None, None, None), (None, None, None), (19.6, 19.6, None), 0.117, 0.229, 0.906, 0.0, 0.21),
+# Peers = the Nordic set (advisor's decision after the review, M2/M3): betas regressed on each home index, multiples on one lease basis. Market cap and
+# EV in NOKm at Yahoo FX (EUR 10.689, SEK 0.953). Raw beta = own OLS (HOME_BETAS below). Multiples: FY0 = trailing twelve months; FY1 = forward P/E.
+HOME_BETAS = {  # peer: (index, window, raw beta, standard error, n) – Yahoo adjusted closes to 26 Nov 2026, OLS of returns on the index
+    "Tokmanni": ("OMX Helsinki 25", "5y monthly", 0.761, 0.255, 61), "Rusta": ("OMXSPI", "3y weekly (listed Oct 2023)", 0.946, 0.184, 158),
+    "Clas Ohlson": ("OMXSPI", "5y monthly", 1.031, 0.277, 61), "Kid": ("OSEBX", "5y monthly", 0.756, 0.260, 61)}
+OWN_BETA = {"5y monthly": (0.619, 0.255, 61, 0.091), "2y weekly": (0.416, 0.167, 106, 0.056), "3y weekly": (0.410, 0.150, 158, 0.046)}  # Europris vs OSEBX
+PEERS = [  # name, country, mcap, ev, evs(3), evebitda(3), evebit(3), pe(3), ebit margin, growth, raw beta (home index), D/E (ex leases), tax
+    ("Tokmanni", "FI", 3920, 13550, (0.71, None, None), (None, None, None), (None, None, None), (None, 8.5, None), 0.046, 0.029, 0.761, 0.764, 0.20),
+    ("Rusta", "SE", 11355, 15946, (1.30, None, None), (None, None, None), (16.7, None, None), (20.0, 16.5, None), 0.077, 0.099, 0.946, 0.0, 0.206),
+    ("Clas Ohlson", "SE", 31833, 31512, (2.55, None, None), (None, None, None), (20.1, None, None), (26.6, None, None), 0.127, 0.165, 1.031, 0.0, 0.206),
+    ("Kid", "NO", 6194, 8437, (2.02, None, None), (None, None, None), (16.4, None, None), (19.6, 14.5, None), 0.123, 0.123, 0.756, 0.156, 0.22),
 ]
-PEER_GROUPS = {"Nordic discount, variety and home retail": ["Tokmanni", "Rusta", "Clas Ohlson", "Kid"],
-               "International discounters": ["B&M", "Dollarama", "Dollar General", "Five Below"]}
-# Not in the table (the Comps sheet holds eight): Outlet Group (Yahoo has P/E only: 21.1x trailing, 14.3x forward, 27 Nov 2026), Pepco (Yahoo mixes
-# PLN prices with EUR accounts), Dollar Tree (P/E 18.4x / 19.1x). Action is private (3i).
+PEER_GROUPS = {"Nordic peers": ["Tokmanni", "Rusta", "Clas Ohlson", "Kid"]}
+# International discounters – memo only (not in the beta median or the peer value): Yahoo 5y monthly betas vs their own markets, IFRS 16 EV where the
+# reporter is IFRS. name, country, mcap NOKm, EV/EBIT LTM, P/E LTM, P/E fwd, Yahoo raw beta, D/E ex leases, tax
+PEERS_MEMO = [("B&M", "UK", 44700, 13.7, 18.3, 13.8, 1.103, 0.283, 0.25), ("Dollarama", "CA", 413183, 36.5, 45.1, 38.4, 0.313, 0.050, 0.265),
+              ("Dollar General", "US", 299974, None, 18.1, 16.7, 0.191, 0.149, 0.21), ("Five Below", "US", 117223, None, 19.6, 19.6, 0.906, 0.0, 0.21)]
+# Not in either table: Outlet Group (Yahoo has P/E only: 21.1x trailing, 14.3x forward, 27 Nov 2026), Pepco (Yahoo mixes PLN prices with EUR
+# accounts), Dollar Tree (P/E 18.4x / 19.1x). Action is private (3i).
 
 
 def _wb_forecast(drv, adj=None):
@@ -646,8 +667,9 @@ def _wb_forecast(drv, adj=None):
     o = {k: [] for k in ("rev", "rev_a", "rev_b", "ebitda", "lease", "ebit_adj", "fcff", "loc", "opened")}
     for i in range(8):
         opened = 0.0
+        on = 0.0 if (i == 0 and ENGINE.get("scenario_from_year2")) else 1.0     # the switch leaves 2026E (9M reported + Q4E) alone
         for sg in "ABC":
-            net = (drv["net" + sg][i] if sg != "C" else 0) + a["open"]
+            net = (drv["net" + sg][i] if sg != "C" else 0) + a["open"] * on
             net = max(net, -loc[sg])
             op = max(0.0, net)
             o3, o2, o1 = opens[sg]
@@ -655,7 +677,7 @@ def _wb_forecast(drv, adj=None):
             loc[sg] += net
             meq[sg] = meq[sg] + min(0.0, net) + op * RAMP[0] + o1 * (RAMP[1] - RAMP[0]) + o2 * (RAMP[2] - RAMP[1]) + o3 * (1 - RAMP[2])
             opens[sg] = [o2, o1, op]
-            rev[sg] = (rev[sg] * meq[sg] / mp if mp else 0.0) * (1 + drv["price" + sg][i] + a["price"])
+            rev[sg] = (rev[sg] * meq[sg] / mp if mp else 0.0) * (1 + drv["price" + sg][i] + a["price"] * on)
             opened += op
         R = rev["A"] + rev["B"] + rev["C"]
         L = loc["A"] + loc["B"] + loc["C"]
@@ -665,7 +687,7 @@ def _wb_forecast(drv, adj=None):
         pf *= (1 + cpi) * (1 + (1 - COST_CAPITAL["central"]) * loc_g)
         of *= (1 + cpi) * (1 + (1 - COST_CAPITAL["central"]) * loc_g)
         lease = lease * (1 + cpi) * (1 + loc_g)
-        costs = R * (drv["cogs"][i] + a["cogs"]) + pf + R * (drv["pers_var"][i] + a["pers"]) + of + R * (drv["oth_var"][i] + a["oth"])
+        costs = R * (drv["cogs"][i] + a["cogs"] * on) + pf + R * (drv["pers_var"][i] + a["pers"] * on) + of + R * (drv["oth_var"][i] + a["oth"] * on)
         ebitda = R - costs
         da = R * drv["da"][i]
         ebit_adj = ebitda - lease - da
@@ -707,33 +729,74 @@ STORY = {k: _drv_full(k) for k in ("base", "bear", "bull")}
 STORY_VALUE = {k: _wb_value(_wbkeys(STORY[k]))[0] for k in STORY}
 
 
-def _solve_price(target, extra):
-    """The uniform price/mix adjustment (pp a year, both segments) that – with the other scenario adjustments in `extra` – gives the workbook
-    the DCF value of the explicit story run (bisection on the workbook replica)."""
+def pnl(name="base"):
+    """The workbook's P&L, net debt and dividends in Python (Model sections 2 and 4, buybacks off): EBIT, PBT, EPS, DPS, NIBD per year."""
+    b = _build(name)
+    d = _drivers(b, name)
+    fcff = _fcff(b, d)
+    nibd_prev = HIST["debt_nc"][-1] + HIST["debt_c"][-1] - HIST["cash"][-1]
+    dps_prev = HIST["dps"][-1]
+    sh = MARKET["shares"]
+    out = {k: [] for k in ("ebit", "netfin", "pbt", "tax", "np_sh", "eps", "dps", "nibd", "lev", "ebitdaal")}
+    for i in range(8):
+        rate = BASE["rate_debt"][i] if nibd_prev > 0 else BASE["rate_cash"][i]
+        netfin = -nibd_prev * rate
+        ebit = b["ebit_adj"][i] + b["lease"][i] * b["lint"][i]
+        pbt = b["ebit_adj"][i] + netfin
+        tax = -pbt * d["tax"][i]
+        np_ = pbt + tax
+        np_sh = np_ * (1 - BASE["min_share"][i])
+        eps = np_sh / sh
+        dps = max(0.0, eps * BASE["payout"][i])
+        nibd = nibd_prev - (fcff[i] + netfin * (1 - d["tax"][i])) + dps_prev * (HIST["shares"][-1] if i == 0 else sh)
+        ebitdaal = b["ebitda"][i] - b["lease"][i]
+        for k, v in (("ebit", ebit), ("netfin", netfin), ("pbt", pbt), ("tax", tax), ("np_sh", np_sh), ("eps", eps), ("dps", dps), ("nibd", nibd),
+                     ("lev", nibd / ebitdaal), ("ebitdaal", ebitdaal)):
+            out[k].append(v)
+        nibd_prev, dps_prev = nibd, dps
+    return out
+
+
+def _solve_switch(story):
+    """The uniform price/mix and COGS adjustments (from 2027E, both segments) that give the workbook's scenario switch the story run's DCF value AND
+    its 2027E EBIT adj. – so the switch and the story have the same DCF and the same 12-month target (the peer leg uses 2026E EBIT and 2027E EPS).
+    Nested bisection on the workbook replica; no rounding (review M6)."""
+    v_t, o_t = _wb_value(_wbkeys(STORY[story]))
+    # match 2027E net profit (EPS) rather than EBIT: the switch keeps the base tax rate, the story has its own
+    nf = pnl(story)["netfin"][1]
+    ts, tb = STORY[story]["tax"][1], BASE["tax"][1]
+    e_t = (o_t["ebit_adj"][1] + nf) * (1 - ts) / (1 - tb) - nf
+
+    def cogs_for(px):
+        lo, hi = -0.10, 0.10
+        for _ in range(60):
+            mid = (lo + hi) / 2
+            e = _wb_forecast(_wbkeys(BASE), dict(price=px, cogs=mid))["ebit_adj"][1]
+            lo, hi = (lo, mid) if e < e_t else (mid, hi)
+        return (lo + hi) / 2
     lo, hi = -0.08, 0.08
     for _ in range(60):
         mid = (lo + hi) / 2
-        v = _wb_value(_wbkeys(BASE), dict(extra, price=mid))[0]
-        lo, hi = (mid, hi) if v < target else (lo, mid)
-    return round((lo + hi) / 2, 4)
+        v = _wb_value(_wbkeys(BASE), dict(price=mid, cogs=cogs_for(mid)))[0]
+        lo, hi = (mid, hi) if v < v_t else (lo, mid)
+    px = (lo + hi) / 2
+    return px, cogs_for(px)
 
 
-_BEAR_X = dict(cogs=0.005)              # promotions to defend traffic – the visible part of the bear story (openings stay in the story runs: the switch would add stores to every segment)
-_BULL_X = dict(cogs=-0.003)             # the FX/private-label gross margin held
-_PX_BEAR = _solve_price(STORY_VALUE["bear"], _BEAR_X)
-_PX_BULL = _solve_price(STORY_VALUE["bull"], _BULL_X)
+_PX_BEAR, _CG_BEAR = _solve_switch("bear")
+_PX_BULL, _CG_BULL = _solve_switch("bull")
 
 SCENARIO_ADJ = [  # key, label, bear, base, bull, comment
     # The scenarios are stories built segment by segment (SCN, _build): bear = Norway LFL 1 % (negative in real terms) and ÖoB closed in 2029 after two
     # more loss years, with exit costs of ~NOK 1.3bn; bull = Norway 'above market' (3.5 %) with five openings a year and ÖoB at SEK 5bn / 5 % in 2029.
-    # The workbook's scenario switch applies uniform adjustments; the price/mix adjustment below is solved so that the switch gives the same DCF
-    # value as the explicit story run (what-if runs 'Bear story' and 'Bull story' write the full driver paths).
+    # The workbook's scenario switch applies uniform adjustments from 2027E (ENGINE scenario_from_year2); price/mix and COGS below are solved so that the
+    # switch gives the story run's DCF and 2027E EBIT adj., hence the same target (what-if runs 'Bear story' / 'Bull story' write the full paths).
     ("vol", "Volume per store (pp p.a.; like-for-like sits in price/mix)", 0.0, 0.0, 0.0, "Not used – Europris reports like-for-like in value"),
-    ("price", "Price/mix growth, both segments (pp p.a.) – solved to the story value", _PX_BEAR, 0.0, _PX_BULL,
-     "Bear: Norway LFL ~1 % and ÖoB wound down / bull: LFL 3.5 % and ÖoB at target (uniform equivalent of the story runs)"),
+    ("price", "Price/mix growth from 2027E, both segments (pp p.a.) – solved", _PX_BEAR, 0.0, _PX_BULL,
+     "Solved with the COGS line so the switch gives the story run's DCF and 2027E EBIT adj. (bear: Norway LFL 1 %, ÖoB closed 2029; bull: LFL 3.5 %, ÖoB at target)"),
     ("open", "Net new stores per segment per year (count)", 0, 0, 0,
      "0 on the switch (it would add stores to every segment); the story runs use Norway net 1 (bear) / 5 (bull) a year"),
-    ("cogs", "COGS in % of revenue (pp)", _BEAR_X["cogs"], 0.0, _BULL_X["cogs"], "Promotions to defend traffic / private label and sourcing gains held"),
+    ("cogs", "COGS in % of revenue from 2027E (pp) – solved", _CG_BEAR, 0.0, _CG_BULL, "Solved with the price line; 2026E is 9M reported + Q4E in every scenario"),
     ("pers", "Personnel expenses, variable part (pp of revenue)", 0.0, 0.0, 0.0, "Wages are in the base case (4.0 % in 2027) in every scenario"),
     ("oth", "Other opex, variable part (pp of revenue)", 0.0, 0.0, 0.0, ""),
     ("capex", "Maintenance capex in % of revenue (pp)", 0.0, 0.0, 0.0, "Unchanged"),
@@ -799,7 +862,7 @@ def sotp(name="base"):
     nd = -(MARKET["debt_q"] - MARKET["cash_q"]) - MARKET["minority_q"] + MARKET["other_adj"]
     parts = [("Norway – existing estate (EST: Norway less openings and pure play)", norway - openings - pure),
              ("Norway – net openings 2027E-2033E", openings),
-             ("Norway – pure play (Lekekassen, Strikkemekka) at the 2023 Lekekassen price, 1.05x sales", pure),
+             ("Norway – pure play: allocation at the 2023 Lekekassen price, 1.05x sales (EST)", pure),
              ("Sweden – ÖoB", oob),
              ("Net debt 30 Sep 2026, minorities and the Q4 2026E cash flow", nd)]
     tot = sum(v for _, v in parts)
@@ -856,34 +919,6 @@ CONSENSUS_Q = dict(source="Yahoo Finance, 5 analysts (27 Nov 2026); EBITDA, EBIT
                    rev=4658.5, eps=2.98, ebitda=None, ebitdaal=None, ebit_adj=None, ebit=None, np=None)
 
 
-def pnl(name="base"):
-    """The workbook's P&L, net debt and dividends in Python (Model sections 2 and 4, buybacks off): EBIT, PBT, EPS, DPS, NIBD per year."""
-    b = _build(name)
-    d = _drivers(b, name)
-    fcff = _fcff(b, d)
-    nibd_prev = HIST["debt_nc"][-1] + HIST["debt_c"][-1] - HIST["cash"][-1]
-    dps_prev = HIST["dps"][-1]
-    sh = MARKET["shares"]
-    out = {k: [] for k in ("ebit", "netfin", "pbt", "tax", "np_sh", "eps", "dps", "nibd", "lev", "ebitdaal")}
-    for i in range(8):
-        rate = BASE["rate_debt"][i] if nibd_prev > 0 else BASE["rate_cash"][i]
-        netfin = -nibd_prev * rate
-        ebit = b["ebit_adj"][i] + b["lease"][i] * b["lint"][i]
-        pbt = b["ebit_adj"][i] + netfin
-        tax = -pbt * d["tax"][i]
-        np_ = pbt + tax
-        np_sh = np_ * (1 - BASE["min_share"][i])
-        eps = np_sh / sh
-        dps = max(0.0, eps * BASE["payout"][i])
-        nibd = nibd_prev - (fcff[i] + netfin * (1 - d["tax"][i])) + dps_prev * (HIST["shares"][-1] if i == 0 else sh)
-        ebitdaal = b["ebitda"][i] - b["lease"][i]
-        for k, v in (("ebit", ebit), ("netfin", netfin), ("pbt", pbt), ("tax", tax), ("np_sh", np_sh), ("eps", eps), ("dps", dps), ("nibd", nibd),
-                     ("lev", nibd / ebitdaal), ("ebitdaal", ebitdaal)):
-            out[k].append(v)
-        nibd_prev, dps_prev = nibd, dps
-    return out
-
-
 PNL = pnl("base")
 
 VARIANT = [  # topic, our view, consensus view, why we differ (evidence), what proves it – and when, metric key, year (1-3)
@@ -924,7 +959,8 @@ KILL = [  # KPI label, Model row key, kill if ('below'/'above'), threshold, watc
 # the dashboard and the proposed judgement row are checked against the same list. None is breached at publication (27 Nov 2026).
 KILL_TEXT = [
     "Europris chain like-for-like below -2.0 % in Q4 2026 (Q4 report 27 Jan 2027; Q3 2026: -0.1 %, Q4 2025: +3.5 %)",
-    "ÖoB (segment Sweden) EBIT for 2026 below NOK -157m, i.e. worse than 2025 (Q4 report 27 Jan 2027; 9M 2026: -157 vs -186)",
+    "ÖoB (segment Sweden) EBIT for 2026 below NOK -180m (Q4 report 27 Jan 2027; 9M 2026: -157; our 2026E: -155)",
+    "ÖoB EBIT in H1 2027 worse than H1 2026 (NOK -107m) – the first half with 48+ remodelled stores (H1 report 9 Jul 2027)",
     "Norway gross margin, last twelve months, below 44.0 % (LTM Q3 2026: 45.0 %; each quarterly report, next 27 Jan 2027)",
     "Inventory days above 165 at year-end 2026 (inventory / COGS x 365; YE2025: 149 days; Q4 report 27 Jan 2027)",
     "NIBD excl. leases / EBITDA excl. IFRS 16 above 1.5x at year-end 2026 (bank definition; YE2025: 0.64x, covenant 3.5x)",
@@ -939,20 +975,18 @@ META = dict(
     conflicts=None,                   # author's holdings and other conflicts – to be filled by the author (VPFF Standard 3)
     disclosures=dict(
         author="Case author (private student case study)",
-        price_datetime="26 Nov 2026, close (Oslo Børs, Yahoo Finance) – the last close before the model date 27 Nov 2026",
+        price_datetime="27 Nov 2026, close (Oslo Børs, Yahoo Finance) – the last close before the reviewed edition of 29 Nov 2026",
         rating_definitions="BUY: 12-month expected total return above the cost of equity + 5pp; SELL: below Ke − 5pp; HOLD in between",
         valuation_summary="70% DCF (FCFF after lease payments, value-driver terminal value) + 30% peer multiples, rolled forward 12 months",
         update_frequency="After each quarterly report",
-        history_12m="First edition (27 Nov 2026) – no earlier calls",
+        history_12m="First edition: first build 27 Nov 2026 (BUY, TP 107, not published), reviewed edition 29 Nov 2026",
         status="Private student case study; not investment research or advice",
     ),
     reasons=dict(
-        A5="RONIC 12 % against a WACC of 7.8 % (1.54x): a new Europris store earns far above the cost of capital (NOK 2.4m capex + ~3m working capital for "
-           "~NOK 3.6m of EBIT a year, deep dive 4) and today's ROIC is 18 %; 12 % assumes competition fades that. RONIC = WACC is a what-if run (-NOK 7).",
         B19="The return on new capital in the explicit period is high because most of the growth is price (like-for-like) on existing stores and ÖoB's losses "
             "shrinking – neither needs capital beyond the remodelling capex already in the forecast; openings carry their NOK 2.4m capex and 10 % working capital.",
-        B20="The WACC uses a target D/(D+E) of 10 % (NIBD of NOK 1.0-1.5bn over the year); the forecast builds net cash because no buybacks are modelled. On the "
-            "modelled structure the WACC is lower and the DCF NOK 98.9 (stress test) – the target structure is the more conservative choice.",
+        B20="The WACC uses a target D/(D+E) of 10 % (NIBD of NOK 1.0-1.5bn over the year: 9 % of the market cap at the 30 Sep seasonal peak, ~6 % at YE2025); "
+            "the forecast builds net cash because no buybacks are modelled. A lease-inclusive D/V would be wrong with FCFF after rent.",
         A2="The value range is wide (bear 40 % below base, bull 39 % above). The revenue spread on the scenario switch is narrow because the switch applies "
            "uniform adjustments; the bear story's revenue loss is ÖoB's closure in 2029 (-NOK 4.6bn of revenue a year, story run in the what-if table) and its "
            "Norway like-for-like of 1 % vs 3.5 % in the bull brackets the 2019-2025 history outside the pandemic years (-1.1 % to +6.3 %).",
@@ -1017,14 +1051,14 @@ QUARTERS = dict(
     },
 )
 EVENTS = [  # date, event, source
-    ("2027-01-27", "Q4 2026 report and presentation", "Europris financial calendar, NewsWeb 676049 (12 Jun 2026); Q3-26P p22"),
+    ("2027-01-27", "Q4 2026 report", "Europris financial calendar, NewsWeb 676049 (12 Jun 2026); Q3-26P p22"),
     ("2027-03-17", "Annual report 2026 (impairment test Sweden)", "NewsWeb 676049"),
     ("2027-04-15", "Q1 2027 report", "NewsWeb 676049"),
     ("2027-04-21", "Annual general meeting (dividend for 2026)", "NewsWeb 676049"),
     ("2027-07-09", "Half-year report 2027", "NewsWeb 676049"),
     ("2027-11-04", "Q3 2027 report", "NewsWeb 676049"),
 ]
-HISTORY = []  # first edition – no earlier calls
+HISTORY = [("2026-11-27", "BUY", 107, 84.60, "First build, before the committee review (not published)")]
 
 SOTP = dict(order="a", labels={"a": "Norway – net openings (3 a year from 2027E)"})   # sotp_runs.py: the workbook rebuilt without and with the openings
 
@@ -1032,7 +1066,73 @@ SOTP = dict(order="a", labels={"a": "Norway – net openings (3 a year from 2027
 # ---- what-if story runs (model_builder/whatif_europris.py writes these driver paths into Drivers, one run at a time)
 SCN["oob_target"] = dict(SCN["base"], oob_target=True)                                    # Norway base, ÖoB at SEK 5bn / 5 % in 2029
 SCN["oob_bear"] = dict(SCN["base"], **{k: SCN["bear"][k] for k in ("oob_closure", "oob_phase", "oob_under", "oob_uplift", "oob_gm_uplift", "oob_gm_fx")})
-WHATIF_STORY = {k: _wbkeys(_drv_full(k)) for k in ("bear", "bull", "oob_target", "oob_bear")}
+SCN["lfl_m1"] = dict(SCN["base"], lfl_shift=-0.01)
+SCN["lfl_p1"] = dict(SCN["base"], lfl_shift=0.01)
+SCN["gm_m05"] = dict(SCN["base"], gm_shift=-0.005)
+SCN["gm_p05"] = dict(SCN["base"], gm_shift=0.005)
+SCN["opex_p1"] = dict(SCN["base"], opex_mult=1.01)
+WHATIF_STORY = {k: _wbkeys(_drv_full(k)) for k in ("bear", "bull", "oob_target", "oob_bear", "lfl_m1", "lfl_p1", "gm_m05", "gm_p05", "opex_p1")}
 WHATIF_EXPECT = {k: round(_wb_value(v)[0], 2) for k, v in WHATIF_STORY.items()}          # the replica's values – the Excel runs must agree
 FX_SHARE = 0.50     # EST: half of the cost of goods is bought in USD/EUR (the split is not disclosed; AR25 note 2 gives only balance-sheet sensitivities)
 FX_PASS = 0.50      # EST: half of a currency move is passed on to prices within the year (price changes hit competitors similarly, AR25 p30)
+
+
+# ---- review pass (27 Nov 2026): the WACC choices and the stock's own trading history, as rows for the valuation summary
+def _wacc_case(rf=None, size=0.0, bu=None):
+    w = WACC_INPUTS
+    rf = w["rf"] if rf is None else rf
+    bu = _wacc()[2] if bu is None else bu
+    dv = w["target_dv"]
+    bl = bu * (1 + (1 - TERMINAL["tax"]) * dv / (1 - dv))
+    ke = rf + bl * w["erp"] + size
+    return (1 - dv) * ke + dv * (rf + w["spread"]) * (1 - TERMINAL["tax"]), ke
+
+
+_bu_yahoo8 = 0.744      # first build: median Blume-unlevered beta of eight peers on Yahoo betas (4 Nordic + 4 international)
+_bu_own = (0.67 * OWN_BETA["5y monthly"][0] + 0.33) / (1 + (1 - TERMINAL["tax"]) * 0.10 / 0.90)
+WACC_CASES = []
+for _lab, _kw in (("Base: Nordic home-index beta, spot rf 4.165 %, no size premium", {}),
+                  ("rf at its 3-month average (4.46 %)", dict(rf=RF_3M_AVG)),
+                  ("Size premium 0.75 % (the Elkem case's practice)", dict(size=0.0075)),
+                  ("rf 3-month average + size premium 0.75 %", dict(rf=RF_3M_AVG, size=0.0075)),
+                  ("First build: eight peers on Yahoo betas (βu 0.744)", dict(bu=_bu_yahoo8)),
+                  ("Europris's own beta (0.62, 5y monthly, Blume) – weak fit, R² 0.09", dict(bu=_bu_own))):
+    _w, _k = _wacc_case(**_kw)
+    WACC_CASES.append((_lab, _w, _k, value("base", wacc=_w)["ps"]))
+
+
+def _hist_multiples():
+    """Europris's own year-end multiples 2019-2025 on reported (weighted-average) EPS and EV/EBIT adj. (EV = price x year-end shares + NIBD ex leases + NCI;
+    EBIT adj. = EBIT less lease interest), and what the medians give on 2027E."""
+    import statistics
+    H = HIST
+    rows = []
+    for i, y in enumerate(YEARS):
+        rev = H["revA"][i] + H["revB"][i] + H["revC"][i]
+        ebit = rev + H["cogs"][i] + H["pers"][i] + H["oth"][i] + H["da"][i] + H["rou_dep"][i]
+        ebit_adj = ebit + H["lease_int"][i]
+        ev = H["price"][i] * SHARES_YE[i] + H["debt_nc"][i] + H["debt_c"][i] - H["cash"][i] + H["minority_bs"][i]
+        rows.append((y, H["price"][i], EPS_REPORTED[i], H["price"][i] / EPS_REPORTED[i], ev, ebit_adj, ev / ebit_adj))
+    pe_med = statistics.median(r[3] for r in rows)
+    ev_med = statistics.median(r[6] for r in rows)
+    nd = (MARKET["debt_q"] - MARKET["cash_q"]) + MARKET["minority_q"] - MARKET["other_adj"]
+    v_pe = pe_med * PNL["eps"][1]
+    v_ev = (ev_med * _B["ebit_adj"][1] - nd) / MARKET_SHARES
+    return dict(rows=rows, pe_med=pe_med, ev_med=ev_med, v_pe=v_pe, v_ev=v_ev, nd=nd)
+
+
+HIST_MULT = _hist_multiples()
+# The 30 Sep 'Provisions' line (203.5) – two readings of the same number for the Q4 bridge (review F5): as the interim tax accrual (our base: a current
+# liability that stays in NWC, release 268) or as deferred tax (non-cash, outside NWC: release 432, +NOK 1.0 a share).
+PROV_ALT_PS = TAX_ACCRUAL_Q3 / MARKET_SHARES
+
+
+def _implied_wacc(price=84.60):
+    lo, hi = 0.06, 0.14
+    for _ in range(50):
+        mid = (lo + hi) / 2
+        lo, hi = (lo, mid) if value("base", wacc=mid)["ps"] < price else (mid, hi)
+    return (lo + hi) / 2
+
+
+IMPLIED_WACC = _implied_wacc()

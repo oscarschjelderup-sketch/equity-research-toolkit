@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MB, DB = ROOT / "model_builder", ROOT / "deck_builder"
 XLSX = ROOT / "examples" / "EPR" / "Europris_ASA_DCF_Model.xlsx"
 MAP = MB / "model_map_europris.json"
+DCF_PS, TP = 88.89, 96          # reviewed edition, 29 Nov 2026 (first build: 100.08 / 107)
 
 
 @pytest.fixture(scope="module")
@@ -54,8 +55,8 @@ def test_committed_workbook_passes_its_checks(wb):
     book, reg = wb
     c = reg["cells"]
     assert str(book["Checks"][c["Checks|master"]].value).startswith(("ALL CHECKS OK", "OK"))
-    assert book["DCF"][c["DCF|dcf_ps"]].value == pytest.approx(100.08, abs=0.01)
-    assert book["DCF"][c["DCF|tp"]].value == 107
+    assert book["DCF"][c["DCF|dcf_ps"]].value == pytest.approx(DCF_PS, abs=0.01)
+    assert book["DCF"][c["DCF|tp"]].value == TP
     assert book["DCF"][c["DCF|rating"]].value == "BUY"
 
 
@@ -86,8 +87,20 @@ def test_whatif_file_is_written_for_this_case():
     for word in ("club", "member", "tonne"):
         assert word not in text, word
     for need in ("Norway like-for-like -1pp", "Gross margin -0.5pp", "ÖoB worth nothing", "ÖoB at the target", "NOK 5 % stronger", "SEK 5 % weaker",
-                 "Opex +1 %", "WACC +1pp", "WACC -1pp", "Payout 50 %", "Payout 70 %", "Bear story", "Bull story"):
+                 "Opex +1 %", "WACC +1pp", "WACC -1pp", "Payout 50 %", "Payout 70 %", "Bear story", "Bull story", "Risk-free rate", "Size premium 0.75"):
         assert any(t.startswith(need) for t in wi), need
+    # review M4: the like-for-like, gross-margin and opex runs are on the segment build, so they agree with the reverse DCF
+    for need in ("Norway like-for-like -1pp", "Gross margin -0.5pp", "Opex +1 %"):
+        assert next(t for t in wi if t.startswith(need)).endswith("(segment build)"), need
+
+
+def test_review_fixes(E, wb):
+    """Review 29 Nov 2026: Nordic home-index beta, RONIC 10 %, scenario switch from 2027E equal to the story runs, weighted-average EPS."""
+    assert E._wacc()[2] == pytest.approx(0.855, abs=0.002) and E.TERMINAL["ronic"] == 0.10
+    assert E.STORY_VALUE["bear"] == pytest.approx(E._wb_value(E._wbkeys(E.BASE), dict(price=E._PX_BEAR, cogs=E._CG_BEAR))[0], abs=1e-6)
+    assert row(wb, "is_rev")[0] == pytest.approx(E.G9["rev"] + E.Q4E["rev"], abs=0.5)            # the switch leaves 2026E alone (base)
+    assert [round(n / s_, 2) for n, s_ in zip([375.4, 803.6, 1081.8, 1020.0, 908.6, 837.2, 807.1], E.HIST["shares"])] == E.EPS_REPORTED
+    assert not any("ÖoB (segment Sweden) EBIT for 2026 below NOK -157m" in t for t in E.KILL_TEXT)
 
 
 def test_kill_list_is_dated_and_not_breached_at_publication(E):
@@ -101,15 +114,20 @@ def test_kill_list_is_dated_and_not_breached_at_publication(E):
     assert kl["text"] == E.KILL_TEXT and len(kl["model"]) == len(E.KILL)
 
 
-def test_report_builds_with_the_model_q4_in_the_preview(tmp_path, E):
+def test_gate_refuses_the_reviewed_case_and_the_sections_render(tmp_path, E):
+    """Reviewed edition (29 Nov 2026): the DCF is +5 % from the price and no driver differs by 1pp from what the price implies, so the case gate
+    (ANALYSE.md 1.3, 'no gap, no case') refuses the report – also with --skip-gate. The sections still render with the model's Q4."""
     args = [sys.executable, "build_report.py", "--model", str(XLSX), "--map", str(MAP), "--out-dir", str(tmp_path), "--skip-gate", "--html-only",
-            "--date", "2026-11-27", "--no-publish"]
+            "--date", "2026-11-29", "--no-publish", "--no-store"]
     res = subprocess.run(args, cwd=DB, env={**os.environ, "EQR_CASE": "europris_data", "PYTHONIOENCODING": "utf-8"}, capture_output=True, text=True)
-    assert res.returncode == 0, res.stdout + res.stderr
-    html = next(tmp_path.glob("*_2026-11-27.html")).read_text(encoding="utf-8")
-    assert "Europris ASA" in html and "Q4 2026 preview" in html
-    assert "less the reported Q1-Q3 2026" in html                               # the residual method, not a seasonality split
-    q4 = f"{E.Q4E['rev']:,.0f}".replace(",", " ")
-    assert q4 in html                                                           # the text's Q4 revenue = the preview's
-    for left_over in ("Members ('000)", "ARPM", "country EBITDA", "Clubs", "tonnes", "(kt)"):   # labels from the fitness and industrial cases
+    assert res.returncode == 2 and "Case gate (reverse DCF)" in res.stdout and "no driver differs" in res.stdout
+    for p in (str(DB), str(DB / "report")):
+        sys.path.insert(0, p)
+    import rb_sections as S
+    from rb_data import Report
+    r = Report(str(XLSX), str(MAP), "europris_data", str(tmp_path))
+    html = S.quarter_preview(r) + S.company_overview(r) + S.deep_dives(r) + S.competition(r) + S.valuation(r)
+    assert "Q4 2026 preview" in html and "less the reported Q1-Q3 2026" in html
+    assert f"group EBIT NOK {E.Q4E['ebit']:,.0f}m".replace(",", " ") in html       # the quarter text's Q4 = the model's 2026E less Q1-Q3 (test above)
+    for left_over in ("Members ('000)", "ARPM", "country EBITDA", "Clubs", "tonnes", "(kt)"):
         assert left_over not in html, left_over

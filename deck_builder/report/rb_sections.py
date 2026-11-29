@@ -638,19 +638,29 @@ def _peer_group_ranges(r, H):
     bridge = H["ev"] - H["mcap"]
     sh = H["shares_dil"]
     rows, trows = [], []
+    by = r.market().get("peer_year_by")                       # opt-in: the multiple column and metric year per multiple, as on the Comps sheet
     for g, members in groups.items():
         sel = [pz for pz in peers if pz[0] in members]
         if not sel:
             continue
         for lab, idx, metric, per_share in (("EV/EBITDA", 5, ebitdaal, False), ("EV/EBIT", 6, ebit, False), ("P/E", 7, eps, True)):
-            vals = [pz[idx][1] for pz in sel if isnum(pz[idx][1])]
+            col, br = 1, bridge
+            if by is not None:
+                ky = {"EV/EBITDA": "evebitda", "EV/EBIT": "evebit", "P/E": "pe"}[lab]
+                col = int(by.get(ky, r.c("Inputs", "peer_year", 2))) - 1
+                metric = r.val({"EV/EBITDA": "pm_ebitda", "EV/EBIT": "pm_ebit", "P/E": "eps"}[lab], r.first_fc + col, "Analysis")
+                if lab != "P/E":
+                    br = -r.c("Comps", "bridge")                      # the Comps sheet's bridge on the peer lease basis
+            vals = [pz[idx][col] for pz in sel if isnum(pz[idx][col])]
             if len(vals) < 2 or not isnum(metric):
-                rows.append((f"{g} – {lab} {r.ylabel(yr)}", None, None, None))
+                if by is None:
+                    rows.append((f"{g} – {lab} {r.ylabel(yr)}", None, None, None))
                 continue
             lo, mdn, hi = min(vals), statistics.median(vals), max(vals)
-            conv = (lambda m: m * metric) if per_share else (lambda m: (m * metric - bridge) / sh)
-            rows.append((f"{g} – {lab} {r.ylabel(yr)}", conv(lo), conv(mdn), conv(hi)))
+            conv = (lambda m: m * metric) if per_share else (lambda m, br=br: (m * metric - br) / sh)
+            rows.append((f"{g} – {lab} {r.ylabel(r.first_fc + col) if by is not None else r.ylabel(yr)}", conv(lo), conv(mdn), conv(hi)))
             trows.append([esc(g), esc(lab), str(len(vals)), mult(lo), mult(mdn), mult(hi), nok(conv(lo)), nok(conv(mdn)), nok(conv(hi))])
+    rows += [tuple(x) for x in (r.rep.get("valuation_extra_rows") or [])]       # opt-in rows from the case text (e.g. own trading history)
     sc = r.scenarios()
     rows.append(("DCF – bear to bull", sc["bear"]["value"], sc["base"]["value"], sc["bull"]["value"]))
     waccs, gs, grid = r.sens1()
@@ -746,7 +756,8 @@ def valuation(r):
                              table([esc(h) for h in hdr], prow, widths=["20%", "4%", "9%"] + ["8.4%"] * 8),
                              r.market().get("cons_note", "Yahoo Finance"), _src_date(r)))
         if trows:
-            parts.append(exhibit(f"Implied value per share by peer group – {r.ylabel(yr)} metrics on the group's NTM multiples",
+            parts.append(exhibit((f"Implied value per share by peer group – multiples and metric years as on the Comps sheet" if r.market().get("peer_year_by") is not None
+                                  else f"Implied value per share by peer group – {r.ylabel(yr)} metrics on the group's NTM multiples"),
                                  table(["Group", "Multiple", "n", "Min", "Median", "Max", "Value @ min", "Value @ median", "Value @ max"], trows, left=(1,)),
                                  "Case model; peer multiples from Yahoo Finance (data module)", _src_date(r)))
     if peers:
@@ -754,9 +765,10 @@ def valuation(r):
         for pz in peers:
             name, ctry, mcap, ev, evs, evebitda, evebit, pe, margin, growth, beta, de, tax = pz[:13]
             bu = beta / (1 + (1 - tax) * de) if all(isnum(v) for v in (beta, de, tax)) else None
-            brows.append([esc(name), esc(ctry), num(beta, 2), pct(de, 0), pct(tax, 0), num(bu, 2)])
+            brows.append([esc(name), esc(ctry), num(beta, 2), pct(de, 0), pct(tax, 0), num(bu, 2)]
+                         + ([num((0.67 * beta + 0.33) / (1 + (1 - tax) * de), 2) if bu is not None else "–"] if r.market().get("beta_blume_column") else []))
         parts.append(exhibit("Peer betas – raw, debt-to-equity and unlevered (Blume-adjusted median feeds the WACC)",
-                             table(["Peer", "Ctry", "Raw beta (5y monthly)", "D/E", "Tax", "Unlevered beta"], brows), r.market().get("beta_note", "Yahoo Finance"), _src_date(r)))
+                             table(["Peer", "Ctry", "Raw beta (5y monthly)", "D/E", "Tax", "Unlevered beta"] + (["Unlevered, Blume-adjusted (feeds the WACC)"] if r.market().get("beta_blume_column") else []), brows), r.market().get("beta_note", "Yahoo Finance"), _src_date(r)))
     # own history multiples
     hy = _hist_years(r) or _yrs(r, r.years[0], r.last_act)
     px_ye = r.row("price_ye", hy, "Hist")

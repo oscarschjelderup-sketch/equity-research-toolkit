@@ -46,3 +46,22 @@ To små malendringer var nødvendige; begge er generelle og bakoverkompatible (S
 2. Inputs-felt for kontantstrømmen etter balansedagen (punkt 4) – alle sesongselskaper trenger det.
 3. Generisk what-if-kjører med kjøringer som data (punkt 7) og scenario per segment (punkt 6).
 4. Comps etter `len(PEERS)` og kv-tabeller som bryter linjer (punkt 9–10).
+
+## 5. Etter komitégjennomgangen (29. november 2026)
+
+Red-team-gjennomgangen (0 fatale, 9 store, 17 små funn) traff der den første versjonen var svakest: **oppsiden var diskonteringsrenten**,
+ikke driften. Det som ble endret, og hva malen bør lære av det:
+
+| Funn | Endring | Lærdom for malen |
+|---|---|---|
+| M1/M2 WACC | Beta fra de nordiske peerne regressert mot egne hjemmeindekser (median ugearet 0,855, mot 0,744 fra Yahoo-betaer for åtte peers); egen beta (0,62 / 0,42, R² < 0,1) vist som kryssjekk; internasjonale lavpriskjeder som memo. WACC 7,81 % → 8,35 %. | Malen tar Yahoo-betaer rått. Den bør ha en regresjonsrutine (indeks per land, vindu, SE) og vise Blume-justert ugearet kolonne (lagt inn som opt-in `beta_blume_column`). |
+| M1 tesen | Forsiden sier nå at inntjeningen er under konsensus og at oppsiden er kapitalkostnaden; verdsettelsessammendraget har egne rader for egen handelshistorikk 2019–25 og DCF over WACC-valgene (opt-in `valuation_extra_rows`). | Porten bør flagge når DCF-oppsiden forsvinner ved +1 pp WACC samtidig som estimatene er under konsensus. |
+| M3 peer-verdi | EV/EBIT LTM × 2026E og forward P/E × 2027E, nordisk sett; Clas Ohlsons EV gjenoppbygd med leie. 106,5 → 98,0. | Comps hadde ett år for alle multipler; opt-in `peer_year_by` lar P/E bruke forward. Rapportens peer-tabell og -diagram leser nå samme kolonner. |
+| M4 inkonsistens | LFL-, bruttomargin- og opex-kjøringene går på segmentbyggen (ikke på arbeidsbokens faste/variable andeler). | En generisk what-if-kjører som tar driverbaner fra casemodulen (som `WHATIF_STORY`). |
+| M5 RONIC | 12 % → 10 % (inkrementell avkastning negativ 2021–25). | – |
+| M6 scenarier | Scenariobryteren starter i 2027E (opt-in `scenario_from_year2`) og er løst slik at den gir historiens DCF og 2027E-EPS – ett bjørne- og ett okse-kursmål. | Bryteren bør kunne starte etter første prognoseår som standard når 2026E er 9M + Q4E. |
+| M7 drepekriterium | «ÖoB 2026 under −157» (5 mill. fra vårt eget estimat) erstattet med «under −180» og «H1 2027 dårligere enn H1 2026». | Porten kan sjekke at en terskel ikke ligger innen støy av eget estimat. |
+| M8 ÖoB-opex | Riktig tall er ÖoBs egne +5,6 % i SEK (Q3 +9,7 %), ikke Norges +6,4 %. Q4E-opex +7 %; ÖoB lander fortsatt på ~1 % EBIT. | – |
+| M9 / layout | Klipt sammendragsboks, «Source: Source:», desimalkomma, sidetall i kilder, lenker (opt-in `[tekst](url)` i md). | kv-tabeller med `nowrap` bør bryte linjer; diagrammenes snittetiketter overlapper siste søyle (ikke rettet – mal). |
+
+Revisjonene viser første bygg (27. nov, ikke publisert) mot den gjennomgåtte utgaven (29. nov).

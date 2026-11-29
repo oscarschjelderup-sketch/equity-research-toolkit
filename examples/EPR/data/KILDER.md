@@ -98,3 +98,24 @@ AR2019–AR2025, Q4-rapporter 2019–2025 med presentasjoner, Q2/Q3 2025, Q1–Q
 | Q3-26-CF | Q3 2026 report s. 16 (kontantstrøm) | 27. nov 2026 | 9M 2026: endring arbeidskapital −161,6, betalt skatt −280,8, CFO 900,0, avdrag leie −659,3 |
 
 Det som fortsatt mangler, er oppført i rapportens «What we do not know» og i case.md.
+
+## 6. Tillegg 29. nov 2026 – etter komitégjennomgangen
+
+| Kode | Kilde | Lest | Brukt til |
+|---|---|---|---|
+| BETA-HOME | Egne OLS-regresjoner på Yahoo Finance justerte sluttkurser til 26. nov 2026: Kid mot OSEBX, Clas Ohlson mot OMXSPI, Tokmanni mot OMX Helsinki 25 (5 år, månedlig); Rusta mot OMXSPI (3 år, ukentlig – notert okt 2023); Europris mot OSEBX (5 år månedlig og 2 år ukentlig) | 29. nov 2026 | Beta i WACC (nordisk median, Blume-justert, ugearet med finansiell gjeld uten leie); Europris' egen beta som kryssjekk |
+| NB-10Y-3M | Norges Bank B.10Y.GBON, snitt 26. aug–26. nov 2026 (67 handelsdager): 4,4585 % | 27. nov 2026 | Følsomhet for risikofri rente (basis: dagens 4,165 %) |
+| Q3-26 s. 8 | Europris-kjeden 9M: «like-for-like footfall increased, and the higher basket value was volume-driven»; Q3: lavere trafikk, større kurv | 29. nov 2026 | Rettet setning om trafikk og kurv |
+| Q3-26 s. 10 | ÖoB opex 9M +5,6 % i lokal valuta (Q3 +9,7 %); fjoråret inneholdt ERP-kostnader | 29. nov 2026 | ÖoBs kostnadsbane (rettet fra Norges +6,4 %) |
+| Q1-26 s. 5–6 | Påske: ~6 pp av konsernets og ~7 pp av segment Norges salgsvekst i Q1 2026 | 29. nov 2026 | Rettet påskeeffekt |
+
+**Børsmeldinger med overskrift og lenke** (kun overskrift og lenke, ingen tekst gjengitt):
+- [Europris opens a new store in Rørvik](https://newsweb.oslobors.no/message/687263) – 24. nov 2026
+- [Major Shareholder Disclosure Notification (FMR)](https://newsweb.oslobors.no/message/684099) – 14. okt 2026
+- [Share programme 2026 for primary insiders completed](https://newsweb.oslobors.no/message/681200) – 28. aug 2026
+- [Financial calendar](https://newsweb.oslobors.no/message/676049) – 12. jun 2026
+- [Ex dividend NOK 3.75 today](https://newsweb.oslobors.no/message/671998) – 30. apr 2026
+- [Key information relating to the cash dividend](https://newsweb.oslobors.no/message/664391) – 29. jan 2026
+
+**Svake kilder (merket i rapporten):** vekst for Normal, Jula, Biltema og Nille i Norge er tatt fra regnskapsaggregatoren 21st.ai (udatert,
+regnskapsår ikke kontrollert); butikktall for Normal og Nille fra stillingsannonser. Ikke verifisert mot Brønnøysundregistrene i denne runden.

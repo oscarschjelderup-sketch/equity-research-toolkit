@@ -5,6 +5,8 @@ that no exhibit is without one. Estimates are marked EST in column headers throu
 """
 from __future__ import annotations
 
+import re
+
 import html
 import math
 
@@ -65,6 +67,7 @@ def esc(s) -> str:
 def md(s) -> str:
     """Minimal inline markup: **bold** only (the case text files use it)."""
     s = esc(s)
+    s = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r"<a href='\2'>\1</a>", s)   # [text](url) links, opt-in by use
     out, bold = [], False
     for part in s.split("**"):
         out.append(f"<b>{part}</b>" if bold else part)

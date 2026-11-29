@@ -292,3 +292,19 @@ store as a second reference class (oslo-quant D47).
   previous year is zero (segments that start later). SATS and the example are unchanged; tests green.
 - **Not in the template yet (examples/EPR/LÆRDOM.md):** segment EBITDA rows, a 'cash flow after the balance-sheet date' input, scenario adjustments
   per segment with an exit-cost line, a data-driven what-if runner, Comps sized to the peer list, line-wrapping key-value tables.
+
+## 2026-11-29 – Europris after the committee review: the case gate refuses the reviewed edition
+
+- **Review (`review_1_redteam.md`, 0 fatal, 9 major, 17 minor) implemented, with the advisor's decisions:** beta from the four Nordic peers regressed on
+  their home indices (median Blume-unlevered 0.855; Europris's own 0.62/0.42 shown, international discounters as memo), rf spot 4.165 % with the
+  3-month average 4.46 % as a sensitivity, size premium 0 % per ANALYSE.md 1.2 with the 0.75 %/1.0 % flips shown, RONIC 10 %, peer value on EV/EBIT +
+  forward P/E × 2027E on the Nordic set (Clas Ohlson's EV rebuilt with leases), like-for-like/gross-margin/opex what-ifs on the segment build, the
+  scenario switch from 2027E solved to the story runs (one bear and one bull target), ÖoB's own opex growth (+5.6 % in SEK), new ÖoB kill lines,
+  weighted-average EPS in the history, the stock's own trading multiples and the DCF over the WACC choices in the valuation summary, facts and citations.
+- **Result:** WACC 7.81 % → 8.35 %, DCF 100.1 → 88.9, peer value 106.5 → 98.0, target 107 → 96 (a marginal BUY on the target rule); bear/bull 53/124.
+- **The case gate fails and the report is not built:** DCF +5.1 % from the price; final-year margin +0.39pp and growth +0.20pp from what the price
+  implies (rule: ≥ 10 % and ≥ 1pp). No threshold or assumption was changed to pass it; the decision is the author's (case.md). The committed first-build
+  PDF (27 Nov) stays in the repository as the superseded first build.
+- **Template changes in this pass (opt-in, SATS/Elkem outputs unchanged):** `ENGINE['scenario_from_year2']` (mb_inputs), `MARKET['peer_year_by']` (mb_val
+  Comps and the report's peer ranges), `report['valuation_extra_rows']`, `MARKET['beta_blume_column']`, `[text](url)` links in `md()`, `EQR_PREV_ESTIMATES`;
+  and one generic fix: Excel's locale decimal comma in the variant 'in numbers' line.

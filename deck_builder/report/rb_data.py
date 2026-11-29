@@ -12,6 +12,7 @@ import glob
 import importlib
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -196,8 +197,10 @@ class Report:
         for i in range(1, 4):
             if not C(f"vp{i}_topic"):
                 continue
+            num = C(f"vp{i}_num")
+            num = re.sub(r"(\d),(\d)", r"\1.\2", num) if isinstance(num, str) else num   # Excel's TEXT() follows the Office locale (decimal comma)
             out.append(dict(topic=C(f"vp{i}_topic"), ours=C(f"vp{i}_ours"), cons=C(f"vp{i}_cons"), why=C(f"vp{i}_why"), when=C(f"vp{i}_when"),
-                            num=C(f"vp{i}_num"), metric=C(f"vp{i}_metric"), year=C(f"vp{i}_year")))
+                            num=num, metric=C(f"vp{i}_metric"), year=C(f"vp{i}_year")))
         return out
 
     def consensus(self) -> dict:
@@ -357,6 +360,8 @@ class Report:
         return p
 
     def previous_estimates(self) -> dict | None:
+        if os.environ.get("EQR_PREV_ESTIMATES"):                  # opt-in: an explicit earlier snapshot (e.g. a first build the same day)
+            return json.loads(Path(os.environ["EQR_PREV_ESTIMATES"]).read_text(encoding="utf8"))
         files = sorted(glob.glob(str(self.out / "estimates_*.json")))
         files = [f for f in files if Path(f).stem.split("_")[-1] < self.today.isoformat()]
         if not files:

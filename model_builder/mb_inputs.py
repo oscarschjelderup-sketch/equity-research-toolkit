@@ -422,7 +422,7 @@ def _drivers_spec():
         def fc(c, p, i, key=key):
             base = f"{c}{ROWS[('Drivers', 'b_' + key)]}"
             extra = ""
-            if key in ADJ_MAP:
+            if key in ADJ_MAP and not (i == 0 and ex.ENGINE.get("scenario_from_year2")):   # opt-in: the first forecast year stays the base case
                 extra += f"+{S('Drivers', 'adj_' + ADJ_MAP[key], 'Drivers')}"
             if key.startswith(("vol_", "lfl_")):
                 extra += f"+N({S('Sensitivity', 'ovr_growth')})"
