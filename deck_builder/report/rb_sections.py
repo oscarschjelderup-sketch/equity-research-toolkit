@@ -373,6 +373,9 @@ def quarter_preview(r):
     q = r.quarters()
     rep = r.rep
     nxt = r.next_event()
+    if q and q.get("report_date"):                               # opt-in: the date of the report being previewed (when other events come first)
+        import datetime as _dt
+        nxt = (_dt.date.fromisoformat(q["report_date"]), "", "")
     lead = rep.get("quarter_lead")
     if not q:
         return section("quarter", "Quarter preview", lead, placeholder("Quarterly data not collected",
@@ -823,7 +826,8 @@ def financials(r):
           ("Capex", "cf_capex", "n"), ("Free cash flow to equity", "fcfe", "n", "b"), ("Acquisitions", "cf_acq", "n"), ("Dividends", "cf_div", "n"), ("Buybacks", "cf_bb", "n"),
           ("Other financing", "cf_other", "n"), ("Change in net debt", "d_nibd", "n", "b"), ("Free cash flow to the firm", "fcff", "n", "b")]
     two("Cash flow (lease-adjusted)", cf, "Output", _src_model(r))
-    kr = [("Revenue growth", "g_rev", "p"), ("– of which new locations", "g_new", "p"), ("– of which like-for-like volume", "g_lfl", "p"), ("– of which price/mix", "g_px", "p"),
+    _gl = r.rep.get("growth_labels") or ("– of which new locations", "– of which like-for-like volume", "– of which price/mix")   # opt-in case labels
+    kr = [("Revenue growth", "g_rev", "p"), (_gl[0], "g_new", "p"), (_gl[1], "g_lfl", "p"), (_gl[2], "g_px", "p"),
           ("EBITDA margin (reported)", "ebitda_m", "p"), ("EBITDA after leases margin", "ebitdaal_m", "p"), ("EBIT adj. margin", "ebit_adj_m", "p"), ("Net margin", "np_m", "p"),
           ("Effective tax rate", "tax_eff", "p"), ("ROIC", "roic", "p"), ("ROE", "roe", "p"), ("Cash conversion (FCFF / EBITDA after leases)", "cconv", "p"),
           ("Capex / sales", "capex_s", "p"), ("NWC / sales", "nwc_s", "p"), ("NIBD / EBITDA after leases (x)", "lev", "x"), ("Interest cover (x)", "int_cov", "x"),
@@ -837,6 +841,8 @@ def financials(r):
           ("Net new locations – " + names[0], "net_a", "n"), ("Net new locations – " + names[1], "net_b", "n"), ("Net new locations – " + names[2], "net_c", "n"),
           ("Fixed-cost inflation", "cpi", "p"), ("Maintenance capex / sales", "mcapex", "p"), ("Capex per new location (NOKm)", "capex_loc", "n1"), ("NWC / sales", "nwc", "p"),
           ("Tax rate", "tax", "p"), ("Payout ratio", "payout", "p")]
+    if r.rep.get("driver_rows"):                                  # opt-in: the case names the driver rows (e.g. segment mode: volume, not locations)
+        dr = [(lab.replace("{a}", names[0]).replace("{b}", names[1]).replace("{c}", names[2]), key, kind) for lab, key, kind in r.rep["driver_rows"]]
     fy = fc
     rows, bold, rules = _rows(r, dr, fy, "Drivers")
     parts.append(exhibit("Forecast drivers (base case)", table(_hdr(r, fy), rows), "Case data module (BASE)", _src_date(r)))

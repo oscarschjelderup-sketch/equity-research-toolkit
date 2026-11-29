@@ -41,7 +41,7 @@ def forecast(mode, dm=0.0, dg=0.0):
     vol = {s: ex.SEG_VOL[s][-1] for s in SEG}
     loc = {s: ex.SEG_LOC[s][-1] for s in SEG}
     meq = dict(loc)
-    mpl = {s: vol[s] / loc[s] for s in SEG}
+    mpl = {s: (vol[s] / loc[s] if loc[s] else 0.0) for s in SEG}
     opens = {s: [0.0, 0.0, 0.0] for s in SEG}               # openings in t-3, t-2, t-1 (history = 0)
     L_prev = float(sum(loc.values()))
     avg_prev = (L_prev + sum(ex.SEG_LOC[s][-2] for s in SEG)) / 2

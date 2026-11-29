@@ -1,0 +1,1000 @@
+{
+ "read_date": "2026-11-29",
+ "context": "Peer EBIT margins for Norwegian Air Shuttle case, valuation date 2026-11-27",
+ "units": "millions of stated currency; margin as decimal fraction",
+ "peers": {
+  "Ryanair": {
+   "fy_end": "March (FYyyyy = year to 31 Mar yyyy)",
+   "currency": "EUR m",
+   "basis": "IFRS operating profit as reported (statutory, after exceptional items where shown); pre-exceptional operating result in adjusted_ebit where shown",
+   "years": {
+    "FY2015": {
+     "revenue": 5654.0,
+     "ebit": 1042.9,
+     "margin": 0.1845,
+     "basis": "statutory",
+     "src": "Ryanair Holdings FY2016 Results, https://investor.ryanair.com/wp-content/uploads/2016/05/Ryanair-Results-FY2016.pdf, p.6 income statement"
+    },
+    "FY2016": {
+     "revenue": 6535.8,
+     "ebit": 1460.1,
+     "margin": 0.2234,
+     "basis": "statutory",
+     "src": "Ryanair Holdings FY2016 Results, https://investor.ryanair.com/wp-content/uploads/2016/05/Ryanair-Results-FY2016.pdf, p.6 income statement"
+    },
+    "FY2017": {
+     "revenue": 6647.8,
+     "ebit": 1534.0,
+     "margin": 0.2308,
+     "basis": "statutory",
+     "src": "Ryanair Holdings FY2018 Results, https://investor.ryanair.com/wp-content/uploads/2018/05/Ryanair-FY2018-Results.pdf, p.6 income statement"
+    },
+    "FY2018": {
+     "revenue": 7151.0,
+     "ebit": 1667.3,
+     "margin": 0.2332,
+     "basis": "statutory",
+     "src": "Ryanair Holdings FY2018 Results, https://investor.ryanair.com/wp-content/uploads/2018/05/Ryanair-FY2018-Results.pdf, p.6 income statement"
+    },
+    "FY2019": {
+     "revenue": 7697.4,
+     "ebit": 1016.8,
+     "margin": 0.1321,
+     "basis": "statutory",
+     "src": "Ryanair Holdings FY20 Results, https://investor.ryanair.com/wp-content/uploads/2020/05/Ryanair-FY20-Results.pdf, p.5 income statement"
+    },
+    "FY2020": {
+     "revenue": 8494.8,
+     "ebit": 1127.4,
+     "margin": 0.1327,
+     "basis": "statutory",
+     "src": "Ryanair Holdings FY20 Results, https://investor.ryanair.com/wp-content/uploads/2020/05/Ryanair-FY20-Results.pdf, p.5 income statement",
+     "covid_flag": true
+    },
+    "FY2021": {
+     "revenue": 1635.8,
+     "ebit": -839.4,
+     "margin": -0.5131,
+     "basis": "statutory",
+     "src": "Ryanair Holdings FY22 Results, https://investor.ryanair.com/wp-content/uploads/2022/05/FY22-Ryanair-Results.pdf, p.6 income statement",
+     "covid_flag": true
+    },
+    "FY2022": {
+     "revenue": 4800.9,
+     "ebit": -339.6,
+     "margin": -0.0707,
+     "basis": "statutory",
+     "src": "Ryanair Holdings FY22 Results, https://investor.ryanair.com/wp-content/uploads/2022/05/FY22-Ryanair-Results.pdf, p.6 income statement",
+     "adjusted_ebit": -470.1,
+     "adjusted_margin": -0.0979
+    },
+    "FY2023": {
+     "revenue": 10775.2,
+     "ebit": 1442.6,
+     "margin": 0.1339,
+     "basis": "statutory",
+     "src": "Ryanair Holdings FY24 Results, https://investor.ryanair.com/wp-content/uploads/2024/05/FY24-Ryanair-Results.pdf, p.5 income statement",
+     "adjusted_ebit": 1573.1,
+     "adjusted_margin": 0.146
+    },
+    "FY2024": {
+     "revenue": 13443.8,
+     "ebit": 2060.7,
+     "margin": 0.1533,
+     "basis": "statutory",
+     "src": "Ryanair Holdings FY24 Results, https://investor.ryanair.com/wp-content/uploads/2024/05/FY24-Ryanair-Results.pdf, p.5 income statement"
+    },
+    "FY2025": {
+     "revenue": 13948.5,
+     "ebit": 1558.0,
+     "margin": 0.1117,
+     "basis": "statutory",
+     "src": "Ryanair Holdings FY26 Results, https://investor.ryanair.com/wp-content/uploads/2026/05/FY26-Ryanair-Results.pdf, p.5 income statement"
+    },
+    "FY2026": {
+     "revenue": 15544.3,
+     "ebit": 2374.2,
+     "margin": 0.1527,
+     "basis": "statutory",
+     "src": "Ryanair Holdings FY26 Results, https://investor.ryanair.com/wp-content/uploads/2026/05/FY26-Ryanair-Results.pdf, p.5 income statement (operating profit after 85.0m exceptional charge)"
+    }
+   }
+  },
+  "easyJet": {
+   "fy_end": "September (FYyyyy = year to 30 Sep yyyy)",
+   "currency": "GBP m",
+   "basis": "Total (statutory) operating profit; headline operating profit in adjusted_ebit",
+   "years": {
+    "FY2015": {
+     "revenue": 4686,
+     "ebit": 688,
+     "margin": 0.1468,
+     "basis": "statutory",
+     "src": "easyJet Annual Report and Accounts 2018, Five-year summary, https://s203.q4cdn.com/522538739/files/rights_issue/2018-annual-report-and-accounts-1.pdf, PDF p.157 (2015 as reported, not restated for 2017 accounting-policy change)"
+    },
+    "FY2016": {
+     "revenue": 4669,
+     "ebit": 510,
+     "margin": 0.1092,
+     "basis": "statutory",
+     "src": "easyJet Annual Report and Accounts 2020, Five-year summary, https://s203.q4cdn.com/522538739/files/rights_issue/2020-annual-report-and-accounts.pdf, printed p.190 (PDF p.192) (2016 restated)",
+     "adjusted_ebit": 504,
+     "adjusted_margin": 0.1079
+    },
+    "FY2017": {
+     "revenue": 5047,
+     "ebit": 404,
+     "margin": 0.08,
+     "basis": "statutory",
+     "src": "easyJet Annual Report and Accounts 2020, Five-year summary, https://s203.q4cdn.com/522538739/files/rights_issue/2020-annual-report-and-accounts.pdf, printed p.190 (PDF p.192) (2017 as reported)",
+     "adjusted_ebit": 428,
+     "adjusted_margin": 0.0848
+    },
+    "FY2018": {
+     "revenue": 5898,
+     "ebit": 463,
+     "margin": 0.0785,
+     "basis": "statutory",
+     "src": "easyJet Annual Report and Accounts 2020, Five-year summary, https://s203.q4cdn.com/522538739/files/rights_issue/2020-annual-report-and-accounts.pdf, printed p.190 (PDF p.192) (2018 restated)",
+     "adjusted_ebit": 595,
+     "adjusted_margin": 0.1009
+    },
+    "FY2019": {
+     "revenue": 6385,
+     "ebit": 466,
+     "margin": 0.073,
+     "basis": "statutory",
+     "src": "easyJet Annual Report and Accounts 2020, Five-year summary, https://s203.q4cdn.com/522538739/files/rights_issue/2020-annual-report-and-accounts.pdf, printed p.190 (PDF p.192)",
+     "adjusted_ebit": 466,
+     "adjusted_margin": 0.073
+    },
+    "FY2020": {
+     "revenue": 3009,
+     "ebit": -899,
+     "margin": -0.2988,
+     "basis": "statutory",
+     "src": "easyJet Annual Report and Accounts 2024, Five-year summary (unaudited), https://s203.q4cdn.com/522538739/files/doc_financials/2024/ar/Dec/easyJet_AR24_web.pdf, printed p.204 (PDF p.205)",
+     "adjusted_ebit": -777,
+     "adjusted_margin": -0.2582,
+     "covid_flag": true
+    },
+    "FY2021": {
+     "revenue": 1458,
+     "ebit": -910,
+     "margin": -0.6241,
+     "basis": "statutory",
+     "src": "easyJet Annual Report and Accounts 2024, Five-year summary (unaudited), https://s203.q4cdn.com/522538739/files/doc_financials/2024/ar/Dec/easyJet_AR24_web.pdf, printed p.204 (PDF p.205)",
+     "covid_flag": true
+    },
+    "FY2022": {
+     "revenue": 5769,
+     "ebit": -27,
+     "margin": -0.0047,
+     "basis": "statutory",
+     "src": "easyJet Annual Report and Accounts 2024, Five-year summary (unaudited), https://s203.q4cdn.com/522538739/files/doc_financials/2024/ar/Dec/easyJet_AR24_web.pdf, printed p.204 (PDF p.205)"
+    },
+    "FY2023": {
+     "revenue": 8171,
+     "ebit": 453,
+     "margin": 0.0554,
+     "basis": "statutory",
+     "src": "easyJet Annual Report and Accounts 2024, Five-year summary (unaudited), https://s203.q4cdn.com/522538739/files/doc_financials/2024/ar/Dec/easyJet_AR24_web.pdf, printed p.204 (PDF p.205)",
+     "adjusted_ebit": 476,
+     "adjusted_margin": 0.0583
+    },
+    "FY2024": {
+     "revenue": 9309,
+     "ebit": 589,
+     "margin": 0.0633,
+     "basis": "statutory",
+     "src": "easyJet Annual Report and Accounts 2024, Five-year summary (unaudited), https://s203.q4cdn.com/522538739/files/doc_financials/2024/ar/Dec/easyJet_AR24_web.pdf, printed p.204 (PDF p.205)",
+     "adjusted_ebit": 597,
+     "adjusted_margin": 0.0641
+    },
+    "FY2025": {
+     "revenue": 10106,
+     "ebit": 696,
+     "margin": 0.0689,
+     "basis": "statutory",
+     "src": "easyJet plc FY25 results RNS, https://s203.q4cdn.com/522538739/files/doc_financials/2025/q4/FY25-RNS.pdf, PDF p.32 consolidated income statement",
+     "adjusted_ebit": 703,
+     "adjusted_margin": 0.0696
+    },
+    "FY2026": {
+     "revenue": "not available",
+     "ebit": "not available",
+     "margin": "not available",
+     "basis": "statutory",
+     "src": "not available: no FY26 (year to 30 Sep 2026) results document found on easyJet IR / q4cdn at read date"
+    }
+   }
+  },
+  "Wizz Air": {
+   "fy_end": "March (FYyyyy = year to 31 Mar yyyy)",
+   "currency": "EUR m",
+   "basis": "Operating profit/(loss) as reported (statutory, incl. exceptional items); excl.-exceptional in adjusted_ebit where disclosed",
+   "years": {
+    "FY2015": {
+     "revenue": 1227.3,
+     "ebit": 167.3,
+     "margin": 0.1363,
+     "basis": "statutory",
+     "src": "Wizz Air Holdings results release (index: https://corporate.wizzair.com/investors/business-results-calendar/): F16 results (25 May 2016), https://api.mziq.com/mzfilemanager/v2/d/f33cff8c-9600-4e77-8b65-b797eb10bc4e/83d4f891-d347-4476-992b-e80634763013?origin=2, p.15 statement of comprehensive income",
+     "adjusted_ebit": 170.1,
+     "adjusted_margin": 0.1386
+    },
+    "FY2016": {
+     "revenue": 1429.1,
+     "ebit": 235.5,
+     "margin": 0.1648,
+     "basis": "statutory",
+     "src": "Wizz Air Holdings results release (index: https://corporate.wizzair.com/investors/business-results-calendar/): F16 results (25 May 2016), https://api.mziq.com/mzfilemanager/v2/d/f33cff8c-9600-4e77-8b65-b797eb10bc4e/83d4f891-d347-4476-992b-e80634763013?origin=2, p.15 statement of comprehensive income",
+     "adjusted_ebit": 235.5,
+     "adjusted_margin": 0.1648
+    },
+    "FY2017": {
+     "revenue": 1571.2,
+     "ebit": 246.7,
+     "margin": 0.157,
+     "basis": "statutory",
+     "src": "Wizz Air Holdings results release (index: https://corporate.wizzair.com/investors/business-results-calendar/): F18 results (24 May 2018), https://api.mziq.com/mzfilemanager/v2/d/f33cff8c-9600-4e77-8b65-b797eb10bc4e/9eb77461-45f9-4ab2-8361-ffdbc863419f?origin=2, p.16 income statement"
+    },
+    "FY2018": {
+     "revenue": 1939.0,
+     "ebit": 293.0,
+     "margin": 0.1511,
+     "basis": "statutory",
+     "src": "Wizz Air Holdings results release (index: https://corporate.wizzair.com/investors/business-results-calendar/): F19 results (31 May 2019), https://api.mziq.com/mzfilemanager/v2/d/f33cff8c-9600-4e77-8b65-b797eb10bc4e/c030b2a1-40a8-4a72-b25a-0834a861c60b?origin=2, p.16 income statement (F18 restated; originally 1,948.0 / 291.8 in Wizz Air Holdings results release (index: https://corporate.wizzair.com/investors/business-results-calendar/): F18 results (24 May 2018), https://api.mziq.com/mzfilemanager/v2/d/f33cff8c-9600-4e77-8b65-b797eb10bc4e/9eb77461-45f9-4ab2-8361-ffdbc863419f?origin=2, p.16 income statement)"
+    },
+    "FY2019": {
+     "revenue": 2319.1,
+     "ebit": 299.8,
+     "margin": 0.1293,
+     "basis": "statutory",
+     "src": "Wizz Air Holdings results release (index: https://corporate.wizzair.com/investors/business-results-calendar/): F19 results (31 May 2019), https://api.mziq.com/mzfilemanager/v2/d/f33cff8c-9600-4e77-8b65-b797eb10bc4e/c030b2a1-40a8-4a72-b25a-0834a861c60b?origin=2, p.16 income statement"
+    },
+    "FY2020": {
+     "revenue": 2761.3,
+     "ebit": 338.3,
+     "margin": 0.1225,
+     "basis": "statutory",
+     "src": "Wizz Air Holdings results release (index: https://corporate.wizzair.com/investors/business-results-calendar/): F21 results (2 Jun 2021), https://api.mziq.com/mzfilemanager/v2/d/f33cff8c-9600-4e77-8b65-b797eb10bc4e/6b8c4e21-e0c1-483d-beb6-ffe45a5f4db2?origin=2, p.16 income statement",
+     "adjusted_ebit": 402.0,
+     "adjusted_margin": 0.1456,
+     "covid_flag": true
+    },
+    "FY2021": {
+     "revenue": 739.0,
+     "ebit": -528.1,
+     "margin": -0.7146,
+     "basis": "statutory",
+     "src": "Wizz Air Holdings results release (index: https://corporate.wizzair.com/investors/business-results-calendar/): F21 results (2 Jun 2021), https://api.mziq.com/mzfilemanager/v2/d/f33cff8c-9600-4e77-8b65-b797eb10bc4e/6b8c4e21-e0c1-483d-beb6-ffe45a5f4db2?origin=2, p.16 income statement",
+     "adjusted_ebit": -434.5,
+     "adjusted_margin": -0.588,
+     "covid_flag": true
+    },
+    "FY2022": {
+     "revenue": 1663.4,
+     "ebit": -465.3,
+     "margin": -0.2797,
+     "basis": "statutory",
+     "src": "Wizz Air Holdings results release (index: https://corporate.wizzair.com/investors/business-results-calendar/): F22 results (8 Jun 2022), https://api.mziq.com/mzfilemanager/v2/d/f33cff8c-9600-4e77-8b65-b797eb10bc4e/41aba212-7e2f-48be-bc65-1cbca460b4fa?origin=2, p.12",
+     "adjusted_ebit": -469.6,
+     "adjusted_margin": -0.2823
+    },
+    "FY2023": {
+     "revenue": 3895.7,
+     "ebit": -466.8,
+     "margin": -0.1198,
+     "basis": "statutory",
+     "src": "Wizz Air Holdings results release (index: https://corporate.wizzair.com/investors/business-results-calendar/): F24 stock market report (23 May 2024), https://api.mziq.com/mzfilemanager/v2/d/f33cff8c-9600-4e77-8b65-b797eb10bc4e/81d30f45-a105-42f0-b587-46878dcad71f?origin=2, p.8"
+    },
+    "FY2024": {
+     "revenue": 5073.1,
+     "ebit": 437.9,
+     "margin": 0.0863,
+     "basis": "statutory",
+     "src": "Wizz Air Holdings results release (index: https://corporate.wizzair.com/investors/business-results-calendar/): F24 stock market report (23 May 2024), https://api.mziq.com/mzfilemanager/v2/d/f33cff8c-9600-4e77-8b65-b797eb10bc4e/81d30f45-a105-42f0-b587-46878dcad71f?origin=2, p.8"
+    },
+    "FY2025": {
+     "revenue": 5267.6,
+     "ebit": 167.5,
+     "margin": 0.0318,
+     "basis": "statutory",
+     "src": "Wizz Air Holdings results release (index: https://corporate.wizzair.com/investors/business-results-calendar/): F26 Final Results (11 Jun 2026), https://s204.q4cdn.com/169340705/files/doc_news/Final-Results-2026.pdf, p.8"
+    },
+    "FY2026": {
+     "revenue": 5691.4,
+     "ebit": 139.7,
+     "margin": 0.0245,
+     "basis": "statutory",
+     "src": "Wizz Air Holdings results release (index: https://corporate.wizzair.com/investors/business-results-calendar/): F26 Final Results (11 Jun 2026), https://s204.q4cdn.com/169340705/files/doc_news/Final-Results-2026.pdf, p.8"
+    }
+   }
+  },
+  "Jet2": {
+   "fy_end": "March (FYyyyy = year to 31 Mar yyyy)",
+   "currency": "GBP m",
+   "basis": "Operating profit as reported (statutory); pre-exceptional in adjusted_ebit where disclosed",
+   "years": {
+    "FY2015": {
+     "revenue": 1253.2,
+     "ebit": 33.2,
+     "margin": 0.0265,
+     "basis": "statutory",
+     "src": "Jet2 plc (Dart Group plc until 2020) document (index: https://www.jet2plc.com/en/company-reports): Annual Report 2016, https://www.jet2plc.com/-/media/Jet2/Flights/pdf/Jet2_PLC/Annual-report-2016, consolidated income statement (PDF p.38)",
+     "adjusted_ebit": 50.2,
+     "adjusted_margin": 0.0401
+    },
+    "FY2016": {
+     "revenue": 1405.4,
+     "ebit": 105.0,
+     "margin": 0.0747,
+     "basis": "statutory",
+     "src": "Jet2 plc (Dart Group plc until 2020) document (index: https://www.jet2plc.com/en/company-reports): Annual Report 2016, https://www.jet2plc.com/-/media/Jet2/Flights/pdf/Jet2_PLC/Annual-report-2016, consolidated income statement (PDF p.38)"
+    },
+    "FY2017": {
+     "revenue": 1729.3,
+     "ebit": 103.0,
+     "margin": 0.0596,
+     "basis": "statutory",
+     "src": "Jet2 plc (Dart Group plc until 2020) document (index: https://www.jet2plc.com/en/company-reports): Annual Report 2018, https://www.jet2plc.com/-/media/Jet2/Flights/pdf/Jet2_PLC/Annual_report_2018, printed p.54 consolidated income statement"
+    },
+    "FY2018": {
+     "revenue": 2391.8,
+     "ebit": 130.6,
+     "margin": 0.0546,
+     "basis": "statutory",
+     "src": "Jet2 plc (Dart Group plc until 2020) document (index: https://www.jet2plc.com/en/company-reports): Annual Report 2018, https://www.jet2plc.com/-/media/Jet2/Flights/pdf/Jet2_PLC/Annual_report_2018, printed p.54 consolidated income statement"
+    },
+    "FY2019": {
+     "revenue": 2964.4,
+     "ebit": 204.5,
+     "margin": 0.069,
+     "basis": "statutory",
+     "src": "Jet2 plc (Dart Group plc until 2020) document (index: https://www.jet2plc.com/en/company-reports): Annual Report 2020, https://www.jet2plc.com/-/media/Jet2/Flights/pdf/Jet2_PLC/Annual_report_2020, printed p.74 consolidated income statement (FY19 restated)"
+    },
+    "FY2020": {
+     "revenue": 3584.7,
+     "ebit": 184.6,
+     "margin": 0.0515,
+     "basis": "statutory",
+     "src": "Jet2 plc (Dart Group plc until 2020) document (index: https://www.jet2plc.com/en/company-reports): Annual Report 2020, https://www.jet2plc.com/-/media/Jet2/Flights/pdf/Jet2_PLC/Annual_report_2020, printed p.74 consolidated income statement",
+     "adjusted_ebit": 293.0,
+     "adjusted_margin": 0.0817,
+     "covid_flag": true
+    },
+    "FY2021": {
+     "revenue": 395.4,
+     "ebit": -336.1,
+     "margin": -0.85,
+     "basis": "statutory",
+     "src": "Jet2 plc (Dart Group plc until 2020) document (index: https://www.jet2plc.com/en/company-reports): Annual Report 2022, https://www.jet2plc.com/-/media/Jet2/Flights/pdf/Jet2_PLC/Annual_report_2022, printed p.96 consolidated income statement",
+     "covid_flag": true
+    },
+    "FY2022": {
+     "revenue": 1231.7,
+     "ebit": -323.9,
+     "margin": -0.263,
+     "basis": "statutory",
+     "src": "Jet2 plc (Dart Group plc until 2020) document (index: https://www.jet2plc.com/en/company-reports): Annual Report 2022, https://www.jet2plc.com/-/media/Jet2/Flights/pdf/Jet2_PLC/Annual_report_2022, printed p.96 consolidated income statement"
+    },
+    "FY2023": {
+     "revenue": 5033.5,
+     "ebit": 394.0,
+     "margin": 0.0783,
+     "basis": "statutory",
+     "src": "Jet2 plc (Dart Group plc until 2020) document (index: https://www.jet2plc.com/en/company-reports): Preliminary Results 2024, https://www.jet2plc.com/-/media/Jet2/Jet2plc/Jet2Plc_Redesign2025/Reports/2024/Jet2PreliminaryResults2024.pdf, p.2 summary"
+    },
+    "FY2024": {
+     "revenue": 6255.3,
+     "ebit": 428.2,
+     "margin": 0.0685,
+     "basis": "statutory",
+     "src": "Jet2 plc (Dart Group plc until 2020) document (index: https://www.jet2plc.com/en/company-reports): Preliminary Results 2024, https://www.jet2plc.com/-/media/Jet2/Jet2plc/Jet2Plc_Redesign2025/Reports/2024/Jet2PreliminaryResults2024.pdf, p.2 summary"
+    },
+    "FY2025": {
+     "revenue": 7173.5,
+     "ebit": 446.5,
+     "margin": 0.0622,
+     "basis": "statutory",
+     "src": "Jet2 plc (Dart Group plc until 2020) document (index: https://www.jet2plc.com/en/company-reports): Preliminary Results 2026, https://www.jet2plc.com/-/media/Jet2/Jet2plc/Jet2Plc_Redesign2025/Reports/2026/Preliminary-results-2026/Jet2-plc-Preliminary-Results-2026.pdf, p.2 summary"
+    },
+    "FY2026": {
+     "revenue": 7482.1,
+     "ebit": 439.6,
+     "margin": 0.0588,
+     "basis": "statutory",
+     "src": "Jet2 plc (Dart Group plc until 2020) document (index: https://www.jet2plc.com/en/company-reports): Preliminary Results 2026, https://www.jet2plc.com/-/media/Jet2/Jet2plc/Jet2Plc_Redesign2025/Reports/2026/Preliminary-results-2026/Jet2-plc-Preliminary-Results-2026.pdf, p.2 summary"
+    }
+   }
+  },
+  "IAG": {
+   "fy_end": "December",
+   "currency": "EUR m",
+   "basis": "Statutory operating profit (after exceptional items); operating profit before exceptional items in adjusted_ebit",
+   "years": {
+    "FY2015": {
+     "revenue": "not available",
+     "ebit": "not available",
+     "margin": "not available",
+     "basis": "statutory",
+     "src": "not available: IAG FY2016 results release (legacy iairgroup.com page) returned HTTP 403 and was not circumvented; 2015-2016 full annual reports not located on iairgroup.com"
+    },
+    "FY2016": {
+     "revenue": "not available",
+     "ebit": "not available",
+     "margin": "not available",
+     "basis": "statutory",
+     "src": "not available: IAG FY2016 results release (legacy iairgroup.com page) returned HTTP 403 and was not circumvented; 2015-2016 full annual reports not located on iairgroup.com"
+    },
+    "FY2017": {
+     "revenue": 22880,
+     "ebit": 2662,
+     "margin": 0.1163,
+     "basis": "statutory",
+     "src": "IAG Full year results announcement, year to December 31, 2018 (as filed with CNMV), https://www.cnmv.es/webservices/verdocumento/ver?e=A1sShQN3aFTtU4E4rLbZOPnQ1Bw9mxrbWwQNRhcoB3L1xVx9TYwe6nqlQTLZolJy, p.1 performance summary (2017 column restated for IFRS 15/IFRS 9)",
+     "adjusted_ebit": 2950,
+     "adjusted_margin": 0.1289
+    },
+    "FY2018": {
+     "revenue": 24406,
+     "ebit": 3678,
+     "margin": 0.1507,
+     "basis": "statutory",
+     "src": "IAG Full year results announcement, year to December 31, 2018 (as filed with CNMV), https://www.cnmv.es/webservices/verdocumento/ver?e=A1sShQN3aFTtU4E4rLbZOPnQ1Bw9mxrbWwQNRhcoB3L1xVx9TYwe6nqlQTLZolJy, p.1 performance summary",
+     "adjusted_ebit": 3230,
+     "adjusted_margin": 0.1323
+    },
+    "FY2019": {
+     "revenue": 25506,
+     "ebit": 2613,
+     "margin": 0.1024,
+     "basis": "statutory",
+     "src": "IAG Full year results announcement, year to December 31, 2020, https://www.iairgroup.com/media/sbbebea0/full-year-results-release-for-the-year-to-december-31-2020.pdf, p.1 highlights and performance summary",
+     "adjusted_ebit": 3285,
+     "adjusted_margin": 0.1288
+    },
+    "FY2020": {
+     "revenue": 7806,
+     "ebit": -7426,
+     "margin": -0.9513,
+     "basis": "statutory",
+     "src": "IAG Full year results announcement, year to December 31, 2020, https://www.iairgroup.com/media/sbbebea0/full-year-results-release-for-the-year-to-december-31-2020.pdf, p.1 highlights and performance summary",
+     "adjusted_ebit": -4365,
+     "adjusted_margin": -0.5592,
+     "covid_flag": true
+    },
+    "FY2021": {
+     "revenue": 8455,
+     "ebit": -2765,
+     "margin": -0.327,
+     "basis": "statutory",
+     "src": "IAG full year results 2022, https://www.iairgroup.com/media/qx3f00zw/2022-full-year-results.pdf, p.1 financial summary",
+     "adjusted_ebit": -2970,
+     "adjusted_margin": -0.3513,
+     "covid_flag": true
+    },
+    "FY2022": {
+     "revenue": 23066,
+     "ebit": 1278,
+     "margin": 0.0554,
+     "basis": "statutory",
+     "src": "IAG Full year results release for the year to 31 December 2023, https://www.iairgroup.com/media/4dujaawh/full-year-results-release-for-the-year-to-31-december-2023.pdf, p.1 statutory results and APM tables (2022 statutory operating profit restated to 1,278 from 1,256 originally reported in IAG full year results 2022, https://www.iairgroup.com/media/qx3f00zw/2022-full-year-results.pdf, p.1 financial summary, reclassification of gains on PPE sales)",
+     "adjusted_ebit": 1247,
+     "adjusted_margin": 0.0541
+    },
+    "FY2023": {
+     "revenue": 29453,
+     "ebit": 3507,
+     "margin": 0.1191,
+     "basis": "statutory",
+     "src": "IAG Full year results release for the year to 31 December 2023, https://www.iairgroup.com/media/4dujaawh/full-year-results-release-for-the-year-to-31-december-2023.pdf, p.1 statutory results and APM tables",
+     "adjusted_ebit": 3507,
+     "adjusted_margin": 0.1191
+    },
+    "FY2024": {
+     "revenue": 32100,
+     "ebit": 4283,
+     "margin": 0.1334,
+     "basis": "statutory",
+     "src": "IAG full year results 2025 (results release, PDF), https://www.iairgroup.com/press-releases/2026/iag-full-year-results-2025, p.1 financial summary",
+     "adjusted_ebit": 4443,
+     "adjusted_margin": 0.1384
+    },
+    "FY2025": {
+     "revenue": 33213,
+     "ebit": 5024,
+     "margin": 0.1513,
+     "basis": "statutory",
+     "src": "IAG full year results 2025 (results release, PDF), https://www.iairgroup.com/press-releases/2026/iag-full-year-results-2025, p.1 financial summary",
+     "adjusted_ebit": 5024,
+     "adjusted_margin": 0.1513
+    }
+   }
+  },
+  "Lufthansa": {
+   "fy_end": "December",
+   "currency": "EUR m",
+   "basis": "Reported EBIT from the ten-year overview; Adjusted EBIT in adjusted_ebit",
+   "years": {
+    "FY2015": {
+     "revenue": 32056,
+     "ebit": 1676,
+     "margin": 0.0523,
+     "basis": "statutory",
+     "src": "Lufthansa Group Annual Report 2024, Ten-year overview, https://report.lufthansagroup.com/2024/annual-report/en/further-information/ten-year-overview/",
+     "adjusted_ebit": 1817,
+     "adjusted_margin": 0.0567
+    },
+    "FY2016": {
+     "revenue": 31660,
+     "ebit": 2275,
+     "margin": 0.0719,
+     "basis": "statutory",
+     "src": "Lufthansa Group Annual Report 2025, Ten-year overview, https://report.lufthansagroup.com/2025/annual-report/en/further-information/ten-year-overview/",
+     "adjusted_ebit": 1752,
+     "adjusted_margin": 0.0553
+    },
+    "FY2017": {
+     "revenue": 35579,
+     "ebit": 3297,
+     "margin": 0.0927,
+     "basis": "statutory",
+     "src": "Lufthansa Group Annual Report 2025, Ten-year overview, https://report.lufthansagroup.com/2025/annual-report/en/further-information/ten-year-overview/",
+     "adjusted_ebit": 2969,
+     "adjusted_margin": 0.0834
+    },
+    "FY2018": {
+     "revenue": 35542,
+     "ebit": 2974,
+     "margin": 0.0837,
+     "basis": "statutory",
+     "src": "Lufthansa Group Annual Report 2025, Ten-year overview, https://report.lufthansagroup.com/2025/annual-report/en/further-information/ten-year-overview/",
+     "adjusted_ebit": 2836,
+     "adjusted_margin": 0.0798
+    },
+    "FY2019": {
+     "revenue": 36424,
+     "ebit": 1857,
+     "margin": 0.051,
+     "basis": "statutory",
+     "src": "Lufthansa Group Annual Report 2025, Ten-year overview, https://report.lufthansagroup.com/2025/annual-report/en/further-information/ten-year-overview/",
+     "adjusted_ebit": 2026,
+     "adjusted_margin": 0.0556
+    },
+    "FY2020": {
+     "revenue": 13589,
+     "ebit": -7353,
+     "margin": -0.5411,
+     "basis": "statutory",
+     "src": "Lufthansa Group Annual Report 2025, Ten-year overview, https://report.lufthansagroup.com/2025/annual-report/en/further-information/ten-year-overview/",
+     "adjusted_ebit": -5451,
+     "adjusted_margin": -0.4011,
+     "covid_flag": true
+    },
+    "FY2021": {
+     "revenue": 16811,
+     "ebit": -2316,
+     "margin": -0.1378,
+     "basis": "statutory",
+     "src": "Lufthansa Group Annual Report 2025, Ten-year overview, https://report.lufthansagroup.com/2025/annual-report/en/further-information/ten-year-overview/",
+     "adjusted_ebit": -1666,
+     "adjusted_margin": -0.0991,
+     "covid_flag": true
+    },
+    "FY2022": {
+     "revenue": 30895,
+     "ebit": 1419,
+     "margin": 0.0459,
+     "basis": "statutory",
+     "src": "Lufthansa Group Annual Report 2025, Ten-year overview, https://report.lufthansagroup.com/2025/annual-report/en/further-information/ten-year-overview/",
+     "adjusted_ebit": 1520,
+     "adjusted_margin": 0.0492
+    },
+    "FY2023": {
+     "revenue": 35442,
+     "ebit": 2669,
+     "margin": 0.0753,
+     "basis": "statutory",
+     "src": "Lufthansa Group Annual Report 2025, Ten-year overview, https://report.lufthansagroup.com/2025/annual-report/en/further-information/ten-year-overview/",
+     "adjusted_ebit": 2682,
+     "adjusted_margin": 0.0757
+    },
+    "FY2024": {
+     "revenue": 37581,
+     "ebit": 1731,
+     "margin": 0.0461,
+     "basis": "statutory",
+     "src": "Lufthansa Group Annual Report 2025, Ten-year overview, https://report.lufthansagroup.com/2025/annual-report/en/further-information/ten-year-overview/",
+     "adjusted_ebit": 1645,
+     "adjusted_margin": 0.0438
+    },
+    "FY2025": {
+     "revenue": 39597,
+     "ebit": 2030,
+     "margin": 0.0513,
+     "basis": "statutory",
+     "src": "Lufthansa Group Annual Report 2025, Ten-year overview, https://report.lufthansagroup.com/2025/annual-report/en/further-information/ten-year-overview/",
+     "adjusted_ebit": 1960,
+     "adjusted_margin": 0.0495
+    }
+   }
+  },
+  "Air France-KLM": {
+   "fy_end": "December",
+   "currency": "EUR m",
+   "basis": "Income from operating activities (statutory EBIT, after non-current items); income from current operations (headline 'operating result') in adjusted_ebit",
+   "years": {
+    "FY2015": {
+     "revenue": 25691,
+     "ebit": 1080,
+     "margin": 0.042,
+     "basis": "statutory",
+     "src": "Air France-KLM consolidated financial statements 2016, https://www.airfranceklm.com/sites/default/files/2022-09/consolidated_financial_statements_2016.12_english.pdf, p.5 (2015 column restated)",
+     "adjusted_ebit": 780,
+     "adjusted_margin": 0.0304
+    },
+    "FY2016": {
+     "revenue": 24846,
+     "ebit": 1116,
+     "margin": 0.0449,
+     "basis": "statutory",
+     "src": "Air France-KLM consolidated financial statements 2017, https://www.airfranceklm.com/sites/default/files/2022-09/124_afklm_consolidated_financial_statement_2017.pdf, p.5",
+     "adjusted_ebit": 1049,
+     "adjusted_margin": 0.0422
+    },
+    "FY2017": {
+     "revenue": 25784,
+     "ebit": -419,
+     "margin": -0.0163,
+     "basis": "statutory",
+     "src": "Air France-KLM consolidated financial statements 2017, https://www.airfranceklm.com/sites/default/files/2022-09/124_afklm_consolidated_financial_statement_2017.pdf, p.5",
+     "adjusted_ebit": 1488,
+     "adjusted_margin": 0.0577
+    },
+    "FY2018": {
+     "revenue": 26227,
+     "ebit": 1393,
+     "margin": 0.0531,
+     "basis": "statutory",
+     "src": "Air France-KLM consolidated financial statements December 2019, https://www.airfranceklm.com/sites/default/files/afklm_financial_statements_decembre_2019.pdf, p.4 (2018 column restated, IFRS 16)",
+     "adjusted_ebit": 1405,
+     "adjusted_margin": 0.0536
+    },
+    "FY2019": {
+     "revenue": 27189,
+     "ebit": 1010,
+     "margin": 0.0371,
+     "basis": "statutory",
+     "src": "Air France-KLM consolidated financial statements December 2019, https://www.airfranceklm.com/sites/default/files/afklm_financial_statements_decembre_2019.pdf, p.4",
+     "adjusted_ebit": 1141,
+     "adjusted_margin": 0.042
+    },
+    "FY2020": {
+     "revenue": 11088,
+     "ebit": -6030,
+     "margin": -0.5438,
+     "basis": "statutory",
+     "src": "Air France-KLM consolidated financial statements as of December 31, 2021, https://www.airfranceklm.com/sites/default/files/2022-09/financial_statements_and_notes_afklm_as_of_december_31_2021.pdf, p.5",
+     "adjusted_ebit": -4554,
+     "adjusted_margin": -0.4107,
+     "covid_flag": true
+    },
+    "FY2021": {
+     "revenue": 14315,
+     "ebit": -2532,
+     "margin": -0.1769,
+     "basis": "statutory",
+     "src": "Air France-KLM consolidated financial statements as of December 31, 2021, https://www.airfranceklm.com/sites/default/files/2022-09/financial_statements_and_notes_afklm_as_of_december_31_2021.pdf, p.5",
+     "adjusted_ebit": -1626,
+     "adjusted_margin": -0.1136,
+     "covid_flag": true
+    },
+    "FY2022": {
+     "revenue": 26393,
+     "ebit": 1194,
+     "margin": 0.0452,
+     "basis": "statutory",
+     "src": "Air France-KLM Q4 and FY 2023 results press release, https://www.airfranceklm.com/sites/default/files/2024-03/20240228_-_q4_fy_2023_results_-_afklm_-_press_release_en.pdf, p.12 income statement",
+     "adjusted_ebit": 1193,
+     "adjusted_margin": 0.0452
+    },
+    "FY2023": {
+     "revenue": 30019,
+     "ebit": 1677,
+     "margin": 0.0559,
+     "basis": "statutory",
+     "src": "Air France-KLM Q4 and FY 2023 results press release, https://www.airfranceklm.com/sites/default/files/2024-03/20240228_-_q4_fy_2023_results_-_afklm_-_press_release_en.pdf, p.12 income statement",
+     "adjusted_ebit": 1712,
+     "adjusted_margin": 0.057
+    },
+    "FY2024": {
+     "revenue": 31459,
+     "ebit": 1466,
+     "margin": 0.0466,
+     "basis": "statutory",
+     "src": "Air France-KLM Full Year 2025 press release (19 Feb 2026, PDF distributed via GlobeNewswire), https://ml-eu.globenewswire.com/Resource/Download/e17bb9bc-e339-4547-8466-d616af4326df, p.20 income statement (2024 column restated)",
+     "adjusted_ebit": 1601,
+     "adjusted_margin": 0.0509
+    },
+    "FY2025": {
+     "revenue": 33007,
+     "ebit": 2002,
+     "margin": 0.0607,
+     "basis": "statutory",
+     "src": "Air France-KLM Full Year 2025 press release (19 Feb 2026, PDF distributed via GlobeNewswire), https://ml-eu.globenewswire.com/Resource/Download/e17bb9bc-e339-4547-8466-d616af4326df, p.20 income statement",
+     "adjusted_ebit": 2004,
+     "adjusted_margin": 0.0607
+    }
+   }
+  },
+  "Finnair": {
+   "fy_end": "December",
+   "currency": "EUR m",
+   "basis": "Operating result (statutory, incl. items affecting comparability); comparable operating result in adjusted_ebit where read",
+   "years": {
+    "FY2015": {
+     "revenue": 2324.0,
+     "ebit": 121.7,
+     "margin": 0.0524,
+     "basis": "statutory",
+     "src": "Finnair Financial Statements 2015, https://investors.finnair.com/files/documents/finnair2015-en-tp-virallinen-final.pdf, PDF p.17 consolidated income statement"
+    },
+    "FY2016": {
+     "revenue": 2316.8,
+     "ebit": 116.2,
+     "margin": 0.0502,
+     "basis": "statutory",
+     "src": "Finnair Key figures, report of the Board of Directors and financial statements 2017, https://investors.finnair.com/files/documents/finnair2017-en-fs-15022018.pdf, PDF p.18 income statement; comparable operating result from key figures 2013-2017, PDF p.16 (rounded)",
+     "adjusted_ebit": 55,
+     "adjusted_margin": 0.0237
+    },
+    "FY2017": {
+     "revenue": 2568.4,
+     "ebit": 224.8,
+     "margin": 0.0875,
+     "basis": "statutory",
+     "src": "Finnair Key figures, report of the Board of Directors and financial statements 2017, https://investors.finnair.com/files/documents/finnair2017-en-fs-15022018.pdf, PDF p.18 income statement; comparable operating result from key figures 2013-2017, PDF p.16 (rounded)",
+     "adjusted_ebit": 170,
+     "adjusted_margin": 0.0662
+    },
+    "FY2018": {
+     "revenue": 2836.1,
+     "ebit": 256.3,
+     "margin": 0.0904,
+     "basis": "statutory",
+     "src": "Finnair Financial Statements 2019, https://investors.finnair.com/files/documents/financial-statements-2019.pdf, PDF p.45 consolidated income statement (2018 restated for IFRS 16; original 2,834.6 / 207.5, reconciliation PDF p.53)"
+    },
+    "FY2019": {
+     "revenue": 3097.7,
+     "ebit": 160.0,
+     "margin": 0.0517,
+     "basis": "statutory",
+     "src": "Finnair Financial Statements Release 1 January-31 December 2020, https://mb.cision.com/Main/3718/3289071/1374671.pdf, p.28 key figures",
+     "adjusted_ebit": 162.8,
+     "adjusted_margin": 0.0526
+    },
+    "FY2020": {
+     "revenue": 829.2,
+     "ebit": -464.5,
+     "margin": -0.5602,
+     "basis": "statutory",
+     "src": "Finnair Financial Statements Release 1 January-31 December 2020, https://mb.cision.com/Main/3718/3289071/1374671.pdf, p.28 key figures",
+     "adjusted_ebit": -595.3,
+     "adjusted_margin": -0.7179,
+     "covid_flag": true
+    },
+    "FY2021": {
+     "revenue": 838.4,
+     "ebit": -454.4,
+     "margin": -0.542,
+     "basis": "statutory",
+     "src": "Finnair Financial Information 2022, https://investors.finnair.com/files/documents/Finnair_Financial_information_2022pdf.pdf, PDF p.54 consolidated income statement",
+     "covid_flag": true
+    },
+    "FY2022": {
+     "revenue": 2356.6,
+     "ebit": -200.6,
+     "margin": -0.0851,
+     "basis": "statutory",
+     "src": "Finnair Financial Information 2022, https://investors.finnair.com/files/documents/Finnair_Financial_information_2022pdf.pdf, PDF p.54 consolidated income statement"
+    },
+    "FY2023": {
+     "revenue": 2988.5,
+     "ebit": 191.4,
+     "margin": 0.064,
+     "basis": "statutory",
+     "src": "Finnair Financial Information 2024, https://investors.finnair.com/files/documents/finnair-financial-information-2024.pdf, PDF p.154 consolidated income statement"
+    },
+    "FY2024": {
+     "revenue": 3048.8,
+     "ebit": 114.2,
+     "margin": 0.0375,
+     "basis": "statutory",
+     "src": "Finnair Financial Statements Release 1 January-31 December 2025, https://investors.finnair.com/files/documents/Finnair%20Q4%202025.pdf, p.5 key figures",
+     "adjusted_ebit": 151.4,
+     "adjusted_margin": 0.0497
+    },
+    "FY2025": {
+     "revenue": 3106.2,
+     "ebit": 64.2,
+     "margin": 0.0207,
+     "basis": "statutory",
+     "src": "Finnair Financial Statements Release 1 January-31 December 2025, https://investors.finnair.com/files/documents/Finnair%20Q4%202025.pdf, p.5 key figures",
+     "adjusted_ebit": 60.1,
+     "adjusted_margin": 0.0193
+    }
+   }
+  },
+  "SAS AB": {
+   "fy_end": "October (FYyyyy = Nov yyyy-1 to Oct yyyy); delisted 2024, FY2023 is last listed year",
+   "currency": "SEK m",
+   "basis": "Operating income (EBIT) as reported",
+   "years": {
+    "FY2015": {
+     "revenue": 39650,
+     "ebit": 2245,
+     "margin": 0.0566,
+     "basis": "statutory (derived subtotal)",
+     "src": "EBIT derived as sum of the reported operating lines in SAS Annual and Sustainability Report FY2023, Ten-year financial overview, https://www.sasgroup.net/files/documents/financial-reports/2023/SAS_Annual_and_sustainability_report_FY_2023.pdf, printed pp.152-153 (PDF pp.153-154) (EBITDA + depreciation/impairment + affiliates + sale of shares + sale of aircraft/assets, i.e. SAS's EBIT definition; this method reproduces the reported EBIT for FY2018, FY2019 and FY2023 exactly). Reported EBIT margin in same table: 5.6%"
+    },
+    "FY2016": {
+     "revenue": 39459,
+     "ebit": 1892,
+     "margin": 0.0479,
+     "basis": "statutory (derived subtotal)",
+     "src": "EBIT derived as sum of the reported operating lines in SAS Annual and Sustainability Report FY2023, Ten-year financial overview, https://www.sasgroup.net/files/documents/financial-reports/2023/SAS_Annual_and_sustainability_report_FY_2023.pdf, printed pp.152-153 (PDF pp.153-154) (EBITDA + depreciation/impairment + affiliates + sale of shares + sale of aircraft/assets, i.e. SAS's EBIT definition; this method reproduces the reported EBIT for FY2018, FY2019 and FY2023 exactly). Reported EBIT margin in same table: 4.8%"
+    },
+    "FY2017": {
+     "revenue": 42654,
+     "ebit": 2187,
+     "margin": 0.0513,
+     "basis": "statutory (derived subtotal)",
+     "src": "EBIT derived as sum of the reported operating lines in SAS Annual and Sustainability Report FY2023, Ten-year financial overview, https://www.sasgroup.net/files/documents/financial-reports/2023/SAS_Annual_and_sustainability_report_FY_2023.pdf, printed pp.152-153 (PDF pp.153-154) (EBITDA + depreciation/impairment + affiliates + sale of shares + sale of aircraft/assets, i.e. SAS's EBIT definition; this method reproduces the reported EBIT for FY2018, FY2019 and FY2023 exactly). Reported EBIT margin in same table: 5.1%"
+    },
+    "FY2018": {
+     "revenue": 44718,
+     "ebit": 2530,
+     "margin": 0.0566,
+     "basis": "statutory",
+     "src": "SAS Annual and Sustainability Report FY2019, consolidated statement of income, https://www.sasgroup.net/files/documents/Corporate_governace/annual-reports/sas-sas-annual-and-sustainability-report-fiscal-year-2019-200130.pdf, p.78"
+    },
+    "FY2019": {
+     "revenue": 46736,
+     "ebit": 1166,
+     "margin": 0.0249,
+     "basis": "statutory",
+     "src": "SAS Annual and Sustainability Report FY2019, consolidated statement of income, https://www.sasgroup.net/files/documents/Corporate_governace/annual-reports/sas-sas-annual-and-sustainability-report-fiscal-year-2019-200130.pdf, p.78"
+    },
+    "FY2020": {
+     "revenue": 20513,
+     "ebit": -9495,
+     "margin": -0.4629,
+     "basis": "statutory",
+     "src": "SAS bokslutskommunike november 2020-oktober 2021 (Swedish), https://www.sasgroup.net/files/Main/290/3462851/q4_2021_rapport_sve.pdf, p.1 (FY2020 restated for IFRS IC cloud-computing decision)",
+     "covid_flag": true
+    },
+    "FY2021": {
+     "revenue": 13958,
+     "ebit": -5494,
+     "margin": -0.3936,
+     "basis": "statutory",
+     "src": "SAS year-end report November 2021-October 2022, https://www.sasgroup.net/files/Main/290/3675175/eng_final-q42022.pdf, p.1",
+     "covid_flag": true
+    },
+    "FY2022": {
+     "revenue": 31824,
+     "ebit": -3332,
+     "margin": -0.1047,
+     "basis": "statutory",
+     "src": "SAS year-end report November 2022-October 2023, https://www.sasgroup.net/files/Main/290/3885359/sas-q4-2023_eng.pdf, p.1"
+    },
+    "FY2023": {
+     "revenue": 42043,
+     "ebit": -2705,
+     "margin": -0.0643,
+     "basis": "statutory",
+     "src": "SAS year-end report November 2022-October 2023, https://www.sasgroup.net/files/Main/290/3885359/sas-q4-2023_eng.pdf, p.1"
+    }
+   }
+  }
+ },
+ "summary_stats": {
+  "Ryanair": {
+   "years_found": 12,
+   "first": "FY2015",
+   "last": "FY2026",
+   "non_covid_n": 10,
+   "mean_non_covid": 0.1485,
+   "median_non_covid": 0.153,
+   "mean_excl_FY2022_too": 0.1728,
+   "median_excl_FY2022_too": 0.1533
+  },
+  "easyJet": {
+   "years_found": 11,
+   "first": "FY2015",
+   "last": "FY2025",
+   "non_covid_n": 9,
+   "mean_non_covid": 0.0745,
+   "median_non_covid": 0.073,
+   "mean_excl_FY2022_too": 0.0844,
+   "median_excl_FY2022_too": 0.0757
+  },
+  "Wizz Air": {
+   "years_found": 12,
+   "first": "FY2015",
+   "last": "FY2026",
+   "non_covid_n": 10,
+   "mean_non_covid": 0.0482,
+   "median_non_covid": 0.1078,
+   "mean_excl_FY2022_too": 0.0846,
+   "median_excl_FY2022_too": 0.1293
+  },
+  "Jet2": {
+   "years_found": 12,
+   "first": "FY2015",
+   "last": "FY2026",
+   "non_covid_n": 10,
+   "mean_non_covid": 0.0289,
+   "median_non_covid": 0.0609,
+   "mean_excl_FY2022_too": 0.0614,
+   "median_excl_FY2022_too": 0.0622
+  },
+  "IAG": {
+   "years_found": 9,
+   "first": "FY2017",
+   "last": "FY2025",
+   "non_covid_n": 7,
+   "mean_non_covid": 0.1184,
+   "median_non_covid": 0.1191
+  },
+  "Lufthansa": {
+   "years_found": 11,
+   "first": "FY2015",
+   "last": "FY2025",
+   "non_covid_n": 9,
+   "mean_non_covid": 0.0634,
+   "median_non_covid": 0.0523
+  },
+  "Air France-KLM": {
+   "years_found": 11,
+   "first": "FY2015",
+   "last": "FY2025",
+   "non_covid_n": 9,
+   "mean_non_covid": 0.041,
+   "median_non_covid": 0.0452
+  },
+  "Finnair": {
+   "years_found": 11,
+   "first": "FY2015",
+   "last": "FY2025",
+   "non_covid_n": 9,
+   "mean_non_covid": 0.041,
+   "median_non_covid": 0.0517
+  },
+  "SAS AB": {
+   "years_found": 9,
+   "first": "FY2015",
+   "last": "FY2023",
+   "non_covid_n": 7,
+   "mean_non_covid": 0.0098,
+   "median_non_covid": 0.0479,
+   "mean_excl_FY2022_too": 0.0288,
+   "median_excl_FY2022_too": 0.0496
+  }
+ },
+ "notes": [
+  "Margin = statutory EBIT / revenue, computed from the reported figures (4 dp). FY2020 and FY2021 carry covid_flag=true and are excluded from the summary_stats means/medians. For March/September/October year-ends FY2022 (Apr21-Mar22, Oct21-Sep22, Nov21-Oct22) was also heavily Covid-hit but is not flagged; summary_stats give an alternative excluding FY2022 for those five companies. Note that for March year-ends FY2020 ends Mar 2020 and is mostly pre-Covid.",
+  "IFRS 16 (leases) adopted for financial years from 1 Jan 2019 (Apr 2019 for March year-ends, Oct 2019 for easyJet, Nov 2019 for SAS). It moves lease cost from opex to depreciation and interest and lifts EBIT. Prior years restated: AF-KLM 2018 and Finnair 2018 (full retrospective). Not restated: Ryanair FY2019, Lufthansa 2018, IAG 2018, easyJet FY2019, Wizz F19, SAS FY2019 and earlier (SAS states pre-2020 ratios exclude IFRS 16).",
+  "Other restatements: IAG 2017 restated for IFRS 15/9 (originally reported 2017 operating profit before exceptional items 3,015m); Lufthansa ten-year overview footnotes restate 2017, 2018, 2021, 2022, 2023; easyJet 2016 and 2018 restated, 2015 as reported under the old policy; Wizz F18 restated; Finnair 2015 revenue later restated to 2,255m (non-core revenue moved to other income) - original 2,324.0m used here; SAS FY2020-21 restated (cloud computing); Jet2 FY19 restated.",
+  "Large statutory one-offs: AF-KLM 2017 statutory EBIT -419m after -1,925m non-current items (current operating result 1,488m); IAG 2018 statutory above adjusted (+448m exceptional credit); IAG 2020 includes 3,061m exceptional charge; Lufthansa 2016-2017 reported EBIT well above Adjusted EBIT; Jet2 FY2020 statutory includes -108.4m hedge-ineffectiveness exceptional; Ryanair FY26 includes 85m exceptional charge; Finnair 2020, 2024 and 2025 include pension-plan items affecting comparability.",
+  "SAS FY2015-FY2017 EBIT is a derived subtotal (sum of reported operating lines in the FY2023 ten-year overview), because that overview gives the EBIT margin but no EBIT line. The method reproduces reported EBIT for FY2018, FY2019 and FY2023 exactly; derived FY2015 margin 5.66% vs reported 5.6%.",
+  "IAG FY2015-FY2016: not available from a primary source in this session (legacy iairgroup.com release page returned HTTP 403; not circumvented). A web-search summary attributed to IAG's FY2016 release cites revenue 22,567m and operating profit before exceptional items 2,535m (2015: 2,335m) - unverified, secondary, not used.",
+  "easyJet FY2026 (to 30 Sep 2026): not available - no primary results document found at read date. A web-search summary mentioned FY26 revenue 10,737m and headline EBIT 114m - unverified, not used.",
+  "Fiscal-year labels use the calendar year in which the FY ends. Jet2 FY2015-FY2019 figures are Dart Group plc (included Fowler Welch distribution until its 2020 sale).",
+  "AF-KLM FY2025 read from the company press-release PDF distributed via GlobeNewswire; globenewswire.com HTML and the airfranceklm.com financial-results page returned 403 and were not circumvented.",
+  "Comparatives: Wizz F17 from F18 release, F20 from F21 release, F23 from F24 report, F25 from F26 release; Ryanair odd years from the following year's release; IAG 2019 from FY2020 release, 2021 from FY2022 release.",
+  "PDFs were fetched with WebFetch and text-extracted locally (pdftotext / PyMuPDF). Page references are the PDF page index unless a printed page is stated."
+ ]
+}

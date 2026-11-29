@@ -89,7 +89,8 @@ HIST = dict(
     netfin=_N + [-455.9 + 329.5 + 0.0, -428.2 + 543.9, -508.0 + 749.0 - 9.0, -717.0 + 844.0 + 1.0],   # excl. lease interest, incl. associates
     lease_int=_N + _LINT,
     tax=_N + [-41.0, -66.9, 0.0, -308.0],
-    minority_pl=_N + [0.0, 0.0, 0.0, 0.0],
+    minority_pl=_N + [-80.1, -128.6, -140.0, -62.0],                   # interest on the perpetual bonds (equity instruments; deducted in the company's EPS)
+                                                                       # – shown on the minority line so that EPS = reported basic EPS (0.99 / 1.70 / 1.26 / 2.60)
     lease_pay=_N + [p + i for p, i in zip(_PRIN, _LINT)],
     # balance sheet 31 Dec: cash incl. current financial investments (the company's NIBD treats them as cash: 2025 NIBD 9 491 = 19 551 - 7 434 - 2 625)
     gw=_N + [0.0, 0.0, 0.0, 0.0],                                      # Widerøe goodwill (119) sits in intangibles
@@ -122,7 +123,8 @@ HIST = dict(
     locA=SEG_LOC["A"], locB=SEG_LOC["B"], locC=SEG_LOC["C"],
     locations=_N + [70, 87, 135, 146],
     ftes=_N + [3871, 4470, 8754, 8992],                                # employees at year end (AR); 2024+ incl. Widerøe
-    shares=_N + [929.990, 961.771, 963.880, 1052.237],                 # m, year-end issued less treasury (2025: 3.00m treasury)
+    shares=_N + [934.7, 946.1, 964.3, 1017.7],                         # m, WEIGHTED average (DERIVED: (net profit - perpetual interest) / reported basic EPS);
+                                                                       # year-end outstanding 930.0 / 961.8 / 963.9 / 1 052.2 – the 2025 conversion added 91.4m in May-June
     dps=_N + [0.25, 0.60, 0.60, 0.80],                                 # declared for the year (FY2022-24 paid as one NOK 0.90 in Aug 2025)
     price=_N + [7.344, 10.72, 11.00, 17.45],                           # year-end close (Yahoo, adjusted series not used)
 )
@@ -666,7 +668,7 @@ def _drivers(b, deal=True):
     nibd_target = Q4_BRIDGE["nibd_ye"] if deal else Q4_BRIDGE["nibd_ye_pre"]
     nibd25 = HIST["debt_nc"][-1] + HIST["debt_c"][-1] - HIST["cash"][-1]
     netfin26 = -nibd25 * RCASH26
-    div26 = HIST["dps"][-1] * HIST["shares"][-1]
+    div26 = HIST["dps"][-1] * HIST["shares"][-1]                       # the workbook pays last year's DPS on last year's share count
     fcff26 = nibd25 - nibd_target - (netfin26 + SPECIAL_FC[0]) * (1 - TAX26) + div26 - mk["eq"] + mk["acq"]
     nwc26 = NWC25 + (b["ebit_adj"][0] * (1 - TAX26) + b["da"][0] - b["capex"][0] - fcff26)
     nwc = [nwc26]
@@ -845,7 +847,10 @@ MARKET = dict(
     seg_entry={"c": (1, round(_B["c"]["rev"][1], 1))},  # NLTG revenue in its first consolidated year (2027E)
     seg_a="Norwegian", seg_b="Widerøe", seg_c="NLTG (tour operator)", vol_unit="ASK, million",
     loc_label="aircraft", rpu_label="revenue per ASK (NOK)",
-    peer_lease=1, peer_year=1, fictional=False,
+    peer_lease=1,
+    peer_year=2,                      # 2027E: the first year on the post-deal perimeter – the diluted share count holds the 300m NLTG shares, so 2026E earnings
+                                      # (no NLTG) on 1 354m shares would understate the peer value (what-if 'Peer value on 2026E' shows it)
+    fictional=False,
     data_note="Norwegian reports and NewsWeb; NLTG presentation; Yahoo Finance; Norges Bank; EIA – line by line in KILDER.md and norwegian_data.py",
     yahoo="NAS.OL", index_yahoo="OSEBX.OL", free_float="~84 % (Yahoo float 800m of 1 054m shares)",
     beta_note="Adjusted beta = 0.67 x raw + 0.33 x 1.0. Raw betas: weekly log returns 6 Dec 2021-23 Nov 2026 (n = 260) regressed on each peer's home index "
@@ -984,7 +989,9 @@ META = dict(
            "Revenue growth differs little on the switch because the scenarios are fuel-and-fare stories, not volume stories.",
         B20="The WACC uses a target D/(D+E) of 20 % excluding leases (gross aircraft financing plus the planned SEK bond against a pro forma market cap); "
             "the forecast moves from net cash to modest net debt as the owned share of the order is paid – the stress test shows the modelled structure.",
-        B27="Leverage excl. leases stays below 2x EBITDAaL in the base case; incl. leases the company's own NIBD/EBITDA was ~0.9x at 30 Sep 2026.",
+        B27="Leverage excl. leases peaks at ~0.8x EBITDAaL (interest cover >11x); dividends exceed FCFE in 2027E-2031E because the owned half of the Boeing "
+            "order is capex – the aircraft are financed with aircraft loans (ECA/bank, inside net debt), which is how the company funds owned deliveries. "
+            "Incl. leases the company's NIBD/EBITDA was ~0.9x at 30 Sep 2026. A 30 % payout is an assumption (no policy); the kill list carries leverage incl. leases.",
         A13="Not applicable unless the expected return exceeds Ke + 15pp.",
         A8="Terminal airline EBIT margin 6 % (IFRS 16) = ~4.5 % EBIT adj. for the group: below the 2023-2025 underlying average of Norwegian (7.2 %) and the "
            "peer median of ten-year medians (6.2 %), above the 2022-LTM mean incl. the 2022 Omicron year (4.8 %).",
@@ -1006,9 +1013,15 @@ ONE_OFFS = [  # year, item, NOKm (+ = gain), line, source – reported → under
 # ---- research report blocks (deck_builder/build_report.py) --------------------------------------------------------
 # Quarters [Q4-25 note 11 p26; Q3-26 note 7 p24; segment notes]. ebit = reported EBIT; ebitda = the company's EBITDAR (before aircraft lease and
 # depreciation); EPS = net profit / shares outstanding in the quarter (DERIVED: 963.9m to Q1 2025, ~1 010m Q2 2025, 1 053-1 055m after the conversion).
-# Lease interest by quarter is not disclosed, so EBITDAaL / EBIT adj. are not shown per quarter.
-def _q(rev, ebitdar, ebit, np_, sh, n, w, ops):
-    return dict(rev=rev, ebitda=ebitdar, ebitdaal=None, ebit=ebit, ebit_adj=None, np=np_, eps=np_ / sh,
+# Lease interest and owned D&A by quarter are not disclosed: EBIT adj. and EBITDAaL per quarter are EST (the year's figure / 4, special items out).
+_QY = {"2024": (749.0, 579.0), "2025": (844.0, 941.0), "2026": (LEASE_INT_26, OWN_DA_26)}   # lease interest, owned D&A per year (2026 EST)
+
+
+def _q(rev, ebitdar, ebit, np_, sh, n, w, ops, special=0.0, yr="2026"):
+    """EBIT adj. and EBITDAaL per quarter are EST: the year's lease interest and owned D&A spread evenly (not disclosed by quarter)."""
+    li, da = _QY[yr]
+    ebit_adj = ebit - special - li / 4
+    return dict(rev=rev, ebitda=ebitdar, ebitdaal=ebit_adj + da / 4, ebit=ebit, ebit_adj=ebit_adj, np=np_, eps=np_ / sh,
                 ask=ops[0], rask=ops[1], cask_xf=ops[2], lf=ops[3],
                 seg={"Norwegian": dict(rev=n[0], cebitda=n[1], ebit=n[2]), "Widerøe": dict(rev=w[0], cebitda=w[1], ebit=w[2])})
 
@@ -1018,17 +1031,17 @@ QUARTERS = dict(
     seg_ebitda_label="segment EBITDAR (company definition)", seg_volume_label="ASK",
     kpis=[("Norwegian ASK (million)", "ask", "n"), ("Norwegian RASK (NOK)", "rask", "n2"), ("Norwegian CASK ex fuel (NOK, reported)", "cask_xf", "n2"),
           ("Norwegian load factor", "lf", "p")],
-    q4_residual=True,
+    q4_residual=True, report_date="2027-02-11",
     preview_lines=[("Revenue", "rev", "n"), ("EBIT reported (IFRS 16)", "ebit", "n"), ("Net profit", "np", "n"), ("EPS (NOK, shares before NLTG)", "eps", "n2")],
     rows={
-        "Q4 2024": _q(8232, 1179, -93, -223, 963.88, (6431, 856, -222), (1888, 323, 128), (8484, 0.74, 0.53, 0.842)),
-        "Q1 2025": _q(6582, 61, -611, -757, 963.88, (4834, -69, -568), (1841, 130, -43), (7235, 0.65, 0.54, 0.825)),
-        "Q2 2025": _q(10289, 2609, 1250, 932, 1010.0, (8362, 2208, 1021), (2001, 401, 229), (10452, 0.79, 0.50, 0.852)),
-        "Q3 2025": _q(12252, 3986, 3071, 2549, 1055.24, (10247, 3539, 2797), (2090, 447, 274), (11710, 0.86, 0.42, 0.883)),
-        "Q4 2025": _q(8522, 1230, 21, -16, 1053.0, (6648, 907, -91), (1971, 335, 124), (8242, 0.78, 0.58, 0.860)),
-        "Q1 2026": _q(6904, 904, -220, -362, 1053.2, (5113, 672, -259), (1875, 232, 38), (6820, 0.74, 0.63, 0.876)),
-        "Q2 2026": _q(10408, 553, -603, -555, 1053.2, (8406, 157, -797), (2083, 395, 193), (11019, 0.75, 0.48, 0.825)),
-        "Q3 2026": _q(12739, 4115, 2728, 1838, 1053.7, (10700, 3661, 2487), (2118, 454, 242), (12335, 0.86, 0.46, 0.885)),
+        "Q4 2024": _q(8232, 1179, -93, -223, 963.88, (6431, 856, -222), (1888, 323, 128), (8484, 0.74, 0.53, 0.842), -197, "2024"),
+        "Q1 2025": _q(6582, 61, -611, -757, 963.88, (4834, -69, -568), (1841, 130, -43), (7235, 0.65, 0.54, 0.825), 227 + 589, "2025"),
+        "Q2 2025": _q(10289, 2609, 1250, 932, 1010.0, (8362, 2208, 1021), (2001, 401, 229), (10452, 0.79, 0.50, 0.852), 194, "2025"),
+        "Q3 2025": _q(12252, 3986, 3071, 2549, 1055.24, (10247, 3539, 2797), (2090, 447, 274), (11710, 0.86, 0.42, 0.883), 80 + 269, "2025"),
+        "Q4 2025": _q(8522, 1230, 21, -16, 1053.0, (6648, 907, -91), (1971, 335, 124), (8242, 0.78, 0.58, 0.860), -92, "2025"),
+        "Q1 2026": _q(6904, 904, -220, -362, 1053.2, (5113, 672, -259), (1875, 232, 38), (6820, 0.74, 0.63, 0.876), 284, "2026"),
+        "Q2 2026": _q(10408, 553, -603, -555, 1053.2, (8406, 157, -797), (2083, 395, 193), (11019, 0.75, 0.48, 0.825), -817 + 95, "2026"),
+        "Q3 2026": _q(12739, 4115, 2728, 1838, 1053.7, (10700, 3661, 2487), (2118, 454, 242), (12335, 0.86, 0.46, 0.885), 336, "2026"),
     },
 )
 EVENTS = [  # date, event, source
@@ -1064,21 +1077,29 @@ for _k, _v in WHATIF_STORY.items():
     WHATIF_EXPECT[_k] = round(_wb_value(_v, _mk_, other_adj=_oa, entry=_v["entry"])[0], 2)
 
 
-def _ifrs16_check(b=None):
-    """Lease treatment cross-check (Python only, EST): leases as debt – FCFF before lease payments (EBITDA basis), lease liabilities deducted,
-    WACC with lease debt in D/V (peers relevered on debt incl. leases). Shows that the choice of basis is not where the value comes from."""
-    b = b or _B
+PEER_LEASE_E = {"Ryanair": 1520 / 280690, "easyJet": 12706 / 65864, "Wizz Air": 75529 / 14755, "Jet2": 8960 / 28274, "IAG": 73919 / 245419,
+                "Lufthansa": 37018 / 112666, "Air France-KLM": 117819 / 38900, "Finnair": 8162 / 11301}   # lease liabilities / market cap [YF balance sheets]
+
+
+def _ifrs16_check():
+    """Lease treatment cross-check (Python only, EST): leases as debt. FCFF before lease payments = FCFF after leases + lease interest after tax
+    - the growth in the lease liability (new leases beyond the principal repaid); lease liabilities deducted; peer betas unlevered with debt INCL.
+    leases and relevered at a D/V incl. leases; cost of lease debt = the 6.9 % IBR. The point: the lease basis is not where the value comes from."""
     o = _wb_forecast(BASE)
-    lease_debt = BS_Q3["leases"]
-    peers = [(pz[0],) + pz[1:11] + ((pz[11] + 0.0),) + pz[12:] for pz in PEERS]
-    w = dict(WACC_INPUTS, target_dv=0.40, spread=0.025)                # leases ~NOK 12.6bn + 7bn debt vs ~18bn equity, EST
-    wacc = _wacc(w)[0]
-    fcff = [f + l * (1 - t) * 0 + l for f, l, t in zip(o["fcff"], o["lease"], BASE["tax"])]   # add back lease payments (pre-tax: rent is the financing flow)
-    fcff = [f - l * li * 0 for f, l, li in zip(fcff, o["lease"], BASE["lease_int"])]
-    m_last = (o["ebit_adj"][-1] + o["lease"][-1]) / o["rev"][-1]
-    pv, pvtv = _pv(fcff, m_last, o["rev"][-1], wacc, ronic=wacc)
-    eq = pv + pvtv - (MARKET["debt_q"] - MARKET["cash_q"]) - lease_debt * (o["lease"][-1] / o["lease"][0]) ** 0 - MARKET["pension_q"] + MARKET["associates_q"] + MARKET["other_adj"]
-    return dict(wacc=wacc, ps=eq / (SHARES + DEAL["shares"]), note="EST cross-check; not the valuation")
+    lease_liab = [BS_Q3["leases"] + NLTG["lease_cash"] * 3.24 * SEKNOK * (1 if i else 0) for i in range(8)]   # NLTG IFRS 16 leases SEK 5.34bn (NLTG-P p30, EST)
+    lease_liab = [lease_liab[0]] + [lease_liab[1] * o["lease"][i] / o["lease"][1] for i in range(1, 8)]
+    fc = [f + l * li * (1 - t) - (lease_liab[i] - (lease_liab[i - 1] if i else BS_Q3["leases"])) for i, (f, l, li, t)
+          in enumerate(zip(o["fcff"], o["lease"], BASE["lease_int"], BASE["tax"]))]
+    bu = statistics.median([(0.67 * pz[10] + 0.33) / (1 + 0.78 * (pz[11] + PEER_LEASE_E[pz[0]])) for pz in PEERS])
+    d = MARKET["debt_q"] + lease_liab[1] + 2500 * SEKNOK
+    e = MARKET["share_price"] * (SHARES + DEAL["shares"])
+    dv = d / (d + e)
+    ke = WACC_INPUTS["rf"] + bu * (1 + 0.78 * dv / (1 - dv)) * WACC_INPUTS["erp"]
+    wacc = (1 - dv) * ke + dv * 0.069 * 0.78
+    m_last = (o["ebit_adj"][-1] + o["lease"][-1] * BASE["lease_int"][-1]) / o["rev"][-1]
+    pv, pvtv = _pv(fc, m_last, o["rev"][-1], wacc, ronic=wacc)
+    eq = pv + pvtv - (MARKET["debt_q"] - MARKET["cash_q"]) - lease_liab[1] - MARKET["pension_q"] + MARKET["associates_q"] + MARKET["other_adj"]
+    return dict(wacc=round(wacc, 4), dv=round(dv, 3), beta_u=round(bu, 3), ps=round(eq / (SHARES + DEAL["shares"]), 2), note="EST cross-check; not the valuation")
 
 
 # ---- reverse DCF on the drivers: what the price implies for the airline's terminal margin and for unit revenue
