@@ -84,6 +84,12 @@ def _inputs_spec():
            note="Value driver: FCFF = NOPAT x (1 - g / RONIC) – avoids too little reinvestment")
     s.item("w_dcf", "Target price weight – DCF", 0.70, fmt=F_PCT)
     s.item("w_peers", "Target price weight – peer multiples", lambda: f"=1-{I('w_dcf')}", fmt=F_PCT)
+    if "pw_uplift" in M:     # opt-in (a levered equity valued on its scenario distribution): DCF leg = base DCF + this uplift
+        s.item("pw_uplift", M.get("pw_uplift_label", "Scenario-weighting uplift: probability-weighted DCF less base DCF (per share)"), M["pw_uplift"],
+               fmt=F_NOK, unit="NOK", note=M.get("pw_uplift_note", "From the case's scenario runs; held constant in one-at-a-time what-ifs"))
+    if "peer_ext" in M:      # opt-in: a peer leg computed outside the Comps sheet (e.g. a sub-group on a stated EBITDA basis)
+        s.item("peer_ext", M.get("peer_ext_label", "Peer value per share used in the target (case data module)"), M["peer_ext"],
+               fmt=F_NOK, unit="NOK", note=M.get("peer_ext_note", "Reproducible from the report's peer exhibit"))
     s.item("roll12", "Roll forward to 12-month target price (1 = yes)", 1, fmt=F_INT,
            note="TP = fair value x (1 + cost of equity) - dividend next 12m")
     s.item("round_to", "Round target price to nearest", M.get("round_to", 1), fmt=F_INT if M.get("round_to", 1) >= 1 else F_NOK, unit="NOK")

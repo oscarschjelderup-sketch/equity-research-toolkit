@@ -106,9 +106,10 @@ def wacc_ke():
     bu = statistics.median([(0.67 * p[10] + 0.33) / (1 + (1 - p[12]) * p[11]) for p in ex.PEERS])
     w = ex.WACC_INPUTS
     dv = w["target_dv"]
-    bl = bu * (1 + (1 - ex.TERMINAL["tax"]) * dv / (1 - dv))
+    t = ex.TERMINAL["tax"] if w.get("tax_shield", 1) else 0.0      # WACC_INPUTS['tax_shield'] = 0: no debt tax shield
+    bl = bu * (1 + (1 - t) * dv / (1 - dv))
     ke = w["rf"] + bl * w["erp"] + w["size"] + w["specific"]
-    return (1 - dv) * ke + dv * (w["rf"] + w["spread"]) * (1 - ex.TERMINAL["tax"]), ke
+    return (1 - dv) * ke + dv * (w["rf"] + w["spread"]) * (1 - t), ke
 
 
 def dcf(o, wacc=None, g=None):

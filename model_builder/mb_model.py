@@ -365,8 +365,10 @@ def _dcf_spec():
     b.item("s_wg", "WACC minus terminal growth", lambda: f"={B('tv_wacc')}-{B('tv_g')}", fmt=F_PCT)
     b.blank()
     b.section("Target price and recommendation")
-    b.item("tp_dcf", "DCF value per share (NOK)", lambda: f"={B('dcf_ps')}", fmt=F_NOK)
-    b.item("tp_peer", "Peer multiples value per share (NOK)", lambda: f"={S('Comps', 'peer_val')}", fmt=F_NOK)
+    b.item("tp_dcf", "DCF value per share (NOK)" if "pw_uplift" not in ex.MARKET else "DCF leg: base DCF + scenario-weighting uplift (NOK)",
+           lambda: f"={B('dcf_ps')}" + (f"+{S('Inputs', 'pw_uplift')}" if "pw_uplift" in ex.MARKET else ""), fmt=F_NOK)
+    b.item("tp_peer", "Peer multiples value per share (NOK)",
+           lambda: f"={S('Inputs', 'peer_ext')}" if "peer_ext" in ex.MARKET else f"={S('Comps', 'peer_val')}", fmt=F_NOK)
     b.item("tp_fair", "Blended fair value per share (NOK)",
            lambda: f"={B('tp_dcf')}*{S('Inputs', 'w_dcf')}+{B('tp_peer')}*{S('Inputs', 'w_peers')}", fmt=F_NOK, bold=True)
     b.item("tp_ke", "Cost of equity", lambda: f"={S('WACC', 'ke')}", fmt=F_PCT)
@@ -450,7 +452,10 @@ def _wacc_spec():
     s.item("bu_ovr", "Unlevered beta – override (optional)", None, fmt=F_FAC, note="Leave blank to use the peer median")
     s.item("bu", "Unlevered beta used", lambda: f'=IF({W("bu_ovr")}="",{W("bu_med")},{W("bu_ovr")})', fmt=F_FAC)
     s.item("de", "Target debt / equity (D/E)", lambda: f"={W('dv')}/{W('ev_w')}", fmt=F_PCT)
-    s.item("tax", "Tax rate", lambda: f"={S('Drivers', 'lt_tax')}", fmt=F_PCT)
+    if w.get("tax_shield", 1):
+        s.item("tax", "Tax rate", lambda: f"={S('Drivers', 'lt_tax')}", fmt=F_PCT)
+    else:   # WACC_INPUTS['tax_shield'] = 0: interest shields no tax (revenue-taxed contractors) – no shield in Kd or in the relevering
+        s.item("tax", "Tax rate on interest (no debt tax shield)", 0.0, fmt=F_PCT, note="Interest shields no tax (tax on revenue / deemed profit)")
     s.item("bl", "Relevered beta = βu x (1 + (1 – t) x D/E)", lambda: f"={W('bu')}*(1+(1-{W('tax')})*{W('de')})", fmt=F_FAC,
            note="Hamada formula")
     s.item("size", "Size premium", w["size"], fmt=F_PCT2, note="Optional small/mid-cap premium")

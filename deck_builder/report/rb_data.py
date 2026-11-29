@@ -157,7 +157,7 @@ class Report:
 
     def head(self) -> dict:
         I, D, W = (lambda k: self.c("Inputs", k)), (lambda k: self.c("DCF", k)), (lambda k: self.c("WACC", k))
-        return dict(
+        out = dict(
             price=I("price"), shares=I("shares"), dilutive=I("dilutive"), shares_dil=I("shares_dil"), mcap=I("mcap"),
             nibd=I("nibd"), leases=I("leases"), ev=I("ev_ex"), ev_incl=I("ev_incl"), high52=I("high52"), low52=I("low52"),
             cons_tp=I("cons_tp"), w_dcf=I("w_dcf"), w_peers=I("w_peers"), tp=D("tp"), tp_up=D("tp_up"), tp_tr=D("tp_tr"),
@@ -165,7 +165,12 @@ class Report:
             tv_share=D("tv_share"), tg=D("tv_g"), wacc=W("wacc"), ke=W("ke"), rf=W("rf"), erp=W("erp"), beta=W("bl"), size=W("size"),
             specific=W("specific"), kd=W("kd"), kd_at=W("kd_at"), dv=W("dv"), rating=self.rating, peer_val=self.c("Comps", "peer_val"),
             pw_dcf=self.c("Sensitivity", "pw_dcf_ps"), pw_tp=self.c("Sensitivity", "pw_tp"), exit_impl=self.c("Deck_Feed", "exit_impl"),
+            tp_dcf=D("tp_dcf"), tp_peer=D("tp_peer"),
         )
+        sv = getattr(self.mod, "SCENARIO_VALUES", None)       # opt-in: the case's own scenario runs (story builds) instead of the switch
+        if sv and sv.get("pw") is not None:
+            out["pw_dcf"] = sv["pw"]
+        return out
 
     # ---------------------------------------------------------------- scenarios, kill criteria, variant perception
     def scenarios(self) -> dict:
@@ -174,6 +179,9 @@ class Report:
         for s in ("bear", "base", "bull"):
             out[s] = dict(prob=T(f"sc_{s}_prob"), value=T(f"sc_{s}_value"), up=T(f"sc_{s}_up"), tp=T(f"sc_{s}_tp"), rating=T(f"sc_{s}_rating"),
                           story=T(f"sc_{s}_story"), trigger=T(f"sc_{s}_trigger"), signpost=T(f"sc_{s}_signpost"))
+            sv = (getattr(self.mod, "SCENARIO_VALUES", None) or {}).get(s)
+            if sv:                                            # the case's story runs override the workbook switch (value, 12m value, rating)
+                out[s].update({k: v for k, v in sv.items() if k in ("prob", "value", "up", "tp", "rating")})
         return out
 
     def scenario_adj(self):

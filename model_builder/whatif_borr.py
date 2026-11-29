@@ -80,8 +80,9 @@ try:
     story("Day rate on open days +10 % (every year from 2027E)", E.WHATIF_STORY["open_rate_p10"], expect=X["open_rate_p10"])
     story("Utilisation of open days -5pp (every year from 2027E)", E.WHATIF_STORY["util_m5"], expect=X["util_m5"])
     story("Utilisation of open days +5pp (every year from 2027E)", E.WHATIF_STORY["util_p5"], expect=X["util_p5"])
-    story("Opex per rig-day -5 % (operating and idle)", E.WHATIF_STORY["opex_m5"], expect=X["opex_m5"])
-    story("Opex per rig-day +5 % (operating and idle)", E.WHATIF_STORY["opex_p5"], expect=X["opex_p5"])
+    story("Opex USD 65k per working rig-day (2027; base 73.7k)", E.WHATIF_STORY["opex_65"], expect=X["opex_65"])
+    story("Opex USD 80k per working rig-day (2027; base 73.7k)", E.WHATIF_STORY["opex_80"], expect=X["opex_80"])
+    story("2027 open-day utilisation at the contract evidence (45 %, not solved to the guidance)", E.WHATIF_STORY["u27_evidence"], expect=X["u27_evidence"])
     story("No Aramco award (Groa stays idle unless the open-day pool finds it work)", E.WHATIF_STORY["no_aramco"], expect=X["no_aramco"])
     oa = ws("Inputs").Range(C("Inputs", "other_adj")).Value
     run("Prospector 5 claim at zero", cells=[("Inputs", "other_adj", oa - E.P5["expected"])], note=f"expected value {E.P5['expected']:.1f} removed")
@@ -90,7 +91,7 @@ try:
     er = E.SCN["bear"]["equity_raise"]
     new_sh = er["usd"] / (E.PRICE_USD * (1 - er["discount"]))
     dil = ws("Inputs").Range(C("Inputs", "dilutive")).Value
-    run("USD 200m equity raise at -15 % (USD 3.54, 56.5m new shares, 3 % fees) on the base case",
+    run("USD 200m equity raise at -15 % (USD 3.54, 56.4m new shares, 3 % fees) on the base case",
         cells=[("Inputs", "other_adj", oa + er["usd"] * (1 - er["fees"])), ("Inputs", "dilutive", dil + new_sh)], note=f"{new_sh:.1f}m new shares")
     for lab, d in E.WHATIF_ANCHOR.items():
         story(f"Terminal value = the fleet at {lab}", d, note="explicit 2026E-2033E cash flows + 28 rigs sold at the anchor (inflated 2 % a year) at end-2033E",
@@ -98,9 +99,16 @@ try:
     story("Fleet life 30 years (Borr's book life) in the run-off", E.WHATIF_LIFE[30], expect=round(E._wb_value(E.WHATIF_LIFE[30])[0], 3))
     story("Fleet life 40 years in the run-off", E.WHATIF_LIFE[40], expect=round(E._wb_value(E.WHATIF_LIFE[40])[0], 3))
     w = ws("WACC").Range(C("WACC", "wacc")).Value
-    run(f"WACC +1pp ({(w + 0.01) * 100:.1f} %)", cells=[("WACC", "wacc_ovr", round(w + 0.01, 4))])
-    run(f"WACC -1pp ({(w - 0.01) * 100:.1f} %)", cells=[("WACC", "wacc_ovr", round(w - 0.01, 4))])
-    run("No specific risk premium (0 % instead of 1.0 %)", cells=[("WACC", "specific", 0.0)])
+    for d, (wn, drv) in sorted(E.WHATIF_WACC.items(), reverse=True):
+        rows = {ROWKEY[k]: v for k, v in drv.items() if k in ROWKEY}
+        run(f"WACC {d * 100:+.0f}pp ({wn * 100:.1f} %), the run-off re-valued at that WACC", rows,
+            cells=[("WACC", "wacc_ovr", round(wn, 6)), ("Drivers", "lt_tax_in", round(drv["lt_tax"], 6))], expect=X[f"wacc{d:+.2f}"])
+    run("Specific risk premium 1.0 % (base 0 %)", cells=[("WACC", "specific", 0.01)])
+    run("Debt tax shield at the terminal tax rate (base: none)", cells=[("WACC", "tax", round(E.TERMINAL["tax"], 6))])
+    run("Beta: Borr's own NYSE regression (Blume, unlevered at market D/E: 0.44)", cells=[("WACC", "bu_ovr", 0.44)])
+    run("Beta: peers excluding the Saudi peers and COSL (unlevered median 0.926)", cells=[("WACC", "bu_ovr", 0.926)])
+    run("Cost of debt at the notes' market yield (~11.1 %) and debt at fair value (2 368.8, Q3-26 note 20)",
+        cells=[("WACC", "spread", round(0.111 - 0.0494, 4)), ("Inputs", "other_adj", oa + (2534.4 - 2368.8))])
     run("Risk-free rate at its 3-month average (5.02 %)", cells=[("WACC", "rf", 0.0502)])
     run("Equity risk premium 4.5 %", cells=[("WACC", "erp", 0.045)])
     run("Equity risk premium 5.5 %", cells=[("WACC", "erp", 0.055)])

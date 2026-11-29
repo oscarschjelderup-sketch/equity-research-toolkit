@@ -93,13 +93,24 @@ def test_debt_schedule_and_covenants(E):
     assert rows[1]["insurance"] == pytest.approx(E.P5["expected"])
     assert rows[1]["icr"] >= rows[1]["icr_min"]                                # the base case passes the relaxed interest cover
     bear = E._debt(E._build("bear"), "bear")
-    assert bear[1]["equity_raise"] > 0 and bear[1]["new_shares"] == pytest.approx(200 / (4.17 * 0.85), rel=1e-6)
+    assert bear[1]["equity_raise"] > 0 and bear[1]["new_shares"] == pytest.approx(200 / E.BEAR_RAISE_PRICE, rel=1e-6)   # priced at the bear's own value
 
 
 def test_equity_is_floored_at_zero(E, wb):
-    vb = E.value("bear")
-    assert vb["ps_raw"] < 0 and vb["ps"] == 0.0
+    vb = E.value("bear", raise_=False)
+    assert vb["ps_raw"] < 0 and vb["ps"] == 0.0                                 # the liquidation floor …
+    assert 0 < E.SCENARIO_VALUES["bear"]["value"] < E.SCENARIO_VALUES["base"]["value"]   # … the bear is valued as an option above it
     assert all(n[5]["ps"] >= 0 for n in E.NAV)
+
+
+def test_target_on_the_distribution(E, wb):
+    """Review 1: 70 % probability-weighted DCF + 30 % jack-up peers on LTM EBITDA, rolled at Ke; scenarios symmetric around the base."""
+    assert cell(wb, "DCF|tp") == pytest.approx(E.TP, abs=0.01) and cell(wb, "DCF|rating") == E.RATING
+    assert E.PW == pytest.approx(0.25 * E.SCENARIO_PS["bear"] + 0.5 * E.SCENARIO_PS["base"] + 0.25 * E.SCENARIO_PS["bull"])
+    for i in range(7):                                                          # the bear works fewer open days than the base in every year
+        assert E.SCN["bear"]["u_open"][i] < E.SCN["base"]["u_open"][i] < E.SCN["bull"]["u_open"][i]
+    assert E.SCENARIO_VALUES["bull"]["value"] < E.value("bull")["ps"]           # the bull carries the convert and option dilution
+    assert E.WACC_INPUTS["tax_shield"] == 0 and E.WACC_INPUTS["specific"] == 0.0
 
 
 def test_whatif_file_is_written_for_this_case():
@@ -108,9 +119,9 @@ def test_whatif_file_is_written_for_this_case():
     for word in ("club", "member", "store", "like-for-like", "öob"):
         assert word not in text, word
     for need in ("Day rate on open days -10", "Day rate on open days +10", "Utilisation of open days -5pp", "Utilisation of open days +5pp",
-                 "Opex per rig-day -5", "Opex per rig-day +5", "Prospector 5 claim at zero", "Prospector 5 claim at its expected", "Prospector 5 claim paid in full",
+                 "Opex USD 65k", "Opex USD 80k", "Prospector 5 claim at zero", "Prospector 5 claim at its expected", "Prospector 5 claim paid in full",
                  "USD 200m equity raise", "Terminal value = the fleet at", "WACC +1pp", "WACC -1pp", "Interest rate +1pp", "No Aramco award",
-                 "Bear story", "Bull story"):
+                 "Bear story", "Bull story", "Specific risk premium 1.0", "Debt tax shield", "2027 open-day utilisation at the contract evidence"):
         assert any(t.startswith(need) for t in wi), need
     for t, v in wi.items():                                                    # Excel and the Python replica agree
         if v.get("replica") is not None:

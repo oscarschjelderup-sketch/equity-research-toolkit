@@ -195,6 +195,11 @@ def contents(titles):
 
 
 # ====================================================================== 2. investment case
+def _leg(r, i):
+    """Names of the two target legs (MARKET['tp_leg_labels'] in a case that changes them; default DCF / peer multiples)."""
+    return (r.market().get("tp_leg_labels") or ("DCF", "peer multiples"))[i]
+
+
 def investment_case(r):
     H = r.head()
     sc = r.scenarios()
@@ -215,7 +220,7 @@ def investment_case(r):
     else:
         fan = placeholder("Price chart with the target fan not drawn", "no prices.json – build with --refresh-prices")
     meth = box("Target price methodology", ul([
-        f"Fair value today = {pct(H['w_dcf'], 0)} DCF ({nok(H['dcf_ps'], 1)}) + {pct(H['w_peers'], 0)} peer multiples ({nok(H['peer_val'], 1)}) = {nok(H['fair'], 1)}.",
+        f"Fair value today = {pct(H['w_dcf'], 0)} {_leg(r, 0)} ({nok(H['tp_dcf'], 1)}) + {pct(H['w_peers'], 0)} {_leg(r, 1)} ({nok(H['tp_peer'], 1)}) = {nok(H['fair'], 1)}.",
         f"Rolled forward twelve months at the cost of equity ({pct(H['ke'])}) less the dividend ({nok(H['tp_div'], 2)}), rounded: target {nok(H['tp'])}.",
         f"Bull {nok(sc['bull']['tp'])} / bear {nok(sc['bear']['tp'])} are the same calculation on the bull and bear forecasts (probabilities "
         f"{pct(sc['bull']['prob'], 0)} / {pct(sc['bear']['prob'], 0)}); probability-weighted value {nok(H['pw_dcf'], 1)}.",
@@ -666,11 +671,17 @@ def valuation(r):
     rev_ = r.reverse()
     parts = []
     # summary
-    fv = kv([("DCF value per share", nok(H["dcf_ps"], 1)), ("Peer multiples value per share (median)", nok(H["peer_val"], 1)),
+    fv = kv(([("DCF value per share", nok(H["dcf_ps"], 1)), ("Peer multiples value per share (median)", nok(H["peer_val"], 1))]
+             if not r.market().get("tp_leg_labels") else
+             [("Base-case DCF per share", nok(H["dcf_ps"], 1)), (f"{_leg(r, 0)[:1].upper()}{_leg(r, 0)[1:]}", nok(H["tp_dcf"], 1)),
+              (f"{_leg(r, 1)[:1].upper()}{_leg(r, 1)[1:]}", nok(H["tp_peer"], 1))]) + [
+            
              (f"Blended fair value today ({pct(H['w_dcf'], 0)} / {pct(H['w_peers'], 0)})", nok(H["fair"], 1)),
              ("Rolled forward 12m at Ke less dividend", f"× (1 + {pct(H['ke'])}) − {nok(H['tp_div'], 2)}"), ("12-month target price", f"<b>{nok(H['tp'])}</b>"),
              ("Upside / expected total return", f"{pct(H['tp_up'], 0)} / {pct(H['tp_tr'], 0)}"), ("Rating", _tag(r.rating, _rating_cls(r.rating)))])
     rows, trows, yr = _peer_group_ranges(r, H)
+    if r.rep.get("valuation_ranges"):           # opt-in: the case's own method ranges (label, low, mid, high)
+        rows = list(r.rep["valuation_ranges"])
     chart = exhibit("Valuation summary – value per share by method (range and median; lines = price and target)",
                     range_bars(rows, H["price"], H["tp"], size=(4.6, 2.9)), "Case model (DCF, sensitivity, scenarios); peer multiples from the data module (Yahoo Finance)",
                     _src_date(r))
@@ -788,7 +799,7 @@ def valuation(r):
                          "Company reports; Yahoo Finance (year-end prices)", _src_date(r)))
     parts.append(_implied_grid(r, H))
     # football
-    fb = r.football()
+    fb = r.rep.get("football") or r.football()      # opt-in: the case's own football field (label, low, mid, high)
     if fb:
         frows = [[esc(lab), nok(lo, 1), nok(mid, 1), nok(hi, 1)] for lab, lo, mid, hi in fb]
         parts.append(exhibit("Football field – ranges in value per share today", table(["Method", "Low", "Mid", "High"], frows), "Case model (Football sheet)", _src_date(r)))
