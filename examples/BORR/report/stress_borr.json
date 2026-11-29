@@ -56,10 +56,8 @@
   "dcf": 1.0706158460146868,
   "tp": 0.6000000000000001,
   "rating": "SELL",
-  "status": "1 ERROR(S)",
-  "errors": [
-   "Utilisation: volume per mature location vs. the historical peak (location mode)"
-  ],
+  "status": "OK – 7 WARNING(S)",
+  "errors": [],
   "warnings": [
    19,
    20,

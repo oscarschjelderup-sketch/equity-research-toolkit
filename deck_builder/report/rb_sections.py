@@ -9,7 +9,7 @@ import datetime as dt
 import statistics
 
 from rb_charts import bars, heat_table, hbars, line, pie, price_fan, range_bars, waterfall
-from rb_core import (NA, box, cols, esc, est_header, exhibit, h2, h3, isnum, kv, md, mult, nok, num, p, pct, placeholder, pp,
+from rb_core import (PX_DEC, NA, box, cols, esc, est_header, exhibit, h2, h3, isnum, kv, md, mult, nok, num, p, pct, placeholder, pp,
                      section, table, ul)
 from rb_data import fmt_date
 
@@ -607,7 +607,7 @@ def revisions(r, prev):
 # ====================================================================== 9. valuation
 def _implied_grid(r, H):
     tp = H["tp"]
-    prices = [round(tp * f) for f in (0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5)]
+    prices = [round(tp * f) if not PX_DEC[0] else round(tp * f, PX_DEC[0]) for f in (0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5)]
     bridge = H["ev"] - H["mcap"]
     sh = H["shares_dil"]
     y0, y1, y2 = r.last_act, r.first_fc, r.first_fc + 1
@@ -709,11 +709,11 @@ def valuation(r):
     # sensitivities
     waccs, gs, grid = r.sens1()
     s1 = exhibit("DCF value per share – WACC (columns) vs terminal growth (rows)",
-                 heat_table([pct(g, 2) for g in gs], [pct(w, 2) for w in waccs], grid, center=(2, 3), size=(3.4, 1.8), title_c="WACC", title_r="g"),
+                 heat_table([pct(g, 2) for g in gs], [pct(w, 2) for w in waccs], grid, center=(2, 3), size=(3.4, 1.8), title_c="WACC", title_r="g", fmt="{:.%df}" % PX_DEC[0]),
                  "Case model (Sensitivity table 1)", _src_date(r))
     ms, gs3, grid3 = r.sens3()
     s3 = exhibit("DCF value per share – growth shift (rows) vs margin shift (columns), pp a year",
-                 heat_table([pp(g, 0) for g in gs3], [pp(m, 0) for m in ms], grid3, center=(2, 2), size=(3.0, 1.8), title_c="EBITDA margin", title_r="growth"),
+                 heat_table([pp(g, 0) for g in gs3], [pp(m, 0) for m in ms], grid3, center=(2, 2), size=(3.0, 1.8), title_c="EBITDA margin", title_r="growth", fmt="{:.%df}" % PX_DEC[0]),
                  "Case model (Sensitivity table 3)", _src_date(r))
     parts.append(cols(s1, s3))
     # SOTP

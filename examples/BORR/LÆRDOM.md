@@ -3,7 +3,7 @@
 Spørsmålet var om malen holder for en gjeldstung riggeier som rapporterer i USD etter US GAAP, der verdien avgjøres av dagrater på
 ledige riggdager, gjeldsbetjening og hva riggene er verdt – ikke av marginer og butikker. Svaret: rapporten bygges gjennom porten, men
 bare fordi rigg-for-rigg-modellen, gjeldsplanen, covenant-testene, break-even og NAV ligger i Python i datamodulen (`borr_data.py`),
-og fordi malen fikk ni små, generelle og bakoverkompatible endringer (lista i DECISIONS.md 2026-11-29). SATS-, EPR- og eksempeltestene
+og fordi malen fikk ti små, generelle og bakoverkompatible endringer (lista i DECISIONS.md 2026-11-29). SATS-, EPR- og eksempeltestene
 er uendret og grønne.
 
 ## 1. Det som passet
@@ -27,7 +27,7 @@ er uendret og grønne.
 | 6 | **Kursmål avrundet til nærmeste hele «krone»** – for en aksje på USD 4 gir det 2 eller 3. | `MARKET['round_to']` (0,1 her) og `MARKET['px_decimals']` for rapportens per-aksje-tall. | Ferdig. |
 | 7 | **Spesialposter i prognosen** (Prospector 5-forsikringen over bokført verdi) hadde ingen inngang. | `BASE['special']` fyller de gule cellene. | Ferdig. |
 | 8 | **Størrelsespremien i revisjonen** brukte markedsverdien i rapporteringsvalutaen mot NOK-tabellen (USD 1,3 mrd ble «NOK 1,3 mrd» → 2 %). | `audit.py` regner om med `META['fx']['nok_per_unit']`. | Ferdig. |
-| 9 | **verify_dcf delte på null** for segmenter uten lokasjoner/volum (bareboat, management). | Samme IF som Model-arket. | Ferdig. |
+| 9 | **verify_dcf delte på null** for segmenter uten lokasjoner/volum (bareboat, management), og Checks-raden for utnyttelse i lokasjonsmodus ga #DIV/0! i stresstesten. | Samme IF som Model-arket; IFERROR i sjekken. | Ferdig. |
 | 10 | **Rf-etiketten sa «Norwegian government bond».** | `WACC_INPUTS['rf_label'/'rf_note'/'erp_note']`. | Ferdig. |
 | 11 | **Leie-etiketter** («EBITDA after leases», «pre-IFRS 16», «like-for-like», «new locations») i en US GAAP-case uten leie og butikker. | Casens `report['relabel']`-liste i rapportens siste pass. | Etiketter som følger `peer_lease`/`leases_q = 0` og `rev_mode = 1` automatisk. |
 | 12 | **Gjeld, covenants, break-even, NAV** finnes ikke i arbeidsboken. | Alt i `borr_data.py` (`_debt`, `breakeven`, `NAV`, `returns`) og vist som tabeller i dypdykkene. | Et gjeldsark (instrument for instrument, amortisering, covenant-tester) og et NAV-ark for kapitalintensive caser. |

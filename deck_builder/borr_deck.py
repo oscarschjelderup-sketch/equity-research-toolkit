@@ -109,7 +109,9 @@ CT["report"] = dict(
              ("Net new locations", "Fleet additions (not used)"), ("Capex per new location", "Capex per new rig (not used)"), ("Fixed-cost inflation", "G&A growth (fixed cost)"),
              ("Margins before IFRS 16", "Margins"), ("Margins by quarter (before IFRS 16)", "Margins by quarter"), ("EBITDA (reported, IFRS 16)", "EBITDA (reported)"),
              ("EBIT adj. (pre-IFRS 16)", "EBIT adj. (operating income before special items)"), (", pre-IFRS 16)", ")"), ("(pre-IFRS 16)", ""),
-             ("Lease-adjusted view", "No lease adjustment (US GAAP, leases immaterial)"), ("Lease payments", "Lease payments (none)")],
+             ("Lease-adjusted view", "No lease adjustment (US GAAP, leases immaterial)"), ("Lease payments", "Lease payments (none)"), ("Cash flow from operations after leases", "Cash flow from operations"),
+             ("EBITDA (EBITDA)", "EBITDA"), ("EBITDA less the lease payments of the period – the pre-IFRS 16 operating cash margin the valuation is built on.",
+              "Adjusted EBITDA as Borr defines it (operating income + depreciation + impairment); no material leases under US GAAP."), ("equity NOK ", "equity [[NOK]] "), ("Raw beta (5y monthly)", "Raw beta (2y weekly, home index)")],
     abstract=(f"We initiate on Borr Drilling with a **SELL** and a 12-month target of {_u(_tp, 1)} (NYSE {_u(E.PRICE_USD)}, 27 Nov 2026; Oslo [[NOK]] {E.PRICE_OSLO:.2f} at "
               f"USD/[[NOK]] {E.USDNOK:.4f}). DCF {_u(_V['ps'])} (bear {_u(_VB['ps'], 0)}, bull {_u(_VU['ps'], 1)}), WACC {_pc(_W)}; NAV {_u(_nav[E.NAV_ANCHORS[2][0]]['ps'])} at book "
               f"value per rig and {_u(0, 0)} on the two 2026 fleet deals. The price implies ~USD {E.IMPLIED_PER_RIG:.0f}m per rig."),
@@ -352,7 +354,7 @@ CT["report"] = dict(
                    "Mexican third-party receivables inside them are **not disclosed**. Pemex owed suppliers ~USD 23bn at Sep 2026 (BNamericas headline).",
                    "In the model Mexico is working capital, not margin: NWC 25.4 % of revenue in the base; the bear case adds USD 60m of receivables in 2027-28 (collected in 2029) and cuts "
                    "the bareboat rate 5 %."],
-             exhibits=[dict(kind="bar", title="Receivables (trade + related party + accrued revenue), USD m, and days of revenue", x=["2021", "2022", "2023", "2024", "2025", "30 Sep 26"],
+             exhibits=[dict(kind="bar", title="Receivables (trade + related party + accrued revenue), USD m, and days of revenue", size=(4.6, 1.7), x=["2021", "2022", "2023", "2024", "2025", "30 Sep 26"],
                             series=[("Receivables", [97.3, 166.0, 224.9, 377.1, 327.0, 336.0])], source="Borr 20-F 2021-2025 balance sheets; " + Q3 + " p F-5", date="18 Nov 2026",
                             note="Days of revenue: 2025 117, LTM Q3 2026 122 (DERIVED).")]),
         dict(title="The cost of capital – the defensible range, and what the price implies",
@@ -379,7 +381,7 @@ CT["report"] = dict(
                    "The link we assume: jack-up demand comes from national oil companies' multi-year programmes and responds to the 3-5 year oil outlook, not to spot. At a curve "
                    "of USD 70-80 the programmes in Nigeria, Vietnam, Mexico and the Middle East continue (the base case); a curve below ~60 for long would be a bear trigger we do not "
                    "model; spot above 100 is not a bull driver because the curve does not follow it. Oil is not an input to the model."],
-             exhibits=[dict(kind="line", title="Brent: futures curve (27 Nov 2026) and EIA STEO (10 Nov 2026), USD/bbl",
+             exhibits=[dict(kind="line", title="Brent: futures curve (27 Nov 2026) and EIA STEO (10 Nov 2026), USD/bbl", size=(4.6, 1.7),
                             x=["Q1 27", "Q2 27", "Q3 27", "Q4 27", "2028", "2029", "2030"],
                             series=[("Futures (contract closes)", [89.4, 83.0, 79.9, 77.0, 72.9, 70.2, 68.8]), ("EIA STEO", [95.0, 89.0, 83.0, 77.0, None, None, None])],
                             source=E.BRENT["futures_src"][:60] + "…; " + E.BRENT["steo_src"][:44], date="27 Nov 2026",
@@ -391,7 +393,7 @@ CT["report"] = dict(
                    "as the terminal NOPAT with g = 0, through an economic depreciation in 2033E (the 2033E cash flow is unchanged).",
                    f"Cross-check: a going concern that replaces the fleet at the last newbuild price (USD 159.9m inflated, over 35 years: USD {_d_repl:.0f}m a year) with g = 2 % and "
                    f"RONIC = WACC gives {_u(_repl_ps)} a share – replacing rigs at today's rates destroys value. Life 30 / 40 years: {_u(_wiv('Fleet life 30') or 0)} / {_u(_wiv('Fleet life 40') or 0)}."],
-             exhibits=[dict(kind="bar", title="Run-off: rigs working and free cash flow after 2033 (base case, USD m)", x=[str(y) for y, a, c in E._runoff(_b, _W)[1][:22:3]],
+             exhibits=[dict(kind="bar", title="Run-off: rigs working and free cash flow after 2033 (base case, USD m)", size=(4.6, 1.7), x=[str(y) for y, a, c in E._runoff(_b, _W)[1][:22:3]],
                             series=[("Free cash flow", [round(c) for y, a, c in E._runoff(_b, _W)[1][:22:3]])], source="Case model (borr_data._runoff)", date=D,
                             note="Rigs retire at 35 years (Bestla and Joro, built 2008, in 2043); 2 % inflation on rates and costs; no salvage value.")]),
     ],

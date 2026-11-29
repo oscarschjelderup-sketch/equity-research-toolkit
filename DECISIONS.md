@@ -316,6 +316,8 @@ store as a second reference class (oslo-quant D47).
   (5) `DCF!dcf_ps`, the sensitivity formula and verify_dcf floor the equity at zero (limited liability); (6) `BASE['special']` fills the forecast
   special-item cells; (7) `MARKET['round_to']`, `MARKET['norm_tax']`, `WACC_INPUTS['rf_label'/'rf_note'/'erp_note']`; (8) `audit.py` converts
   the equity value to NOK at `META['fx']['nok_per_unit']` before the size-premium table; (9) `verify_dcf.py` handles segments without volume or
-  locations; `rb_core.PX_DEC` / `MARKET['px_decimals']` for per-share decimals in the report.
+  locations, and the Checks row 'Utilisation … (location mode)' returns 0 instead of #DIV/0! for such segments (`mb_out`), so the stress test's
+  location-mode switch does not error; (10) `rb_core.PX_DEC` / `MARKET['px_decimals']` for per-share decimals in the report (front page, scenario
+  values, the sensitivity heat maps and the implied-multiples grid in `rb_sections`).
 - **Not in the template yet (examples/BORR/LÆRDOM.md):** a debt and covenant sheet, a finite-life terminal method, NAV as an optional leg, tax as a
   share of revenue, automatic labels for cases without leases or locations, the what-if runs as data.

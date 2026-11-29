@@ -1105,7 +1105,7 @@ META = dict(
     conflicts=None,                   # author's holdings and other conflicts – to be filled by the author (VPFF Standard 3)
     disclosures=dict(
         author="Case author (private student case study)",
-        price_datetime="27 Nov 2026, close (NYSE half-day session; Oslo Børs NOK 40.42), Yahoo Finance – the last close before the model date 29 Nov 2026",
+        price_datetime="27 Nov 2026, close (NYSE half-day session; Oslo Børs [[NOK]] 40.42), Yahoo Finance – the last close before the model date 29 Nov 2026",
         rating_definitions="BUY: 12-month expected total return above the cost of equity + 5pp; SELL: below Ke − 5pp; HOLD in between",
         valuation_summary="70% DCF (FCFF, finite-life run-off terminal value, RONIC = WACC) + 30% peer EV/EBITDA, rolled forward 12 months; NAV on transaction evidence as a cross-check",
         update_frequency="After each quarterly report",
