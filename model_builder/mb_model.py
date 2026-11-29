@@ -135,7 +135,7 @@ def _model_spec():
     t.blank()
     t.sub("Reconciliation to reported EBIT (IFRS 16)")
     t.row("special", "Impairments and special items", "NOKm", hist=HL("special"),
-          fc=lambda c, p, i: 0, input_fc=True, note="Forecast normally zero – enter known one-offs in the yellow cells")
+          fc=lambda c, p, i: (ex.BASE.get("special") or [0] * 8)[i], input_fc=True, note="Forecast normally zero – enter known one-offs in the yellow cells")
     t.row("rou_dep", "Depreciation – right-of-use assets", "NOKm", hist=HL("rou_dep"),
           fc=m("{lease}*(1-<lint>)"))
     t.row("ebit", "EBIT (reported, IFRS 16)", "NOKm", bold=True, line=True,
@@ -441,9 +441,9 @@ def _wacc_spec():
     W = lambda k: S("WACC", k, "WACC")
     w = ex.WACC_INPUTS
     s.section("Cost of equity (CAPM)")
-    s.item("rf", "Risk-free rate (10-year Norwegian government bond)", w["rf"], fmt=F_PCT2,
-           note="Example value – update to the current 10y yield (Norges Bank)")
-    s.item("erp", "Equity risk premium", w["erp"], fmt=F_PCT2, note="NFF/PwC Norwegian risk premium survey: typically about 5%")
+    s.item("rf", w.get("rf_label", "Risk-free rate (10-year Norwegian government bond)"), w["rf"], fmt=F_PCT2,
+           note=w.get("rf_note", "Example value – update to the current 10y yield (Norges Bank)"))
+    s.item("erp", "Equity risk premium", w["erp"], fmt=F_PCT2, note=w.get("erp_note", "NFF/PwC Norwegian risk premium survey: typically about 5%"))
     s.item("bu_med", "Unlevered beta – peer median", f"=MEDIAN($M${BETA_TOP + 1}:$M${BETA_TOP + len(ex.PEERS)})", fmt=F_FAC,
            note="From the peer beta table to the right")
     s.item("bu_ovr", "Unlevered beta – override (optional)", None, fmt=F_FAC, note="Leave blank to use the peer median")

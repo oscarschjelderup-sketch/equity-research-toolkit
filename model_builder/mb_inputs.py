@@ -86,7 +86,7 @@ def _inputs_spec():
     s.item("w_peers", "Target price weight – peer multiples", lambda: f"=1-{I('w_dcf')}", fmt=F_PCT)
     s.item("roll12", "Roll forward to 12-month target price (1 = yes)", 1, fmt=F_INT,
            note="TP = fair value x (1 + cost of equity) - dividend next 12m")
-    s.item("round_to", "Round target price to nearest", 1, fmt=F_INT, unit="NOK")
+    s.item("round_to", "Round target price to nearest", M.get("round_to", 1), fmt=F_INT if M.get("round_to", 1) >= 1 else F_NOK, unit="NOK")
     s.item("buy_th", "BUY if expected total return exceeds the cost of equity by at least", 0.05, fmt=F_PCT,
            note="A fairly priced share is expected to return its cost of equity – only the excess justifies a BUY")
     s.item("sell_th", "SELL if expected total return falls short of the cost of equity by at least", -0.05, fmt=F_PCT,

@@ -271,10 +271,10 @@ SCN = {
     ),
     "bear": dict(
         # The Middle East stays disrupted (Arabia III suspended from Jul 2027 to the end of its contract, Sep 2028, at zero rate), Mexico pays slowly
-        # (receivables +USD 60m in 2027, collected in 2029), open days recontract at 115 or stay idle; interest cover approaches the relaxed 1.2x
+        # (receivables +USD 60m in 2027, collected in 2029), open days recontract at 120-126 (the 2025 fixture lows) or stay idle; interest cover approaches the relaxed 1.2x
         # covenant and the company raises USD 200m of equity at a 15 % discount in mid-2027 (explicit dilution, see _debt)
-        u_open=[0.30, 0.65, 0.75, 0.75, 0.75, 0.75, 0.75],
-        deck=[115.0, 115.0, 120.0, 121.8, 123.6, 125.5, 127.4],
+        u_open=[0.43, 0.75, 0.80, 0.80, 0.80, 0.80, 0.80],
+        deck=[120.0, 122.0, 126.0, 128.5, 131.1, 133.7, 136.4],
         opex=77.0, opex_g=0.030, idle=30.0,
         aramco=[],
         capex=[85.0, 66.0, 64.0, 65.3, 66.6, 67.9, 69.3],
@@ -290,7 +290,8 @@ GA = (55.0, 0.030)    # G&A 2027 (9M 2026 41.3 -> 55 a year) and growth
 HILD_MOB = 8.5        # Hild mobilisation fee "7-10 million" [CALL], recognised in 2027 (EST)
 TAX_REV = 0.042       # tax 4.2 % of revenue (2025: 40.9 / 1 020.8 = 4.0 %; 9M 2026: 32.9 / 742.4 = 4.4 %): deemed-profit and withholding regimes, EST
 DA27 = 172.0          # depreciation 2027E: Q3 2026 43.7 x 4 less Prospector 5; then +1.5 % a year with SPS capitalisation (EST)
-LIFE = 30             # Borr depreciates jack-ups over 30 years [20F25 note 2 p F-14]: the run-off retires each rig at 30 (35 and 40 are what-ifs)
+LIFE = 35             # economic life in the run-off (EST): between Borr's 30-year book life [20F25 note 2 p F-14] and the global fleet, where 29 % of
+                      # the 494 jack-ups were older than 40 at YE2025 [Valaris 10-K 2025 p 55] – older rigs work, at lower rates. 30 and 40 are what-ifs
 NEWBUILD = 159.9      # the last newbuild price Borr paid: final delivery payment per rig for Vali and Var (Seatrium, Aug/Nov 2024) incl. a 12.5 acceleration
                       # fee [20F24] – an old (pre-2017) contract, so a floor for today's replacement cost, not a quote
 INFL = 0.02
@@ -300,6 +301,12 @@ def _yearfrac_overlap(a0, a1, y):
     """Days of year y inside the interval [a0, a1) given as fractional years."""
     lo, hi = max(a0, y), min(a1, y + 1)
     return max(0.0, hi - lo) * DAYS[y]
+
+
+def _cost_index(p, i):
+    """Rig cost index (2027 = 1): opex_g in 2028 (the inflationary pressure the company reports [Q3-26R risks]), then INFL – the same 2 % as the
+    day rates, so the long run carries no real margin erosion or expansion that we cannot evidence."""
+    return (1 + p["opex_g"]) ** min(i, 1) * (1 + INFL) ** max(0, i - 1)
 
 
 def _rig_year(rig, y, p, i):
@@ -316,7 +323,7 @@ def _rig_year(rig, y, p, i):
     susp = 0.0
     if p["arabia3_suspended"] and name == "Arabia III":
         susp = _yearfrac_overlap(*p["arabia3_suspended"], y)
-    infl_c = (1 + p["opex_g"]) ** i
+    infl_c = _cost_index(p, i)
     open_days = max(0.0, D - firm - extra_firm)
     if kind == "bb" and firm > 0:
         bb_days = firm
@@ -384,13 +391,896 @@ def _check_guidance(b=None):
     return dict(build_2027=b["ebitda"][1], guided_2026=FY26["ebitda"], gap=b["ebitda"][1] - FY26["ebitda"])
 
 
+
+
+# The build at the evidence-based 45 % of open days lands ABOVE the guidance (2027E Adjusted EBITDA ~311 vs "broadly in line with 2026" = 290):
+# the company sees its own book and pipeline, we do not, so the base case takes the more conservative number – the open-day utilisation for
+# 2027 is solved so the build equals the guidance. The contracts do not say otherwise: the 52 % coverage includes priced options.
+GUIDE = dict(u_evidence=SCN["base"]["u_open"][0], ebitda_evidence=_build("base")["ebitda"][1])
+
+
+def _solve_u27(target=FY26["ebitda"]):
+    lo, hi = 0.0, 1.0
+    base = SCN["base"]["u_open"]
+    for _ in range(50):
+        mid = (lo + hi) / 2
+        base[0] = mid
+        v = _build("base")["ebitda"][1]
+        lo, hi = (mid, hi) if v < target else (lo, mid)
+    base[0] = round((lo + hi) / 2, 4)
+    return base[0]
+
+
+GUIDE["u_base"] = _solve_u27()
+GUIDE["ebitda_base"] = _build("base")["ebitda"][1]
+
+# ================================================================================================================
+# Capital structure – instrument by instrument from 30 Sep 2026 [Q3-26 note 17 pp F-18-F-20; 6-Ks Apr-Jun 2026]
+# ================================================================================================================
+DEBT = dict(
+    n32=dict(p=1100.0, c=0.0875, amort=27.5, label="Senior secured notes 2032 (8.75 %)"),     # 5 % of original a year, semi-annual from Jul 2027 at 102.5 %
+    n34=dict(p=935.0, c=0.0900, amort=23.375, label="Senior secured notes 2034 (9.00 %)"),
+    cb33=dict(p=300.0, c=0.035, conv=8.00, shares=37.5, label="Convertible notes 2033 (3.50 %, conversion ~USD 8.00)"),
+    cb28=dict(p=44.2, c=0.050, conv=6.9376, shares=6.371, label="Convertible bonds 2028 (5.00 %, conversion USD 6.94)"),
+    sc=dict(p=155.2, c=0.075, label="Noble seller's credit 2032 (7.5 %, PIK to Jul 2027, steps to 15 % from Feb 2031)"),
+    rcf=dict(commit=250.0, margin=0.030, label="Super senior RCF (USD 250m, undrawn)"),
+)
+# EST: the step-ups of the seller's credit are 'predetermined' but only the 15 % end point (from Feb 2031) is disclosed; interpolated from 2028
+SC_RATE = {2026: 0.075, 2027: 0.075, 2028: 0.094, 2029: 0.1125, 2030: 0.131, 2031: 0.15, 2032: 0.15, 2033: 0.15}
+# Jan 2032: the rest of the 2032 notes (852.5) and the seller's credit are refinanced at the 2032 coupon; May 2033: the 2033 converts (out of the
+# money at our prices) are refinanced into secured debt at the same coupon (EST). The what-if 'refinancing +1pp' raises this coupon.
+REFI = dict(coupon=0.0875)
+NONCASH_INT = 19.0      # amortisation of fees and discounts inside interest expense: Q3 2026 56.0 reported vs 51.2 cash run-rate ~ 4.8 a quarter (DERIVED)
+FEES = 8.0              # RCF commitment fee (~35 % of the 3.00 % margin on 250), guarantees, bank charges (2025 other financial items -8.8), EST
+CASH_YIELD = 0.030      # interest on cash (3-month bill 4.35 % on 27 Nov 2026 [UST]; Borr earned 3.7 on ~220 of average cash in 2025), EST
+MIN_CASH = 100.0        # operating cash floor before the RCF is drawn (EST; the covenant minimum liquidity is 30 incl. the undrawn RCF)
+COV = dict(icr_relief=1.2, icr=1.5, lev_relief=8.0, lev_2027=7.0, lev_2028=6.0, equity_ratio=0.20, liquidity=30.0, spring=0.40, relief_to=2028.25)
+OTHER_LIAB = round(BS_Q3["total_assets"] - BS_Q3["equity"] - BS_Q3["debt_c"] - BS_Q3["debt_nc"], 1)   # 289.2 non-debt liabilities at 30 Sep 2026
+UNAMORT_FEES = round(BS_Q3["principal"] - BS_Q3["debt_c"] - BS_Q3["debt_nc"], 1)                     # 41.5 fees/discounts net at 30 Sep 2026
+PRICE_USD = 4.17        # NYSE close 27 Nov 2026 [YF]
+
+
+def _nwc_pct():
+    return NWC_Q3 / FY26["rev"]          # 25.4 %: the 30 Sep 2026 working capital on the 2026E revenue, held (EST)
+
+
+def _debt(b, name="base", refi_add=0.0, insurance=None, raise_=None):
+    """Debt schedule, cash, interest, covenants and book equity 2026E-2033E (semi-annual coupons, annual totals).
+    Starts from the reported 30 Sep 2026 position and rolls through Q4 2026E with every item shown."""
+    p = SCN[name]
+    ins = P5["expected"] if insurance is None else insurance
+    er = p["equity_raise"] if raise_ is None else raise_
+    pr = {k: DEBT[k]["p"] for k in ("n32", "n34", "cb33", "cb28", "sc")}
+    pr["refi"] = 0.0
+    rcf = 0.0
+    nwc_ye = FY26["rev"] * _nwc_pct()
+    q4_cf = Q4E["ebitda"] + Q4E["tax"] + Q4E["capex"] - (nwc_ye - NWC_Q3) + Q4E["cash_int"] + Q4E["ii"] + Q4E["of"]
+    pr["sc"] += DEBT["sc"]["p"] * 0.075 / 4                             # PIK capitalised in Q4 (2.9)
+    cash = BS_Q3["cash"] + BS_Q3["restricted"] + q4_cf
+    accrued = BS_Q3["accrued_interest"] - Q4E["int_accrual"] + Q4E["cash_int"]     # 114.2 at YE2026: paid with the 15 Jan 2027 coupons
+    eq = BS_Q3["equity"] + Q4E["net"]
+    fees_left = UNAMORT_FEES - NONCASH_INT / 4
+    shares = SHARES
+    principal = sum(pr.values()) + rcf
+    rows = [dict(year=2026, cash=cash, principal=principal, nd=principal - cash, rcf=rcf, equity=eq, q4_cf=q4_cf, accrued=accrued, shares=shares,
+                 ebitda=b["ebitda"][0], cash_int=None, icr=None, lev=(principal - cash) / b["ebitda"][0], liquidity=cash + DEBT["rcf"]["commit"],
+                 total_assets=eq + principal - fees_left + OTHER_LIAB, pr=dict(pr))]
+    rows[0]["equity_ratio"] = eq / rows[0]["total_assets"]
+    for i, y in enumerate(FY[1:], start=1):
+        ebitda = b["ebitda"][i]
+        cash_int, accr, amort, premium, repay = 0.0, 0.0, 0.0, 0.0, 0.0
+        for h in (0, 1):
+            t = y + 0.5 * h
+            if y == 2032 and h == 0 and pr["n32"] > 0:  # maturity 15 Jan 2032: the rest of the 2032 notes and the seller's credit are refinanced
+                pr["refi"] += pr["n32"] + pr["sc"]
+                pr["n32"], pr["sc"] = 0.0, 0.0
+            if y == 2033 and h == 0 and pr["cb33"] > 0:  # 1 May 2033
+                pr["refi"] += pr["cb33"]
+                pr["cb33"] = 0.0
+            for k in ("n32", "n34"):
+                cpn = pr[k] * DEBT[k]["c"] / 2
+                accr += cpn
+                cash_int += cpn
+                if t >= 2027.5 and pr[k] > 0:          # amortisation on 15 Jan / 15 Jul from Jul 2027 at 102.5 %
+                    a = min(pr[k], DEBT[k]["amort"])
+                    pr[k] -= a
+                    amort += a
+                    premium += 0.025 * a
+            accr += pr["cb33"] * DEBT["cb33"]["c"] / 2
+            cash_int += pr["cb33"] * DEBT["cb33"]["c"] / 2
+            if pr["cb28"] > 0:
+                accr += pr["cb28"] * DEBT["cb28"]["c"] / 2
+                cash_int += pr["cb28"] * DEBT["cb28"]["c"] / 2
+                if y == 2028 and h == 0:                # Feb 2028 maturity, repaid in cash
+                    repay += pr["cb28"]
+                    pr["cb28"] = 0.0
+            sc_int = pr["sc"] * SC_RATE[y] / 2
+            accr += sc_int
+            if t < 2027.5:
+                pr["sc"] += sc_int                      # PIK for the first 18 months (to Jul 2027)
+            else:
+                cash_int += sc_int
+            r_int = pr["refi"] * (REFI["coupon"] + refi_add) / 2
+            accr += r_int
+            cash_int += r_int
+        rcf_int = rcf * (0.0435 + DEBT["rcf"]["margin"])
+        accr += rcf_int
+        cash_int += rcf_int
+        ii = CASH_YIELD * cash
+        tax = b["tax"][i]
+        nwc_prev = b["rev"][i - 1] * _nwc_pct() + b["nwc_extra"][i - 1]
+        nwc = b["rev"][i] * _nwc_pct() + b["nwc_extra"][i]
+        dnwc = nwc - nwc_prev
+        fcf = ebitda + tax + b["capex"][i] - dnwc                              # free cash flow before financing
+        debt_service = -cash_int - premium - FEES - amort - repay + ii
+        ins_y = ins if y == 2027 else 0.0
+        raise_y, new_sh = 0.0, 0.0
+        if er and y == er["year"]:
+            new_sh = er["usd"] / (PRICE_USD * (1 - er["discount"]))
+            raise_y = er["usd"] * (1 - er["fees"])
+        cash = cash + fcf + debt_service + ins_y + raise_y
+        if cash < MIN_CASH:
+            draw = min(DEBT["rcf"]["commit"] - rcf, MIN_CASH - cash)
+            rcf += draw
+            cash += draw
+        elif rcf > 0:
+            rep = min(rcf, cash - MIN_CASH)
+            rcf -= rep
+            cash -= rep
+        shares += new_sh
+        netfin = -(accr + NONCASH_INT + premium + FEES) + ii
+        np_ = b["ebit_adj"][i] + b["special"][i] + netfin + tax
+        eq = eq + np_ + raise_y
+        fees_left = max(0.0, fees_left - NONCASH_INT)
+        principal = sum(pr.values()) + rcf
+        total_assets = eq + (principal - fees_left) + OTHER_LIAB
+        icr = ebitda / cash_int if cash_int else None
+        lev = (principal - cash) / ebitda if ebitda > 0 else None
+        icr_min = COV["icr_relief"] if y + 1 <= COV["relief_to"] else COV["icr"]      # tested at the year end
+        lev_max = COV["lev_relief"] if y + 1 <= COV["relief_to"] else COV["lev_2028"]
+        rows.append(dict(year=y, ebitda=ebitda, tax=tax, capex=b["capex"][i], dnwc=dnwc, fcf=fcf, cash_int=cash_int, accr=accr, premium=premium, fees=FEES,
+                         amort=amort, repay=repay, ii=ii, insurance=ins_y, equity_raise=raise_y, new_shares=new_sh, cash=cash, rcf=rcf, principal=principal,
+                         nd=principal - cash, netfin=netfin, np=np_, equity=eq, total_assets=total_assets, equity_ratio=eq / total_assets,
+                         liquidity=cash + DEBT["rcf"]["commit"] - rcf, icr=icr, icr_min=icr_min, lev=lev, lev_max=lev_max,
+                         lev_tested=(rcf - cash) > COV["spring"] * DEBT["rcf"]["commit"], shares=shares,
+                         fcf_after_debt=fcf + debt_service, pr=dict(pr)))
+    return rows
+
+
+def breakeven(name="base", y=2027):
+    """Cash break-even average day rate on the operated working days of year y, at the scenario's utilisation (USD k/day). Three levels:
+    covering opex, G&A, capex and tax; + cash interest; + amortisation (incl. the 2.5 % premium) – before the insurance and any equity."""
+    b = _build(name)
+    i = FY.index(y)
+    d = _debt(b, name)[i]
+    work = b["work"][i]
+    other_rev = b["rev_bb"][i] + b["rev_mg"][i] * (1 - MGMT[2])           # bareboat revenue + management margin
+    reimb_m = REIMB[0] * (1 - REIMB[1])                                    # margin on reimbursables per USD of dayrate revenue
+    opex_ex = -b["opex"][i] - b["reimb"][i] * REIMB[1] - b["rev_mg"][i] * MGMT[2]
+    fixed = opex_ex - b["ga"][i] - b["capex"][i] + d["dnwc"]               # rig opex (operating, idle, bareboat) + G&A + capex + working capital
+    out = {}
+    for lab, extra in (("ops", 0.0), ("interest", d["cash_int"] + FEES - d["ii"]), ("debt_service", d["cash_int"] + FEES - d["ii"] + d["amort"] + d["premium"] + d["repay"])):
+        # rate x work x (1 + reimb_m) + other_rev - tax (4.2 % of revenue) = fixed + extra
+        k = work * (1 + reimb_m) / 1000 - TAX_REV * work * (1 + REIMB[0]) / 1000
+        rate = (fixed + extra - b["rev_bb"][i] * (1 - TAX_REV) - b["rev_mg"][i] * (1 - MGMT[2]) + TAX_REV * b["rev_mg"][i]) / k
+        out[lab] = rate
+    out.update(work=work, util=b["fleet_util"][i], fixed=fixed, other_rev=other_rev, cash_int=d["cash_int"], amort=d["amort"] + d["premium"] + d["repay"],
+               avg_rate=b["avg_rate"][i], opex_day=SCN[name]["opex"] * _cost_index(SCN[name], i - 1))
+    return out
+
+
+# ================================================================================================================
+# Market data, peers and the cost of capital
+# ================================================================================================================
+USDNOK = 9.7562         # 27 Nov 2026 [YF USDNOK=X]; memo only (the model and the report are in USD)
+PRICE_OSLO = 40.42      # Oslo close 27 Nov 2026, NOK [YF BORR.OL]; 4.17 x 9.7562 = NOK 40.68 (different closing times)
+
+# Peers [YF, 27-29 Nov 2026]: market cap and EV in USD m at Yahoo FX of 27 Nov 2026 (SAR 0.27529, HKD 0.12761, CNY 0.15006, NOK 0.1025).
+# EV = market cap + total debt - cash, computed by us in the reporting currency of each company (Yahoo's own EV/EBITDA mixes currencies for
+# COSL and Odfjell, which list in HKD/NOK and report in CNY/USD); EBITDA = Yahoo trailing twelve months. One basis for every peer: trailing
+# EV/EBITDA. EV/EBIT and P/E are left blank (Borr is loss-making; trailing EBIT not on one basis). Raw beta: our own regression of weekly log
+# returns on the home index, 25 Nov 2024 - 23 Nov 2026 (105 weeks; Saudi peers on the iShares MSCI Saudi Arabia ETF because Yahoo carries no
+# TASI history), see BETAS. D/E = total debt / market cap. Tax = statutory rate of the country of incorporation/operation (EST).
+PEERS = [  # name, country, mcap, ev, evs(3), evebitda(3), evebit(3), pe(3), ebit margin, growth, raw beta, D/E, tax
+    ("Valaris", "BM/US", 5408, 6041, (2.83, None, None), (14.35, None, None), (None, None, None), (None, None, None), 0.115, -0.004, 1.185, 0.214, 0.15),
+    ("ADES Holding", "SA", 5253, 10803, (4.48, None, None), (10.39, None, None), (None, None, None), (None, None, None), 0.244, 0.348, 1.007, 1.163, 0.20),
+    ("Arabian Drilling", "SA", 2274, 2991, (3.37, None, None), (11.21, None, None), (None, None, None), (None, None, None), 0.022, -0.030, 0.994, 0.355, 0.20),
+    ("COSL", "CN", 3982, 5119, (0.67, None, None), (2.98, None, None), (None, None, None), (None, None, None), 0.124, 0.035, 0.454, 0.567, 0.25),
+    ("Noble", "UK/US", 6230, 7801, (2.78, None, None), (8.76, None, None), (None, None, None), (None, None, None), 0.115, -0.097, 1.206, 0.306, 0.25),
+    ("Transocean", "CH/US", 5786, 10305, (2.56, None, None), (7.07, None, None), (None, None, None), (None, None, None), 0.217, -0.089, 1.382, 0.867, 0.15),
+    ("Seadrill", "BM/US", 2595, 2871, (1.88, None, None), (6.39, None, None), (None, None, None), (None, None, None), 0.105, 0.148, 1.233, 0.293, 0.15),
+    ("Odfjell Drilling", "BM/NO", 2517, 3419, (3.00, None, None), (6.45, None, None), (None, None, None), (None, None, None), 0.295, 0.181, 1.313, 0.376, 0.15),
+]
+PEER_GROUPS = {"Jack-up contractors": ["Valaris", "ADES Holding", "Arabian Drilling", "COSL"],
+               "Offshore drillers (floaters, harsh environment)": ["Noble", "Transocean", "Seadrill", "Odfjell Drilling"]}
+# Not in the table: ADNOC Drilling (no Yahoo history), Shelf Drilling (taken over by ADES, Dec 2025), Transocean-Valaris closes ~1 Dec 2026.
+BETAS = [  # name, ticker, index, n weeks, raw beta, standard error
+    ("Borr Drilling (NYSE)", "BORR", "S&P 500", 105, 1.245, 0.378), ("Borr Drilling (Oslo)", "BORR.OL", "OSEBX", 56, 0.752, 0.427),
+    ("Valaris", "VAL", "S&P 500", 105, 1.185, 0.351), ("Noble", "NE", "S&P 500", 105, 1.206, 0.259), ("Transocean", "RIG", "S&P 500", 105, 1.382, 0.342),
+    ("Seadrill", "SDRL", "S&P 500", 105, 1.233, 0.255), ("ADES Holding", "2382.SR", "MSCI Saudi (KSA ETF)", 105, 1.007, 0.180),
+    ("Arabian Drilling", "2381.SR", "MSCI Saudi (KSA ETF)", 105, 0.994, 0.212), ("COSL", "2883.HK", "Hang Seng", 105, 0.454, 0.160),
+    ("Odfjell Drilling", "ODL.OL", "OSEBX", 105, 1.313, 0.174),
+]
+WACC_INPUTS = dict(rf=0.0494, erp=0.050, size=0.0, specific=0.010, spread=0.03925, target_dv=0.40, blume=1,
+                   rf_label="Risk-free rate (US 10-year Treasury, 27 Nov 2026)",
+                   rf_note="U.S. Treasury par yield curve 27 Nov 2026: 4.94 % (3-month average of daily 10-year yields 27 Aug-27 Nov 2026: 5.02 %, 63 days)",
+                   erp_note="House default 5.0 % (ANALYSE.md 1.2), applied to USD cash flows; 4.5 % and 5.5 % are what-ifs")
+# rf: USD cash flows -> US 10-year Treasury on the valuation date [UST] (the 3-month average 5.02 % is a what-if). ERP 5.0 %: the house default
+# (ANALYSE.md 1.2: PwC/FFN median; outside 4-6 % needs a reason) – no reason to deviate, and no USD-specific survey is used. Beta: median of the
+# eight peers' Blume-adjusted (0.67 x raw + 0.33) betas unlevered at their own D/E and tax, relevered at the target D/V; Borr's own NYSE beta
+# (1.245, SE 0.378, n = 105) is in BETAS beside it – too noisy to use alone. Size premium 0 %: equity USD 1.29bn = NOK 12.6bn at 9.7562, above the
+# NOK 5bn line of the house table (as written). Specific premium 1.0 % (a judgement, flagged for Oscar): realised counterparty and country losses,
+# not scenarios – Pemex owes suppliers ~USD 23bn, 20.6 of credit-loss provisions in 2026 (West Africa), Middle East suspensions in 2024 and 2026;
+# the flip (0 %) is a what-if. Cost of debt 8.865 % = the coupons of the 2032/2034 notes weighted by principal (secured; no free market quote of
+# the notes) -> spread 3.925pp over rf. Target D/V 40 %: between the peers' median (~30 % at market) and today's 64 % – the notes amortise
+# ~USD 100m a year, so the modelled path reaches ~40 % around 2030 at the current market value; today's leverage is not a target.
+TAX_SHIELD_NOTE = "Tax shield in the WACC at the terminal effective rate (tax on operating profit)."
+
+COST_CAPITAL = dict(pers_fixsh=0.50, oth_fixsh=1.00, central=0.30, lev_t=3.0, bb_on=0, bb_g=0.05)
+# Personnel costs are not disclosed (inside rig opex and G&A) – the personnel rows are zero. G&A is a fixed cost (oth_fixsh 100 %): it grows with
+# the 'cpi' driver, which is solved from the G&A path of the build. No buybacks: the notes restrict restricted payments [20F25 p 73-74].
+ENGINE = dict(rev_mode=1, ramp=(0.35, 0.75, 0.95), util_tol=0.15, tax_base="ebit", scen_from=1)
+S2C = 10000.0           # growth capex through sales-to-capital is switched off (all capex is in mcapex from the build)
+STUB = 34 / 365         # 27 Nov -> 31 Dec 2026, as the workbook computes it
+
+
+def _wacc(term_tax=None, dv=None, specific=None, rf=None, erp=None):
+    import statistics
+    w = WACC_INPUTS
+    t = TERMINAL["tax"] if term_tax is None else term_tax
+    bu = statistics.median([(0.67 * pz[10] + 0.33) / (1 + (1 - pz[12]) * pz[11]) for pz in PEERS])
+    dv = w["target_dv"] if dv is None else dv
+    rf = w["rf"] if rf is None else rf
+    bl = bu * (1 + (1 - t) * dv / (1 - dv))
+    ke = rf + bl * (w["erp"] if erp is None else erp) + w["size"] + (w["specific"] if specific is None else specific)
+    return (1 - dv) * ke + dv * (rf + w["spread"]) * (1 - t), ke, bu, bl
+
+
+# ================================================================================================================
+# Terminal value for a finite-life fleet. CHOICE: a finite-life run-off (each rig retires at LIFE years, no replacement) – the existing fleet's
+# cash flows are what the equity owns; new rigs are bought only if they earn the WACC, so they add nothing (RONIC = WACC). In the workbook the
+# run-off enters as the terminal NOPAT: g = 0, RONIC = WACC, and 2033E carries an economic depreciation (book D&A + the capital-recovery charge of a
+# finite life) so that NOPAT(2033) / WACC = PV of the run-off. The 2033E free cash flow is unchanged (the tax driver is solved on the new EBIT).
+# CROSS-CHECK: a going concern that replaces the fleet at the last newbuild price (Vali/Var 159.9, inflated 2 %) over LIFE years, g = 2 %,
+# RONIC = WACC (in _replacement below) – and the day rate a newbuild needs to earn the WACC (newbuild parity).
+# ================================================================================================================
+def _runoff(b, wacc, life=LIFE, infl=INFL):
+    i = len(FY) - 1
+    per_rig = (b["ebitda"][i] + b["tax"][i] + b["capex"][i]) / N_RIGS      # 2033E cash flow per rig before working capital
+    nwc_rig = (b["rev"][i] * _nwc_pct() + b["nwc_extra"][i]) / N_RIGS
+    pv, flows = 0.0, []
+    for k in range(1, 60):
+        y = FY[-1] + k
+        alive = sum(1 for r in FLEET if r[2] + life > y)
+        died = sum(1 for r in FLEET if r[2] + life == y)
+        if alive == 0 and died == 0:
+            break
+        cf = per_rig * alive * (1 + infl) ** k + nwc_rig * died * (1 + infl) ** k
+        flows.append((y, alive, cf))
+        pv += cf / (1 + wacc) ** k
+    return pv, flows
+
+
+def _replacement(b, wacc, g=0.02, life=LIFE):
+    i = len(FY) - 1
+    d_repl = N_RIGS * NEWBUILD * (1 + INFL) ** (FY[-1] - 2024) / life
+    nopat = (b["ebitda"][i] + b["tax"][i] + b["capex"][i] - d_repl) * (1 + g)
+    return nopat * (1 - g / wacc) / (wacc - g), d_repl
+
+
+def newbuild_parity(wacc=None, util=0.85, year=2027):
+    """Day rate at which a newbuild at the Vali/Var price (inflated to the year) earns the WACC over 30 years at the given utilisation."""
+    wacc = wacc or _wacc()[0]
+    price = NEWBUILD * (1 + INFL) ** (year - 2024)
+    crf = wacc / (1 - (1 + wacc) ** -LIFE)
+    p = SCN["base"]
+    ga_rig = GA[0] / N_RIGS
+    maint = SCN["base"]["capex"][2] / N_RIGS
+    days = 365 * util
+    cost = days * p["opex"] / 1000 + (365 - days) * p["idle"] / 1000 + ga_rig + maint
+    rev_needed = (price * crf + cost) / (1 - TAX_REV)
+    return rev_needed / (days * (1 + REIMB[0] * (1 - REIMB[1]))) * 1000, price, crf
+
+
+# ================================================================================================================
+# From the build to the workbook drivers (segment mode), and the workbook replica in Python
+# ================================================================================================================
+NIBD25 = round(HIST["debt_nc"][-1] + HIST["debt_c"][-1] - HIST["cash"][-1], 1)     # 1 769.6 (carrying debt less cash incl. restricted)
+OP_DAYS25 = SEG_VOL["A"][-1]
+
+
+def _wb_path(b, rows, da, tax_rate):
+    """The workbook's own FCFF, net debt (carrying basis, from YE2025) and P&L in Python (Model sections 2-4; no dividends, no buybacks)."""
+    nwc_prev, nibd = NWC25, NIBD25
+    out = {k: [] for k in ("fcff", "nibd", "netfin", "rate", "np", "nwc", "nopat", "ebit_adj")}
+    for i in range(8):
+        R = b["rev"][i]
+        ebit_adj = b["ebitda"][i] - da[i]
+        nopat = ebit_adj * (1 - tax_rate[i])
+        nwc = R * _nwc_pct() + b["nwc_extra"][i]
+        fcff = nopat + da[i] + b["capex"][i] - (nwc - nwc_prev)
+        netfin = FY26["netfin"] if i == 0 else rows[i]["netfin"]
+        rate = -netfin / nibd
+        np_ = nopat + b["special"][i] + netfin
+        nibd = nibd - (fcff + netfin + b["special"][i])
+        for k, v in (("fcff", fcff), ("nibd", nibd), ("netfin", netfin), ("rate", rate), ("np", np_), ("nwc", nwc), ("nopat", nopat), ("ebit_adj", ebit_adj)):
+            out[k].append(v)
+        nwc_prev = nwc
+    return out
+
+
+def _pv(fcff, nopat_ty, wacc, g=0.0, ronic=None):
+    ronic = ronic or wacc
+    per = [STUB / 2] + [STUB + n - 1.5 for n in range(2, 9)]
+    pv = sum(fcff[i] * (STUB if i == 0 else 1) / (1 + wacc) ** per[i] for i in range(8))
+    tv = nopat_ty * (1 + g) * (1 - g / ronic) / (wacc - g)
+    return pv, tv / (1 + wacc) ** per[-1], tv
+
+
+def _calibrate(b, name="base", life=LIFE, tv_target=None, wacc=None):
+    """Economic D&A for 2033E, the tax drivers and the WACC (fixed point: the terminal tax rate enters the WACC)."""
+    da = [-x for x in b["da"]]
+    tax_rate = [(-b["tax"][i]) / (b["ebitda"][i] - da[i]) for i in range(8)]
+    t_term = tax_rate[-1]
+    for _ in range(40):
+        w = wacc or _wacc(t_term)[0]
+        tv = tv_target if tv_target is not None else _runoff(b, w, life)[0]
+        nopat_ty = w * tv                                  # g = 0, RONIC = WACC: TV = NOPAT / WACC
+        ebit_ty = nopat_ty - b["tax"][-1]                  # tax is negative in the build
+        da[-1] = b["ebitda"][-1] - ebit_ty
+        tax_rate[-1] = -b["tax"][-1] / ebit_ty
+        if abs(tax_rate[-1] - t_term) < 1e-10:
+            break
+        t_term = tax_rate[-1]
+    return da, tax_rate, w, tv
+
+
+TERMINAL = dict(tg=0.0, ronic=0.10, tax=0.15, exit=6.0)    # ronic and tax are set below from the calibration (RONIC = WACC; tax = 2033E rate)
+
+
+def value(name="base", life=LIFE, wacc=None, tv_target=None, other_adj=None, shares=None, refi_add=0.0, insurance=None, raise_=None):
+    """DCF of a scenario on the workbook's formulas (Python replica): EV, equity and value per diluted share."""
+    b = _build(name)
+    rows = _debt(b, name, refi_add=refi_add, insurance=insurance, raise_=raise_)
+    da, tax_rate, w, tv = _calibrate(b, name, life, tv_target, wacc)
+    wp = _wb_path(b, rows, da, tax_rate)
+    pv, pvtv, tv_ = _pv(wp["fcff"], wp["nopat"][-1], w)
+    oa = (_other_adj(wp["fcff"][0]) if other_adj is None else other_adj)
+    if insurance is not None:
+        oa += insurance - P5["expected"]
+    er = SCN[name]["equity_raise"] if raise_ is None else raise_
+    sh = (MARKET["shares"] + MARKET["dilutive"]) if shares is None else shares
+    extra_cash, new_sh = 0.0, 0.0
+    if er:                                                  # the bear raise: cash in (net of fees) and the new shares
+        new_sh = er["usd"] / (PRICE_USD * (1 - er["discount"]))
+        extra_cash = er["usd"] * (1 - er["fees"])
+    eq = pv + pvtv - (MARKET["debt_q"] - MARKET["cash_q"]) - MARKET["minority_q"] + MARKET["associates_q"] - MARKET["pension_q"] + oa + extra_cash
+    return dict(b=b, rows=rows, da=da, tax=tax_rate, wacc=w, tv=tv, wp=wp, pv=pv, pvtv=pvtv, ev=pv + pvtv, eq=eq, ps=max(0.0, eq) / (sh + new_sh),
+                ps_raw=eq / (sh + new_sh), shares=sh + new_sh, other_adj=oa)
+
+
+# ---- EV bridge items after the 30 Sep 2026 balance sheet (lesson 9b: every item shown, no plug) ----
+PERFOMEX_REC = 8.7      # receivable from CME for 51 % of Perfomex/Perfomex II, four quarterly instalments from 31 Mar 2028, 9 % interest [Q3-26 note 6]
+BCV_LOANS = 36.2        # loans to BC Ventures (50 % JV, five ex-Fontis rigs; 40.9 lent less 4.7 of equity losses) [Q3-26 notes 6, 19]
+PREMIUM_PV = 9.0        # PV of the 2.5 % premium on the 2027-2031 amortisations (2.5 % x ~458 = 11.4, discounted), a debt-like item (EST)
+
+
+def _q4_bridge(fcff_2026_model):
+    q4_fcff = Q4E["ebitda"] + Q4E["tax"] + Q4E["capex"] - (FY26["rev"] * _nwc_pct() - NWC_Q3)
+    items = [("Q4 2026E free cash flow (EBITDA 78.9 - tax 11.0 - capex 20.0 - working capital 0)", q4_fcff),
+             ("less the stub of the 2026E model FCFF that the DCF already values (34/365)", -STUB * fcff_2026_model),
+             ("Q4 2026E interest income and other financial items", Q4E["ii"] + Q4E["of"]),
+             ("Interest accrued at 30 Sep 2026 (paid with the 15 Jan 2027 coupons)", -BS_Q3["accrued_interest"]),
+             ("Interest accruing in Q4 2026E (cash coupons at the run rate)", Q4E["int_accrual"]),
+             ("Premium on the scheduled amortisations (2.5 %, PV)", -PREMIUM_PV),
+             ("Prospector 5 hull claim at its expected value (EST: 90 % x (200 - 5) - 10)", P5["expected"])]
+    return items
+
+
+def _other_adj(fcff_2026_model):
+    return round(sum(v for _, v in _q4_bridge(fcff_2026_model)), 1)
+
+
+MARKET = dict(
+    company="Borr Drilling Limited", ticker="BORR", exchange="NYSE and Oslo Børs", sector="Offshore drilling – modern shallow-water jack-ups",
+    currency="USD", unit="USDm", team="[Case team name]",
+    model_date=(2026, 11, 29), val_date=(2026, 11, 27), price_date=(2026, 11, 27), bs_date=(2026, 9, 30),
+    share_price=PRICE_USD,            # NYSE close 27 Nov 2026 (half-day session) [YF]; Oslo NOK 40.42 at USD/NOK 9.7562 (memo)
+    shares=SHARES,                    # m, 309 656 941 outstanding after the October issues [Q3-26 notes 21-22]
+    dilutive=6.0,                     # RSUs 2.93m (2.66m at 30 Sep + 0.27m PDMR grant 18 Nov) + PSUs 3.05m in full [Q3-26 note 10; NW 686881]; options and
+                                      # converts by the treasury / if-converted method at the target price: out of the money (see DILUTION)
+    high52=6.61, low52=3.12,          # NYSE closes, 12 months to 27 Nov 2026 (18 May 2026 / 5 Nov 2026) [YF]
+    consensus_tp=4.36,                # mean of 7 analysts (3.80-5.00), Yahoo Finance 27 Nov 2026; the company publishes no consensus
+    debt_q=BS_Q3["principal"], cash_q=BS_Q3["cash"] + BS_Q3["restricted"], leases_q=0.0,   # principal 2 534.4 (carrying 2 492.9), cash 202.6 + restricted 0.9
+    minority_q=0.0, pension_q=0.0,
+    associates_q=round(BCV_LOANS + PERFOMEX_REC, 1),     # 44.9: loans to BC Ventures at book + the Perfomex receivable at face (9 % ~ WACC)
+    other_adj=0.0,                    # set below: the bridge from 30 Sep 2026 (Q4 cash flow, accrued interest, the Prospector 5 claim)
+    equity_issue_fc1=0.0,             # no share issue in 2026 (treasury shares for options/RSUs only)
+    seg_a="Dayrate (operated rigs)", seg_b="Bareboat charters", seg_c="Management contracts", vol_unit="operating rig-days",
+    loc_label="rigs owned", rpu_label="revenue per operating rig-day (USD '000)",
+    peer_lease=0, peer_year=1,
+    norm_tax=0.10, norm_tax_note="Historical NOPAT: tax ~4 % of revenue (deemed profit) ~ 10 % of mid-cycle EBIT, EST",
+    fictional=False,
+    data_note="Borr 20-F 2019-2025, 6-K interim reports and releases to Q3 2026, Fleet Status Report 18 Nov 2026; Yahoo Finance; U.S. Treasury; EIA – line by line in KILDER.md and borr_data.py",
+    yahoo="BORR", index_yahoo="^GSPC", free_float="~68 % (Drew 16.2 %, Granular 13.0 %, cobas 10.2 % excluded; Form 4 / 13G 2026)",
+    beta_note="Raw betas: our regression of weekly log returns on the home index, 25 Nov 2024-23 Nov 2026 (Yahoo prices); adjusted = 0.67 x raw + 0.33. "
+              "D/E = total debt / market cap (Yahoo, 27 Nov 2026).",
+    cons_note="Source: Yahoo Finance 27-29 Nov 2026 at the FX of 27 Nov. EV = market cap + debt - cash, computed in each company's reporting currency; EV/EBITDA "
+              "on trailing twelve-month EBITDA for every peer (one basis). EV/EBIT and P/E blank: Borr is loss-making and trailing EBIT is not on one basis.",
+)
+
+
+# ================================================================================================================
+# The base calibration -> TERMINAL, the EV bridge and the workbook drivers
+# ================================================================================================================
+_B = _build("base")
+_ROWS = _debt(_B, "base")
+_DA, _TAX, _W, _TV = _calibrate(_B, "base")
+TERMINAL["ronic"] = round(_W, 6)          # RONIC = WACC: new rigs earn their cost of capital and add no value
+TERMINAL["tax"] = round(_TAX[-1], 6)      # the 2033E rate on the economic EBIT (tax 4.2 % of revenue)
+_DA, _TAX, _W, _TV = _calibrate(_B, "base")
+_WP = _wb_path(_B, _ROWS, _DA, _TAX)
+Q4_BRIDGE = _q4_bridge(_WP["fcff"][0])
+MARKET["other_adj"] = _other_adj(_WP["fcff"][0])
+
+
+def _drivers(b, rows, da, tax_rate):
+    wp = _wb_path(b, rows, da, tax_rate)
+    out = {k: [] for k in ("volA", "priceA", "priceB", "priceC", "cogs", "cpi", "da", "mcapex", "nwc", "tax", "rate_debt")}
+    prev = dict(vol=OP_DAYS25, a=SEG_REV["A"][-1], bb=SEG_REV["B"][-1], mg=SEG_REV["C"][-1], ga=-HIST["oth"][-1], rev=sum(SEG_REV[k][-1] for k in "ABC"))
+    nibd_prev = NIBD25
+    for i in range(8):
+        R = b["rev"][i]
+        vol = b["op_days"][i]
+        g_vol = vol / prev["vol"] - 1
+        out["volA"].append(g_vol)
+        out["priceA"].append(b["rev_dr"][i] / prev["a"] / (1 + g_vol) - 1)
+        out["priceB"].append(b["rev_bb"][i] / prev["bb"] - 1 if prev["bb"] else 0.0)
+        out["priceC"].append(b["rev_mg"][i] / prev["mg"] - 1)
+        out["cogs"].append(-b["opex"][i] / R)
+        out["cpi"].append(-b["ga"][i] / prev["ga"] - 1)
+        out["da"].append(da[i] / R)
+        out["mcapex"].append((-b["capex"][i] - max(0.0, R - prev["rev"]) / S2C) / R)
+        out["nwc"].append(_nwc_pct() + b["nwc_extra"][i] / R)
+        out["tax"].append(tax_rate[i])
+        out["rate_debt"].append(-wp["netfin"][i] / nibd_prev)
+        nibd_prev = wp["nibd"][i]
+        prev = dict(vol=vol, a=b["rev_dr"][i], bb=b["rev_bb"][i], mg=b["rev_mg"][i], ga=-b["ga"][i], rev=R)
+    return out
+
+
+def _drv_full(name="base", **kw):
+    b = _build(name)
+    rows = _debt(b, name, **{k: v for k, v in kw.items() if k in ("refi_add", "insurance", "raise_")})
+    da, tax_rate, w, tv = _calibrate(b, name, kw.get("life", LIFE), kw.get("tv_target"), kw.get("wacc"))
+    return _drivers(b, rows, da, tax_rate)
+
+
+_D = _drivers(_B, _ROWS, _DA, _TAX)
+R6 = lambda xs: [round(x, 6) for x in xs]     # noqa: E731
+BASE = dict(
+    volA=R6(_D["volA"]),                 # operating rig-days: 2026E 22.1 average rigs (Q1-Q3 reported 22.4 / 21.2 / 22.9, Q4E 22.0); 2027E+ the build
+    priceA=R6(_D["priceA"]),             # dayrate revenue per operating rig-day (incl. reimbursables and mobilisation; NOT a contractual day rate)
+    volB=[0.0] * 8, priceB=R6(_D["priceB"]),   # bareboat: Galar, Gersemi, Njord (Pemex side) and Arabia I (Petrobras) at USD 65.9k/day; Noble bareboats end Dec 2026
+    volC=[0.0] * 8, priceC=R6(_D["priceC"]),   # management contracts (BC Ventures rigs and others): 40 in 2027E, +2 %
+    lflA=[0.0] * 8, lflB=[0.0] * 8, lflC=[0.0] * 8, netA=[0] * 8, netB=[0] * 8, netC=[0] * 8,     # location mode not used
+    cogs=R6(_D["cogs"]),                 # rig opex / revenue from the rig-day build (operating 75k/day in 2027, idle 30k, bareboat 3k; reimbursables, management costs)
+    pers_var=[0.0] * 8, oth_var=[0.0] * 8,
+    cpi=R6(_D["cpi"]),                   # = G&A growth (G&A is the fixed cost line): 2026E 55.3 (9M 41.3 + Q4E 14.0), 55.0 in 2027E, +3 %
+    fix_real=[0.0] * 8, lease=[0.0] * 8, s2c=[S2C] * 8, capex_loc=[0.0] * 8,
+    da=R6(_D["da"]),                     # depreciation: 2026E 9M + Q4E; 172 in 2027E, +1.5 %; 2033E = economic depreciation of a finite-life fleet (run-off)
+    mcapex=R6(_D["mcapex"]),             # 2026E incl. the Noble rigs (175.1 cash + 150 seller's credit) less Prospector 5 at book (94.8); then SPS/maintenance
+    nwc=R6(_D["nwc"]),                   # 25.4 % of revenue (30 Sep 2026 working capital on 2026E revenue); bear: + Mexico receivables
+    tax=R6(_D["tax"]),                   # tax / EBIT adj. (tax = 4.2 % of revenue; ENGINE tax_base = 'ebit')
+    payout=[0.0] * 8,                    # no distributions: the notes restrict restricted payments; none since Mar 2025
+    rate_debt=R6(_D["rate_debt"]),       # net financial items of the debt schedule over the workbook's opening net debt; 2026E incl. the 176.3 extinguishment loss
+    rate_cash=[0.03] * 8, lease_int=[0.0] * 8, min_share=[0.0] * 8,
+    special=[round(FY26["special"], 1)] + [0.0] * 7,     # 2026E: Prospector 5 – expected insurance recovery less book value (EST, 70.7)
+)
+
+
+def _wb_value(drv, adj=None, wacc=None, other_adj=None, shares=None):
+    """The workbook's Model/DCF in Python from a full driver set (segment mode): revenue, EBIT adj., FCFF and the DCF per share."""
+    a = dict(vol=0.0, price=0.0, cogs=0.0, capex=0.0)
+    a.update(adj or {})
+    rev = {k: SEG_REV[k][-1] for k in "ABC"}
+    vol = OP_DAYS25
+    ga = -HIST["oth"][-1]
+    nwc_prev = NWC25
+    o = {k: [] for k in ("rev", "ebitda", "ebit_adj", "fcff", "nopat")}
+    R_prev = sum(rev.values())
+    for i in range(8):
+        s_ = 1.0 if i >= ENGINE["scen_from"] else 0.0
+        v = vol * (1 + drv["volA"][i] + a["vol"] * s_)
+        rev["A"] = rev["A"] * v / vol * (1 + drv["priceA"][i] + a["price"] * s_)
+        rev["B"] = rev["B"] * (1 + drv["priceB"][i] + a["price"] * s_)
+        rev["C"] = rev["C"] * (1 + drv["priceC"][i] + a["price"] * s_)
+        vol = v
+        R = sum(rev.values())
+        ga *= 1 + drv["cpi"][i]
+        ebitda = R - R * (drv["cogs"][i] + a["cogs"] * s_) - ga
+        da = R * drv["da"][i]
+        ebit_adj = ebitda - da
+        nopat = ebit_adj * (1 - drv["tax"][i])
+        nwc = R * drv["nwc"][i]
+        capex = R * (drv["mcapex"][i] + a["capex"] * s_) + max(0.0, R - R_prev) / S2C
+        fcff = nopat + da - capex - (nwc - nwc_prev)
+        for k, x in (("rev", R), ("ebitda", ebitda), ("ebit_adj", ebit_adj), ("fcff", fcff), ("nopat", nopat)):
+            o[k].append(x)
+        nwc_prev, R_prev = nwc, R
+    t_term = drv.get("lt_tax", TERMINAL["tax"])                  # the workbook's long-term tax rate = the 2033E rate of the driver set
+    w = wacc or _wacc(t_term)[0]
+    nop_ty = o["rev"][-1] * (o["ebit_adj"][-1] / o["rev"][-1]) * (1 - t_term)
+    pv, pvtv, _ = _pv(o["fcff"], nop_ty, w, TERMINAL["tg"], TERMINAL["ronic"])
+    oa = MARKET["other_adj"] if other_adj is None else other_adj
+    eq = pv + pvtv - (MARKET["debt_q"] - MARKET["cash_q"]) - MARKET["minority_q"] + MARKET["associates_q"] - MARKET["pension_q"] + oa
+    sh = MARKET["shares"] + MARKET["dilutive"] if shares is None else shares
+    return eq / sh, o
+
+
+def _wbkeys(drv):
+    out = {k: drv[k] for k in ("volA", "priceA", "priceB", "priceC", "cogs", "cpi", "da", "mcapex", "nwc", "tax")}
+    out["lt_tax"] = drv["tax"][-1]
+    return out
+
+
+STORY = {k: _wbkeys(_drv_full(k)) for k in ("bear", "base", "bull")}
+STORY_VALUE = {k: value(k)["ps_raw"] for k in STORY}
+
+
+def _solve_price(target, extra):
+    """The uniform price adjustment (pp a year from 2027E, all segments) that – with the volume adjustment in `extra` – gives the workbook the DCF
+    value of the explicit story run before its equity raise (bisection on the workbook replica)."""
+    lo, hi = -0.15, 0.15
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        v = _wb_value(_wbkeys(BASE), dict(extra, price=mid))[0]
+        lo, hi = (mid, hi) if v < target else (lo, mid)
+    return round((lo + hi) / 2, 4)
+
+
+def _story_value_noraise(name):
+    v = value(name, raise_=False if name == "bear" else None)
+    return v["ps_raw"]
+
+
+_BEAR_X = dict(vol=-0.03, cogs=0.0)         # bear: fewer working days (utilisation 80 % vs 85 % long run) – the price adjustment carries the rest
+_BULL_X = dict(vol=0.015, cogs=0.0)
+_PX_BEAR = _solve_price(_story_value_noraise("bear"), _BEAR_X)
+_PX_BULL = _solve_price(_story_value_noraise("bull"), _BULL_X)
+
+SCENARIO_ADJ = [  # key, label, bear, base, bull, comment
+    # The scenarios are stories built rig by rig (SCN, _build): bear = Middle East disrupted, Mexico slow, open days at 120-126 or idle, equity raise;
+    # bull = Aramco awards and leading-edge rates towards the 2023 peak. The switch applies uniform adjustments from 2027E (2026E = 9M + Q4E in every
+    # scenario); the price adjustment is solved so the switch gives the DCF of the story run before any equity raise (the story runs in the what-if
+    # table write the full driver paths; the bear's USD 200m raise at -15 % is a separate run).
+    ("vol", "Operating rig-days (pp p.a. from 2027E)", _BEAR_X["vol"], 0.0, _BULL_X["vol"], "Idle rigs and suspensions / Aramco awards and fuller use"),
+    ("price", "Revenue per rig-day, all segments (pp p.a. from 2027E) – solved to the story value", _PX_BEAR, 0.0, _PX_BULL,
+     "Bear: open days at 120-126 / bull: leading-edge rates rise to 150-160 (uniform equivalent of the story runs)"),
+    ("open", "Net new locations (not used)", 0, 0, 0, "Not used – segment mode"),
+    ("cogs", "Rig opex in % of revenue (pp)", 0.0, 0.0, 0.0, "Costs per rig-day are in the story runs"),
+    ("pers", "Personnel expenses, variable part (pp)", 0.0, 0.0, 0.0, "Not disclosed separately"),
+    ("oth", "Other opex, variable part (pp)", 0.0, 0.0, 0.0, ""),
+    ("capex", "Capex in % of revenue (pp)", 0.0, 0.0, 0.0, "SPS and activation capex are in the story runs"),
+    ("tg", "Terminal growth (pp)", 0.0, 0.0, 0.0, "0 % in every scenario: the run-off is in the terminal NOPAT"),
+    ("exit", "Exit multiple, EV/EBITDA (x)", -1.0, 0.0, 1.0, "Cross-check only"),
+    ("prob", "Scenario probability (for weighted value)", 0.25, 0.50, 0.25, "Must sum to 100%"),
+]
+
+# ================================================================================================================
+# NAV on transaction evidence (USD m per rig; broker fleet values – Clarksons, VesselsValue, Fearnley – are NOT available)
+# ================================================================================================================
+NAV_ANCHORS = [  # label, USD m per rig, date, source, comment
+    ("Fontis fleet to BC Ventures (5 rigs, USD 287m)", 57.4, "Jul 2026", "Borr 6-K 24 Mar 2026 and 29 Jul 2026",
+     "Older designs (2 F&G JU-2000E, 3 LeTourneau Super 116); 82 % seller-financed"),
+    ("Noble fleet to Borr (5 rigs, USD 360m)", 72.0, "Jan 2026", "Borr 6-K 29 Jan 2026; 20-F 2025",
+     "Two CJ50 and three JU-3000N HD/HE rigs; three came with bareboats to Noble"),
+    ("Book value per rig, 30 Sep 2026 (excl. Prospector 5)", round((BS_Q3["rigs"] - P5["book"]) / N_RIGS, 1), "30 Sep 2026", "Borr Q3 2026 interim report p F-5",
+     "Accounting cost less depreciation – not a market value"),
+    ("VALARIS 247 single-rig sale (harsh environment)", 103.9, "Aug 2025", "Valaris 10-K 2025",
+     "Net proceeds; one rig, a different design class"),
+    ("Newbuild parity: Vali / Var final delivery price", NEWBUILD, "Aug/Nov 2024", "Borr 20-F 2024",
+     "Old (pre-2017) contract incl. 12.5 acceleration fee: a floor for today's replacement cost"),
+    ("Prospector 5 hull & machinery insured value (2014 F&G JU2000E)", 200.0, "Oct 2026", "Borr Q3 2026 release p 1",
+     "Agreed insurance value, not a market price"),
+]
+
+
+def nav(per_rig, shares=None):
+    sh = (MARKET["shares"] + MARKET["dilutive"]) if shares is None else shares
+    eq = N_RIGS * per_rig - (MARKET["debt_q"] - MARKET["cash_q"]) + MARKET["associates_q"] + MARKET["other_adj"]
+    return dict(per_rig=per_rig, fleet=N_RIGS * per_rig, eq=eq, ps=max(0.0, eq) / sh, ps_raw=eq / sh)
+
+
+NAV = [(lab, v, dt, src, com, nav(v)) for lab, v, dt, src, com in NAV_ANCHORS]
+MCAP = PRICE_USD * SHARES
+IMPLIED_PER_RIG = (MCAP + (MARKET["debt_q"] - MARKET["cash_q"]) - MARKET["associates_q"] - MARKET["other_adj"]) / N_RIGS
+EV_PLUS10 = dict(ev=_W, up=None)
+
+
+def leverage_arith(v=None):
+    """What +-10 % on enterprise value does to the equity (page 1)."""
+    v = v or value("base")
+    ev = MCAP + (MARKET["debt_q"] - MARKET["cash_q"]) - MARKET["associates_q"] - MARKET["other_adj"]
+    claims = ev - MCAP
+    return dict(ev=ev, debt_claims=claims, mcap=MCAP, up=(1.1 * ev - claims) / MCAP - 1, down=(0.9 * ev - claims) / MCAP - 1,
+                ev_dcf=v["ev"], eq_dcf=v["eq"])
+
+
+# ================================================================================================================
+# Consensus, variant view, scenarios, kill criteria, audit
+# ================================================================================================================
+CONSENSUS = dict(
+    # Borr publishes no consensus page (it cited Bloomberg consensus in 2025 guidance statements). Yahoo Finance, 27 Nov 2026: revenue 2026E-2027E
+    # (8 analysts), EPS (7-8; the 2026 basis – reported or adjusted – is not stated), Q4 2026E revenue and EPS, mean target USD 4.36 (3.80-5.00, 7).
+    # EBITDA, EBIT and DPS: not available as forward estimates (Yahoo's 'ebitda' 315.9 is trailing).
+    source="Yahoo Finance (27 Nov 2026): revenue 8 analysts, EPS 7-8; EBITDA, EBIT and DPS not available – Borr publishes no consensus",
+    date=(2026, 11, 27), n=8, buy=5, hold=3, sell=0,
+    rev=[990.3, 1001.8, None], ebitda=[None, None, None], ebit=[None, None, None], eps=[-0.649, -0.376, None], dps=[None, None, None],
+)
+CONSENSUS_Q = dict(source="Yahoo Finance, 6 analysts (27 Nov 2026); EBITDA, EBIT and net profit not available", date="27 Nov 2026",
+                   rev=247.1, eps=-0.075, ebitda=None, ebitdaal=None, ebit_adj=None, ebit=None, np=None)
+
+
+def pnl(name="base"):
+    v = value(name)
+    rows = v["rows"]
+    sh = MARKET["shares"] + MARKET["dilutive"]
+    eps = [FY26["net"] / sh] + [rows[i]["np"] / (rows[i]["shares"] + MARKET["dilutive"]) for i in range(1, 8)]
+    return dict(eps=eps, np=[FY26["net"]] + [r["np"] for r in rows[1:]], ebitda=v["b"]["ebitda"], rev=v["b"]["rev"], rows=rows)
+
+
+PNL = pnl("base")
+_V = value("base")
+_VB, _VU = value("bear"), value("bull")
+
+VARIANT = [  # topic, our view, consensus view, why we differ (evidence), what proves it – and when, metric key, year (1-3)
+    ("2027 earnings: the open days",
+     f"2027E revenue USD {_B['rev'][1]:,.0f}m and Adjusted EBITDA {_B['ebitda'][1]:,.0f}m (= the guidance): 52 % of the days contracted at ~USD 137k, "
+     f"~{GUIDE['u_base'] * 100:.0f} % of the open days worked at USD 128k",
+     "Revenue 2027E USD 1 002m (Yahoo, 8 analysts) – close to ours; EPS 2027E -0.38",
+     f"At the 2026 contracting pace (6 300 days in 10.5 months) our evidence-based build gives ~USD {GUIDE['ebitda_evidence']:,.0f}m; the company guides "
+     "'broadly in line with 2026' with a weak Q1 – we take the lower number [Q3-26R p1; FSR]",
+     "Q4 2026 report (date not published, EST mid-Feb 2027): 2027 coverage and its average rate", "rev", 2),
+    ("2028+: does the cycle pay for the debt?",
+     f"Base: 85 % of available days at USD 140k from 2029 – EBITDA ~USD {_B['ebitda'][3]:,.0f}m; cash after interest and amortisation turns positive only in 2029",
+     "Consensus targets (mean USD 4.36) sit above our base DCF – the street pays for a recovery to 2024-25 rates (USD 145-150k) on a 93 %-utilised modern fleet",
+     "Borr's own 2027 coverage rate (~137k) is below 2025 (145-149k); SE Asia has 'pricing pressure'; the modern fleet is 93 % utilised and only 11 newbuilds "
+     "(2.5 %) are under construction [Q3-26R; CALL]",
+     "Average rate of the 2027-28 fixtures in each quarterly report through 2027", "eps", 2),
+    ("What the rigs are worth",
+     f"USD {IMPLIED_PER_RIG:,.0f}m per rig is what the share price implies – above the two 2026 fleet deals (57 and 72) and Borr's own book (104)",
+     "Not in any public estimate; bulls point to replacement cost (USD 160m+ per newbuild)",
+     "Newbuild parity needs ~USD 157k/day at 85 % utilisation (our calculation at the WACC); today's fixtures are 120-150k – nobody orders newbuilds at these rates",
+     "Any second-hand jack-up sale with a price (company filings); Borr's half-year collateral test (broker values, not published)", "eps", 1),
+]
+SCENARIO_STORIES = {  # story, what has to happen, signpost to watch
+    "bear": ("The Middle East stays disrupted (Arabia III suspended mid-2027 to Sep 2028), Mexico pays slowly and open days recontract at USD 120-126 or idle; "
+             "interest cover falls to the relaxed 1.2x covenant and Borr raises USD 200m at a 15 % discount",
+             "2027 coverage below 60 % at the Q4 report and LTM EBITDA / cash interest below 1.3x in 2027",
+             "Coverage and rate in each report; Aramco suspension notices; Mexico receivables"),
+    "base": ("2027 flat on 2026 as guided (EBITDA ~USD 290m), then a gradual tightening on a thin order book: 80 % utilisation in 2028 and 85 % at USD 140k from 2029",
+             "2027 coverage above 65 % by mid-2027 and new fixtures at or above USD 130k",
+             "Fixture rates vs 128k; modern-fleet utilisation (Petrodata, cited by Borr) above 90 %"),
+    "bull": ("The open tenders are awarded (two rigs to Saudi Aramco from mid-2027), Nigeria and SE Asia absorb the rest and leading-edge rates rise to USD 150-160k",
+             "Aramco awards to Borr and fixtures above USD 145k in 2027",
+             "Aramco tender outcome; Borr's average rate on added backlog"),
+}
+KILL = [  # KPI label, Model row key, kill if ('below'/'above'), threshold, watch buffer, format ('pct'/'mult')
+    ("EBITDA margin (Adjusted EBITDA / revenue)", "ebitda_m", "below", 0.22, 0.03, "pct"),
+    ("Net debt (carrying) / EBITDA", "lev", "above", 8.0, 1.0, "mult"),
+    ("Cash conversion (FCFF / EBITDA)", "cconv", "below", -0.10, 0.10, "pct"),
+]
+KILL_TEXT = [
+    "2027 contract coverage below 58 % of available days in the Q4 2026 report (date not published – EST mid-February 2027; 52 % at 18 Nov 2026)",
+    "LTM Adjusted EBITDA / cash interest below 1.35x at the Q1 2027 report (EST May 2027; covenant 1.2x to 31 Mar 2028, base 2027E 1.46x)",
+    "Liquidity (cash + undrawn RCF, excl. insurance) below USD 300m at the Q4 2026 or Q1 2027 report (30 Sep 2026: USD 452.6m)",
+    "Prospector 5 hull claim not confirmed received by the Q4 2026 report (EST mid-February 2027), or received below USD 180m",
+    "Mexico: trade receivables + accrued revenue above USD 400m at any 2027 quarter end (30 Sep 2026: USD 336m), or a credit-loss provision above USD 10m in a quarter",
+    "A share issue below USD 3.50 before 31 Dec 2027",
+]
+
+ONE_OFFS = [  # year, item, USD m (pre- and post-tax: no tax effect), line, source
+    (2019, "Impairment (Eir) -11.4; acquired-backlog amortisation -20.2; disposal gains +6.4; Valaris forwards and securities -45.1", -70.3, "operating / financial", "20F21 notes"),
+    (2020, "Impairments (Atla, Balder, MSS1) -77.1; disposal gains +19.0; Valaris forwards -26.6", -84.7, "operating / financial", "20F22 notes"),
+    (2022, "Impairments (three newbuilds sold, Gyme) -131.7; disposal gains +4.2", -127.5, "operating", "20F22-23 notes"),
+    (2026, "Q2: loss on debt extinguishment -176.3 (cash 123.7 + write-offs 52.6); other non-operating +6.0", -170.3, "financial", "Q3-26 note 7"),
+    (2026, "Q4E: Prospector 5 – expected insurance recovery 165.5 less book value 94.8 (EST; not yet recognised)", P5["gain_expected"], "special", "Q3-26 note 22"),
+]
+
+META = dict(
+    sector="oil_service", cyclical=True, commodity="brent", reporting_currency="USD",
+    commodity_deck=dict(model=81.9, forward=81.9, date="27 Nov 2026",
+                        note="Oil is context, not a model input: the scenarios assume the futures curve (2027 average of the Feb-Dec 2027 Brent contracts "
+                             "~81.9, Yahoo closes 27 Nov 2026) and EIA's STEO (2027 average 86, 10 Nov 2026). The model price is the forward by construction."),
+    fx=dict(pair="USD/NOK", rate=USDNOK, nok_per_unit=USDNOK, date="27 Nov 2026", source="Yahoo Finance USDNOK=X"),
+    binary_event=None,
+    last_share_issue="2025-12-09",    # 21m shares at USD 4.00 (Dec 2025); in 2026 only treasury shares for options/RSUs (309.66m incl. October)
+    guidance=dict(ebit_margin=None),  # the guidance is Adjusted EBITDA (Q4 2026 ~ Q3; 2027 ~ 2026), not an EBIT margin: see the guidance table
+    conflicts=None,                   # author's holdings and other conflicts – to be filled by the author (VPFF Standard 3)
+    disclosures=dict(
+        author="Case author (private student case study)",
+        price_datetime="27 Nov 2026, close (NYSE half-day session; Oslo Børs NOK 40.42), Yahoo Finance – the last close before the model date 29 Nov 2026",
+        rating_definitions="BUY: 12-month expected total return above the cost of equity + 5pp; SELL: below Ke − 5pp; HOLD in between",
+        valuation_summary="70% DCF (FCFF, finite-life run-off terminal value, RONIC = WACC) + 30% peer EV/EBITDA, rolled forward 12 months; NAV on transaction evidence as a cross-check",
+        update_frequency="After each quarterly report",
+        history_12m="First edition (29 Nov 2026) – no earlier calls",
+        status="Private student case study; not investment research or advice",
+    ),
+    reasons=dict(
+        A8="Cyclical: the terminal EBIT is the economic EBIT of a finite-life fleet (2033E D&A includes the capital-recovery charge), so the terminal margin is "
+           "not a peak-cycle margin; 2033E EBITDA margin ~34 % vs 46 % in 2024 and 2025 (company definition).",
+        B27="Peak net debt / EBITDA 7.9x (2026E) and interest cover 1.5x in 2027E: the bear case is the distress scenario – interest cover at the relaxed covenant "
+            "and a USD 200m equity raise at -15 % modelled explicitly (what-if 'Equity raise'); the debt schedule and the covenant headroom per scenario are in deep dive 3.",
+        A2="The value range is wide: bear USD 0 (equity worthless after the raise), bull ~3x base; the bear is floored at zero – a levered equity cannot be worth less.",
+        B21="USD cash flows: US 10-year Treasury (4.94 %), house ERP 5.0 %; size premium 0 % (NOK 12.6bn equity at 9.7562); specific premium 1.0 % for realised "
+            "counterparty/country losses (Pemex, West Africa, Middle East) – a judgement flagged for Oscar, flip in the what-ifs.",
+        A5="RONIC = WACC by construction (new rigs add no value).",
+        B18="Capex below D&A in the forecast: the fleet is young (average ~11 years) and SPS is the only reinvestment; the finite life is carried in the terminal value.",
+    ),
+)
+
+
+MARKET["round_to"] = 0.1          # a USD 4 share: target rounded to 10 cents
+
+# ---- oil: spot, futures and a forecast in one exhibit (ANALYSE.md commodity-deck rule). Oil is context: the scenarios assume the curve.
+BRENT = dict(
+    spot=[("16 Nov 2026", 92.90), ("17 Nov", 92.94), ("18 Nov", 92.88), ("19 Nov", 95.17), ("20 Nov", 92.76), ("23 Nov", 91.20), ("24 Nov", 91.80)],
+    spot_src="EIA Brent spot price FOB (RBRTE), daily, release of 25 Nov 2026 (25-27 Nov not yet published)",
+    oct_avg=123.93,                 # EIA monthly average, October 2026
+    futures=[("Feb-27", 90.84), ("Mar-27", 88.05), ("Jun-27", 82.95), ("Dec-27", 77.02), ("Jun-28", 73.81), ("Dec-28", 72.08), ("Dec-29", 70.20), ("Dec-30", 68.83)],
+    futures_src="Brent (NYMEX BZ) contract closes on 27 Nov 2026 via Yahoo Finance (exchange-derived; a short post-Thanksgiving session – closes may differ from "
+                "the official settlements; ICE's settlement page could not be read without a script, CME data not obtained)",
+    steo=[("2026", 97.0), ("Q1 2027", 95.0), ("Q2 2027", 89.0), ("Q3 2027", 83.0), ("Q4 2027", 77.0), ("2027", 86.0)],
+    steo_src="EIA Short-Term Energy Outlook, 10 Nov 2026 (quarters Q1-Q3 2027 DERIVED from the monthly table; the forecast ends in Dec 2027)",
+)
+
+
+def _curve_avg_2027():
+    pts = {2: 90.84, 3: 88.05, 6: 82.95, 12: 77.02}
+    ms = sorted(pts)
+    vals = []
+    for m in range(2, 13):
+        lo = max(k for k in ms if k <= m)
+        hi = min(k for k in ms if k >= m)
+        vals.append(pts[lo] if lo == hi else pts[lo] + (pts[hi] - pts[lo]) * (m - lo) / (hi - lo))
+    return sum(vals) / len(vals)
+
+
+BRENT["curve_2027"] = round(_curve_avg_2027(), 1)
+META["commodity_deck"]["model"] = BRENT["curve_2027"]
+META["commodity_deck"]["forward"] = BRENT["curve_2027"]
+META["commodity_deck"]["note"] = (f"Oil is context, not a model input: the scenarios assume the futures curve (Feb-Dec 2027 contracts interpolated: "
+                                  f"{BRENT['curve_2027']:.1f}, Yahoo closes 27 Nov 2026) beside EIA's STEO (2027 average 86, 10 Nov 2026).")
+
+# ---- dilution at the target price (treasury method for options, if-converted for the converts) ----
+OPTIONS = dict(n=9.022, strike=4.45, rsu=2.930, psu=3.053)   # 30 Sep 2026 [Q3-26 note 10]; strike = YE2025 weighted average 4.45 [20F25 p F-36] (the June
+                                                             # exercises at 1.66 raise the average of what is left – 4.45 is the conservative read)
+
+
+def dilution(price):
+    opt = OPTIONS["n"] * max(0.0, 1 - OPTIONS["strike"] / price)
+    cb = {k: (DEBT[k]["shares"] if price > DEBT[k]["conv"] else 0.0) for k in ("cb28", "cb33")}
+    return dict(rsu=OPTIONS["rsu"], psu=OPTIONS["psu"], options=opt, cb28=cb["cb28"], cb33=cb["cb33"],
+                total=OPTIONS["rsu"] + OPTIONS["psu"] + opt + cb["cb28"] + cb["cb33"])
+
+
+# ---- returns and cash (deep dive): ROIC on book and on replacement cost, economic profit, EBITDA -> cash after debt service
+def returns(name="base"):
+    v = value(name)
+    b, rows, wp = v["b"], v["rows"], v["wp"]
+    ic_book0 = NWC25 + HIST["ppe"][-1]
+    out = []
+    ppe = HIST["ppe"][-1]
+    for i, y in enumerate(FY):
+        ppe = ppe - b["capex"][i] - v["da"][i]
+        ic = wp["nwc"][i] + ppe
+        repl = N_RIGS * NEWBUILD * (1 + INFL) ** (y - 2024) + wp["nwc"][i]
+        nopat = wp["nopat"][i]
+        out.append(dict(year=y, rev=b["rev"][i], ebitda=b["ebitda"][i], nopat=nopat, margin=nopat / b["rev"][i], ic=ic, turnover=b["rev"][i] / ic,
+                        roic=nopat / ic, roic_repl=nopat / repl, ep=nopat - v["wacc"] * ic, cfo=b["ebitda"][i] + b["tax"][i] - (wp["nwc"][i] - (wp["nwc"][i - 1] if i else NWC25)),
+                        fcf=wp["fcff"][i], after_debt=rows[i].get("fcf_after_debt") if i else None))
+    return out
+
+
+# ---- reverse: what the share price implies (day rate on open days from 2028, holding the base everything else)
+def implied_rate(price=PRICE_USD):
+    base = [list(SCN["base"]["deck"])]
+    lo, hi = -40.0, 60.0
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        SCN["base"]["deck"] = [base[0][0]] + [x + mid for x in base[0][1:]]
+        p_ = value("base")["ps"]
+        lo, hi = (mid, hi) if p_ < price else (lo, mid)
+    SCN["base"]["deck"] = base[0]
+    return (lo + hi) / 2
+
+
+IMPLIED = dict(rate_shift=implied_rate())
+IMPLIED["deck_2029"] = SCN["base"]["deck"][2] + IMPLIED["rate_shift"]
+
+# ---- quarterly series for the report [quarterly releases; Q3-26R]: ebitda = Adjusted EBITDA (no leases: EBITDAaL = EBITDA), ebit = operating income
+def _q(rev, ebitda, ebit, np_, sh, rigs, util, backlog, dr, bb, mg):
+    return dict(rev=rev, ebitda=ebitda, ebitdaal=ebitda, ebit=ebit, ebit_adj=ebit, np=np_, eps=np_ / sh, rigs=rigs, econ_util=util, backlog=backlog,
+                seg={"Dayrate": dict(rev=dr), "Bareboat": dict(rev=bb), "Management": dict(rev=mg)})
+
+
+QUARTERS = dict(
+    source="Borr Drilling quarterly earnings releases Q4 2024-Q3 2026 (6-K)", date="18 Nov 2026", unit="USDm",
+    seg_ebitda_label="revenue by type", seg_volume_label="rigs",
+    kpis=[("Average operating rigs", "rigs", "n1"), ("Economic utilisation", "econ_util", "p"), ("Dayrate-equivalent backlog (USD m)", "backlog", "n")],
+    q4_residual=True,
+    preview_lines=[("Revenue", "rev", "n"), ("Adjusted EBITDA", "ebitda", "n"), ("Operating income (EBIT)", "ebit", "n"), ("Net result", "np", "n"),
+                   ("EPS (USD)", "eps", "n2")],
+    rows={
+        "Q4 2024": _q(263.1, 136.7, 101.0, 26.3, 244.9, None, 0.971, 1500, 224.8, 25.5, 12.8),
+        "Q1 2025": _q(216.6, 96.1, 60.2, -16.9, 244.9, 16.0, 0.979, 1380, 202.2, 7.6, 6.8),
+        "Q2 2025": _q(267.7, 133.2, 96.5, 35.1, 245.6, 22.0, 0.978, 1330, 238.5, 20.3, 8.9),
+        "Q3 2025": _q(277.1, 135.6, 98.0, 27.8, 286.0, 23.0, 0.974, 1110, 241.0, 26.7, 9.4),
+        "Q4 2025": _q(259.4, 105.2, 67.4, -1.0, 300.0, None, 0.978, 1130, 225.0, 23.6, 10.8),
+        "Q1 2026": _q(247.0, 88.5, 46.0, -29.0, 307.5, 22.4, 0.970, 1170, 209.5, 26.6, 10.9),
+        "Q2 2026": _q(232.3, 43.8, 0.3, -241.4, 308.3, 21.2, 0.964, 1040, 187.7, 32.9, 11.7),
+        "Q3 2026": _q(263.1, 78.9, 35.2, -38.7, 309.0, 22.9, 0.973, 1110, 216.8, 36.4, 9.9),
+    },
+)
+# Quarterly EPS = net result / an approximate average share count (DERIVED; the releases report EPS on weighted shares: Q3 2026 -0.13).
+EVENTS = [  # date, event, source
+    ("2026-12-31", "Noble bareboats end (Forseti open, Bestla to Eni); expiry of the 2021 option grant", "Fleet Status Report 18 Nov 2026; NewsWeb 679754"),
+    ("2027-01-15", "First coupons on the 2032/2034 notes (~USD 90m)", "Q3 2026 interim report note 17"),
+    ("2027-02-17", "Q4 2026 report – EST (Yahoo; not announced by the company; Q4 2025 was 18 Feb 2026)", "Yahoo Finance; borrdrilling.com financial calendar"),
+    ("2027-03-24", "Annual report 2026 (20-F)", "NewsWeb 678229; company financial calendar"),
+    ("2027-07-15", "First amortisation of the new notes (5 % p.a. at 102.5 %, 50.9 in 2027)", "Q3 2026 interim report note 17"),
+    ("2028-02-01", "2028 convertible bonds mature (USD 44.2m)", "Q3 2026 interim report note 17"),
+    ("2028-03-31", "Temporary covenant relief (interest cover 1.2x, leverage 8.0x) ends", "Q3 2026 release p 4"),
+]
+HISTORY = []
+SOTP = None
+
+# ---- what-if story runs (model_builder/whatif_borr.py writes these driver paths into Drivers, one run at a time)
+def _scn_variant(key, **chg):
+    SCN[key] = dict(SCN["base"], **chg)
+    return key
+
+
+_scn_variant("no_aramco", aramco=[])
+_scn_variant("open_rate_m10", deck=[x * 0.9 for x in SCN["base"]["deck"]])
+_scn_variant("open_rate_p10", deck=[x * 1.1 for x in SCN["base"]["deck"]])
+_scn_variant("util_m5", u_open=[max(0.0, x - 0.05) for x in SCN["base"]["u_open"]])
+_scn_variant("util_p5", u_open=[min(1.0, x + 0.05) for x in SCN["base"]["u_open"]])
+_scn_variant("opex_m5", opex=SCN["base"]["opex"] * 0.95, idle=SCN["base"]["idle"] * 0.95)
+_scn_variant("opex_p5", opex=SCN["base"]["opex"] * 1.05, idle=SCN["base"]["idle"] * 1.05)
+WHATIF_STORY = {k: _wbkeys(_drv_full(k)) for k in ("bear", "bull", "no_aramco", "open_rate_m10", "open_rate_p10", "util_m5", "util_p5", "opex_m5", "opex_p5")}
+WHATIF_EXPECT = {k: round(_wb_value(v)[0], 3) for k, v in WHATIF_STORY.items()}
+
+
+def _life_drv(life):
+    return _wbkeys(_drv_full("base", life=life))
+
+
+WHATIF_LIFE = {L: _life_drv(L) for L in (30, 40)}
+WHATIF_REFI = _wbkeys(_drv_full("base", refi_add=0.01))          # the net financial items change only after 2032 (rate_debt); FCFF and DCF unchanged
+
+
+def _anchor_drv(per_rig):
+    """Explicit cash flows 2026E-2033E plus the fleet sold at an anchor value per rig at the end of 2033E (inflated 2 % a year from the anchor date, EST)."""
+    tv_target = N_RIGS * per_rig * (1 + INFL) ** 7
+    return _wbkeys(_drv_full("base", tv_target=tv_target))
+
+
+WHATIF_ANCHOR = {lab: _anchor_drv(v) for lab, v, *_ in NAV_ANCHORS}
+WHATIF_ANCHOR_EXPECT = {lab: round(_wb_value(d)[0], 3) for lab, d in WHATIF_ANCHOR.items()}
+
 if __name__ == "__main__":
-    d = simulate()
-    print("9M", G9)
-    print("Q4E", Q4E)
-    print("FY26", FY26)
+    simulate()
+    print("Q4E", Q4E, "\nFY26", FY26, "\nGUIDE", GUIDE)
+    print("TERMINAL", TERMINAL, "WACC", round(_W, 4), "Ke", round(_wacc()[1], 4), "bu", round(_wacc()[2], 3), "bl", round(_wacc()[3], 3))
+    print("other_adj", MARKET["other_adj"], "associates", MARKET["associates_q"])
     for k in ("bear", "base", "bull"):
-        b = _build(k)
-        print(k, "rev", [round(x) for x in b["rev"]], "\n   EBITDA", [round(x) for x in b["ebitda"]], "\n   util", [round(x, 3) if x else None for x in b["fleet_util"]],
-              "rate", [round(x, 1) if x else None for x in b["avg_rate"]])
-    print("firm 2027/2028", FIRM27, FIRM28, _check_guidance())
+        v = value(k)
+        print(k, "DCF", round(v["ps"], 2), "raw", round(v["ps_raw"], 2), "EV", round(v["ev"]), "EBITDA", [round(x) for x in v["b"]["ebitda"]])
+    print("replica", round(_wb_value(_wbkeys(BASE))[0], 3), "story", {k: round(x, 2) for k, x in STORY_VALUE.items()}, "adj", _PX_BEAR, _PX_BULL)
+    print("NAV", [(x[0][:22], x[1], round(x[5]["ps"], 2)) for x in NAV], "implied/rig", round(IMPLIED_PER_RIG, 1))
+    print("breakeven", {k: round(v, 1) for k, v in breakeven().items()})
+    print("implied", IMPLIED, "brent 2027", BRENT["curve_2027"], "parity", newbuild_parity())
+    print("whatif", WHATIF_EXPECT, WHATIF_ANCHOR_EXPECT)
+    print("dilution @5", dilution(5.0))
