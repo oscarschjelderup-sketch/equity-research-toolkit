@@ -74,7 +74,13 @@ def forecast(mode, dm=0.0, dg=0.0):
             else:
                 v = vol[s] * (1 + B["vol" + s][i] + dg)
             L_tot += loc[s]
-            rev[s] = rev[s] * v / vol[s] * (1 + B["price" + s][i])
+            ent = (M.get("seg_entry") or {}).get(KEY[s])
+            if ent and i == ent[0]:
+                rev[s] = ent[1]                                       # a segment entering in a forecast year (Inputs seg_entry_<s>)
+            elif vol[s] == 0:
+                rev[s] = rev[s] * (1 + B["vol" + s][i] + dg) * (1 + B["price" + s][i])   # as the workbook: IF([vol]=0, [rev]*(1+vol growth), ...)
+            else:
+                rev[s] = rev[s] * v / vol[s] * (1 + B["price" + s][i])
             vol[s] = v
         R = sum(rev.values())
         cpi = B["cpi"][i]

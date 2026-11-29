@@ -114,6 +114,17 @@ def _inputs_spec():
     s.section("7. Financing events after the last actual year-end")
     s.item("eq_issue", "Net equity raised in the first forecast year", M.get("equity_issue_fc1", 0.0), fmt=F_NUM, unit="NOKm",
            note="Share issues completed after the last actual year-end: reduce net debt and add to book equity in the first forecast year (0 if none)")
+    # optional (only for cases that set them in MARKET; other cases keep their layout): an acquisition closing in the first forecast year,
+    # shares that count only from the second forecast year, and a segment that enters in a later forecast year
+    if "acq_fc1" in M:
+        s.item("acq_fc1", "Acquisition in the first forecast year: consideration (cash + shares) less net cash acquired", M["acq_fc1"], fmt=F_NUM, unit="NOKm",
+               note="Added to goodwill and to net debt at the end of the first forecast year (the share part is offset by 'Net equity raised')")
+    if "shares_issue_ye1" in M:
+        s.item("shares_issue_ye1", "Shares issued at the end of the first forecast year (in diluted shares, not in that year's EPS)", M["shares_issue_ye1"],
+               fmt=F_NUM1, unit="m", note="Included in the diluted share count for the valuation; EPS of the first forecast year uses the shares before the issue")
+    for _sg, (_i, _v) in (M.get("seg_entry") or {}).items():
+        s.item(f"seg_entry_{_sg}", f"Segment {_sg.upper()}: revenue in its first consolidated year (forecast year {_i + 1})", _v, fmt=F_NUM, unit="NOKm",
+               note="Segment mode: a segment with no revenue before enters at this value; later years grow with its volume and price/mix drivers")
 
 
 _inputs_spec()
@@ -422,7 +433,7 @@ def _drivers_spec():
         def fc(c, p, i, key=key):
             base = f"{c}{ROWS[('Drivers', 'b_' + key)]}"
             extra = ""
-            if key in ADJ_MAP:
+            if key in ADJ_MAP and i >= ex.ENGINE.get("adj_from", 0):      # scenario adjustments from ENGINE['adj_from'] (default: every forecast year)
                 extra += f"+{S('Drivers', 'adj_' + ADJ_MAP[key], 'Drivers')}"
             if key.startswith(("vol_", "lfl_")):
                 extra += f"+N({S('Sensitivity', 'ovr_growth')})"
