@@ -89,8 +89,8 @@ HIST = dict(
     netfin=_N + [-455.9 + 329.5 + 0.0, -428.2 + 543.9, -508.0 + 749.0 - 9.0, -717.0 + 844.0 + 1.0],   # excl. lease interest, incl. associates
     lease_int=_N + _LINT,
     tax=_N + [-41.0, -66.9, 0.0, -308.0],
-    minority_pl=_N + [-80.1, -128.6, -140.0, -62.0],                   # interest on the perpetual bonds (equity instruments; deducted in the company's EPS)
-                                                                       # – shown on the minority line so that EPS = reported basic EPS (0.99 / 1.70 / 1.26 / 2.60)
+    minority_pl=_N + [0.0, 0.0, 0.0, 0.0],                             # none; NB the company's basic EPS also deducts the perpetual-bond interest (80 / 129 / 140 / 62),
+                                                                       # so the workbook's EPS (net profit / weighted shares) is 1-8 % above the reported 0.99 / 1.70 / 1.26 / 2.60
     lease_pay=_N + [p + i for p, i in zip(_PRIN, _LINT)],
     # balance sheet 31 Dec: cash incl. current financial investments (the company's NIBD treats them as cash: 2025 NIBD 9 491 = 19 551 - 7 434 - 2 625)
     gw=_N + [0.0, 0.0, 0.0, 0.0],                                      # Widerøe goodwill (119) sits in intangibles

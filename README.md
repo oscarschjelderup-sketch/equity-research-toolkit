@@ -85,6 +85,11 @@ The second consumer case is **Europris ASA** (27 November 2026, [`examples/EPR`]
 loss-making Swedish chain ÖoB. A segment build in the data module drives the workbook, values Norway, its openings, the pure plays and ÖoB separately and
 runs the bear and bull stories; the report is 36 pages through the full gate. `LÆRDOM.md` records what the template should get next.
 
+The first airline is **Norwegian Air Shuttle ASA** (29 November 2026, [`examples/NAS`](examples/NAS)): a unit build (ASK × unit revenue, fuel from a dated
+futures curve, the Boeing order and its financing, the NLTG tour-operator deal as a fork) drives the workbook. DCF NOK 13.9 with the deal and 9.5 without,
+target NOK 14, HOLD – and the build gate **failed** (the DCF is within 10 % of the price), so the report in the folder is a labelled draft built with `--draft`.
+`LÆRDOM.md` records what the template should get for airlines.
+
 `docs/rapport/skalering.md` lists what a new company needs, what depends on the sector, and a checklist per sector
 (consumer, salmon, oil service, industrials and materials, banks).
 

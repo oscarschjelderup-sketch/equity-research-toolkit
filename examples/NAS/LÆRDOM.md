@@ -30,6 +30,12 @@ nødvendige; alle er valgfrie (slår bare inn når casemodulen setter nøkkelen)
 | 9 | **Terminalmarginen** måtte begrunnes, ikke arves fra siste prognoseår. | Enhetsinntekten 2031–33E konvergerer lineært til en uttalt terminalmargin (6 % IFRS 16 for flyselskapet). | En terminalmargin-driver med kildefelt (overstyringen finnes, men slår ikke ut i scenariobryteren). |
 | 10 | **`whatif_runs.py` har SATS-kjøringene hardkodet.** | Egen kjører (`whatif_norwegian.py`) med historiekjøringer som skriver hele driverbaner og sjekker mot replikaen. | Kjøringene som data i casemodulen. |
 
+| 11 | **Porten avviser en HOLD nær virkelig verdi.** «Case gate» krever minst 10 % mellom DCF og kurs; her er DCF 13,9 mot 13,24 (+4,9 %). Husregelen sier «ingen case» – riktig, men da finnes ingen rapport å diskutere. | Ingen justering. Malendring: `build_report.py --draft` bygger rapporten likevel med et rødt «gate failed – draft»-banner på side 1 og skriver gate.json som vanlig. | Avgjør om en HOLD-case uten avstand skal kunne publiseres som «ingen case»-notat. |
+| 12 | **Rapportens tabeller var låst til lokasjonsmotoren** («new locations», «like-for-like», «capex per new location»). | Valgfrie nøkler i rapporten: `growth_labels`, `driver_rows`; `QUARTERS['report_date']` når andre hendelser kommer før kvartalsrapporten. | Etiketter etter `rev_mode` som standard. |
+| 13 | **Selskapets EPS trekker fra renter på evigvarende obligasjoner** (egenkapital). Å legge dem på minoritetslinjen utløste revisjonens B24 (minoritet uten fradrag). | Vektet aksjeantall i historikken; arbeidsbokens EPS er 1–8 % over rapportert, notert. | En linje for hybridrenter i Hist. |
+
+| 14 | **Stresstesten bytter alltid til den andre inntektsmotoren** – for et flyselskap i segmentmodus gir lokasjonsmodus en utnyttelsesfeil (ASK per fly mot historisk topp) som ikke betyr noe for caset. | Rapportert som feil i gate.json, ikke skjult. | La casen markere at den andre motoren ikke gjelder (f.eks. `ENGINE['modes']=(1,)`). |
+
 ## 3. Andre observasjoner
 
 - **Peer-betaer:** åtte peers regressert ukentlig mot hjemmeindeksen (n = 260) gir rå beta 1,17–1,78; Norwegians egen beta er 0,38 med R² 1 % – ubrukelig, vist ved siden av.

@@ -292,3 +292,30 @@ store as a second reference class (oslo-quant D47).
   previous year is zero (segments that start later). SATS and the example are unchanged; tests green.
 - **Not in the template yet (examples/EPR/LÆRDOM.md):** segment EBITDA rows, a 'cash flow after the balance-sheet date' input, scenario adjustments
   per segment with an exit-cost line, a data-driven what-if runner, Comps sized to the peer list, line-wrapping key-value tables.
+
+## 2026-11-29 – Norwegian Air Shuttle: the first airline, a deal fork and a gate that says no (examples/NAS)
+
+- **The case question decides the structure:** what the group earns on a normal year once the one-offs are stripped (underlying EBIT 6.1 % / 6.5 % /
+  5.5 % for 2024 / 2025 / LTM; the undisclosed delay compensation shown as a DERIVED upper bound), what NLTG adds per share, what fuel does to 2027,
+  what the price implies.
+- **A unit build drives the workbook (segment mode):** Norwegian and Widerøe as ASK × revenue per ASK; fuel = ASK × burn per ASK (MAX share) × (hedged +
+  unhedged jet price) × USD/NOK + a calibrated add-on per tonne; non-aircraft unit cost per ASK; the fleet cost from a fleet model (the Boeing order at
+  50 % owned / 50 % sale-and-leaseback, leased 737-800s redelivered); NLTG from 2027E as revenue × EBITA margin from the company-published LTM (SGAAP).
+  The workbook receives the cost lines as shares of revenue; a Python replica reproduces it to 1e-11.
+- **The jet price is anchored on the dated futures curve** (NYMEX Brent and NY Harbor ULSD settlements of 27 Nov 2026 via Yahoo): Brent strip + a jet crack
+  that starts at today's level (EIA Gulf Coast, 24 Nov) and moves with the ULSD futures crack to ~USD 20/bbl by 2031. Spot, curve, EIA and our paths in one exhibit.
+- **One lease basis** (operating cost) stated on the valuation page; leases-as-debt is an EST cross-check (NOK 9.1 vs 13.9) – the basis is not neutral when
+  rent is cheaper than the WACC; fleet financing (all owned 6.5 / all SLB 21.3) is the largest single judgement after fuel.
+- **Cost of capital:** eight peers regressed weekly on their home indices (n = 260), asset beta median 0.91 (debt excl. leases); Norwegian's own beta 0.38
+  (R² 1 %) shown and not used; rf 4.165 % (3-month average 4.46 % as a sensitivity); size premium 0 % by the table; WACC 8.65 %; RONIC = WACC; terminal
+  airline EBIT margin 6.0 % argued against Norwegian's post-reconstruction margins and the peers' ten-year medians (collected from their annual reports).
+- **Result:** DCF NOK 13.9 with the deal (1 353.7m shares), 9.5 stand-alone – the deal is worth +4.3 a share; target NOK 14, HOLD; bear / base / bull
+  2.7 / 13.9 / 21.8 (30 / 50 / 20 %). **The build gate failed** on the case gate (DCF +4.9 % vs the price, no driver ≥1pp from the market's). Nothing was
+  tuned; the report was built as a labelled draft with a new `--draft` flag. The stress test also reports an ERROR on one switch – revenue mode 2
+  (the location engine, which this segment-mode case does not use: the utilisation check of ASK per aircraft against the historical peak) – reported, not suppressed.
+- **Template changes, all opt-in and backwards compatible** (SATS, Elkem, Europris and the example unchanged; tests green): Inputs `acq_fc1`,
+  `shares_issue_ye1`, `seg_entry_<s>` (from MARKET keys) with the matching Model/Output formulas; `BASE['special']` for forecast special items;
+  `ENGINE['adj_from']` so the scenario switch can start in the second forecast year; `verify_dcf.py` handles a segment with no volume and one that
+  enters later; `build_report.py --draft`; `rb_sections`: `QUARTERS['report_date']`, `report['growth_labels']`, `report['driver_rows']`.
+- **Corrections to the research pack:** the state sold all its NAS shares on 4 Jun 2025 (NewsWeb 648311); Avinor's 2027 charges, the 2027 CO2 tax and the
+  2027 PSO budget could not be verified on a primary source and are left out; the price is 13.235, not 13.31.

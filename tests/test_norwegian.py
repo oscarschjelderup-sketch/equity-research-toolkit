@@ -121,11 +121,12 @@ def test_kill_list_is_dated_and_not_breached_at_publication(N):
 
 def test_report_builds_with_the_model_q4_in_the_preview(tmp_path, N):
     args = [sys.executable, "build_report.py", "--model", str(XLSX), "--map", str(MAP), "--out-dir", str(tmp_path), "--skip-gate", "--html-only",
-            "--date", "2026-11-29", "--no-publish"]
+            "--draft", "--date", "2026-11-29", "--no-publish"]                    # the case gate fails (DCF within 10 % of the price): a labelled draft
     res = subprocess.run(args, cwd=DB, env={**os.environ, "EQR_CASE": "norwegian_data", "PYTHONIOENCODING": "utf-8"}, capture_output=True, text=True)
     assert res.returncode == 0, res.stdout + res.stderr
     html = next(tmp_path.glob("*_2026-11-29.html")).read_text(encoding="utf-8")
     assert "Norwegian Air Shuttle ASA" in html and "Q4 2026 preview" in html
     assert "less the reported Q1-Q3 2026" in html
-    for left_over in ("Members ('000)", "ARPM", "Clubs", "stores", "ÖoB", "tonnes of"):
+    assert "Build gate FAILED" in html                                           # the draft says so on page 1
+    for left_over in ("Members ('000)", "ARPM", "Clubs", "new locations", "like-for-like volume", "ÖoB", "tonnes of"):
         assert left_over not in html, left_over

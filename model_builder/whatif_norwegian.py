@@ -162,6 +162,5 @@ try:
     wb.Close(False)
 finally:
     xl.Quit()
-res["_python_checks"] = dict(ifrs16_basis=N._ifrs16_check(), implied=N.IMPLIED, value=N.VALUE)
 json.dump(res, open(OUT, "w", encoding="utf8"), indent=1, default=str, ensure_ascii=False)
 print("saved", OUT)

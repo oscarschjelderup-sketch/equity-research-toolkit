@@ -112,7 +112,7 @@ _ROIC = {y: _NOP[y] / _IC[y] for y in _EBITR}
 _EP = {y: (_ROIC[y] - _W) * _IC[y] for y in _EBITR}
 _ROIC_U = (3732.0 - 1267.0) * 0.78 / _IC["2025"]
 _BMEAN = _st.mean([(0.67 * pz[10] + 0.33) / (1 + (1 - pz[12]) * pz[11]) for pz in N.PEERS])
-_IDX = {"Ryanair": "ISEQ", "easyJet": "FTSE 100", "Wizz Air": "FTSE 100", "Jet2": "FTSE 250", "IAG": "FTSE 100", "Lufthansa": "DAX", "Air France-KLM": "CAC 40",
+_IDX = {"Ryanair": "ISEQ", "easyJet": "FTSE", "Wizz Air": "FTSE", "Jet2": "FTSE250", "IAG": "FTSE", "Lufthansa": "DAX", "Air France-KLM": "CAC",
         "Finnair": "OMXH25"}
 _BSE = {"Ryanair": (0.068, 0.533), "easyJet": (0.179, 0.173), "Wizz Air": (0.268, 0.146), "Jet2": (0.121, 0.276), "IAG": (0.153, 0.265),
         "Lufthansa": (0.107, 0.348), "Air France-KLM": (0.162, 0.233), "Finnair": (0.174, 0.166)}   # standard error, R² of the regressions [YF]
@@ -244,7 +244,7 @@ CT["report"] = dict(
                                     _pm["easyJet"][0], _pm["Jet2"][0], _pm["Lufthansa"][0], _pm["Finnair"][0], _pm["SAS (to 2023)"][0], _pm["Air France-KLM"][0], 0.06],
                             unit="%", highlight="Our terminal margin", size=(5.2, 3.2),
                             source="Norwegian reports (case calculation); peers' annual reports FY2015-FY2026, statutory EBIT / revenue, median of non-Covid years (KILDER.md)",
-                            date=D, note="Peers: median of FY2015-FY2026 excluding FY2020-21 (and FY2022 for March/September year-ends). IAG FY2015-16 not available."))],
+                            date=D, note="Peers: median of FY2015-FY2026 excluding FY2020-21 (and FY2022 for March/September year-ends). IAG FY2015-16 not available.")],
              into_model=[("2026E special items", f"NOK {_f(N.SPECIAL_9M26)}m (9M other losses incl. ETS -733, + the 95 gain); none after", "Model | special (BASE['special'])"),
                          ("Normal-year airline EBIT margin", "6.0 % (IFRS 16) by 2033E, reached linearly from 2030E", "unit build → Drivers | px_a (2031-33E)")]),
         dict(title="Fuel, hedging and pass-through: what fuel does to 2027",
@@ -366,7 +366,7 @@ CT["report"] = dict(
         dict(title="Returns and cash: ROIC with leases, economic profit, EBITDAR to cash, and the fleet",
              question="What does Norwegian earn on its capital including the aircraft it leases, where does EBITDAR go, and what does the order book do to free cash flow?",
              text=[f"ROIC = NOPAT margin × invested-capital turnover. Including leases (right-of-use assets in invested capital and EBIT after IFRS 16) the group earned "
-                   f"~{_pc(_ROIC['2025'])} in 2025 on NOK ~{_f(_IC['2025'] / 1000, 1)}bn of capital – {_pc(_ROIC['2025'] - _W)} above/below our WACC of {_pc(_W)} "
+                   f"~{_pc(_ROIC['2025'])} in 2025 on NOK ~{_f(_IC['2025'] / 1000, 1)}bn of capital – {(_ROIC['2025'] - _W) * 100:.1f}pp {'above' if _ROIC['2025'] > _W else 'below'} our WACC of {_pc(_W)} "
                    f"(economic profit NOK {_f(_EP['2025'])}m); underlying (without the 2025 gains and FX) {_pc(_ROIC_U)}. Without leases ROIC is not meaningful: the "
                    "invested capital excluding right-of-use assets is negative or small because customers prepay their tickets (air traffic settlement liabilities NOK "
                    "4.4bn at YE2025).",
@@ -431,12 +431,12 @@ CT["report"] = dict(
                    "group margin and the WACC (valuation section). The share's own post-reconstruction multiples: EV/EBITDA incl. leases "
                    f"~{_EV_EBITDA:.1f}x LTM, P/E {_PRICE / 2.60:.1f}x on 2025 reported EPS (2.60), {_PRICE / 1.26:.1f}x on 2024 (1.26)."],
              exhibits=[dict(kind="table", title="Peer betas: weekly regression on the home index, 5 years (n = 260)",
-                            headers=["Peer", "Index", "Raw beta", "Std. error", "R²", "D/E excl. leases", "Asset beta"],
+                            headers=["Peer", "Index", "Raw β", "SE", "R²", "D/E", "Asset β"],
                             rows=[[pz[0], _IDX[pz[0]], f"{pz[10]:.2f}", f"{_BSE[pz[0]][0]:.2f}", f"{_BSE[pz[0]][1]:.2f}", f"{pz[11]:.2f}",
                                    f"{(0.67 * pz[10] + 0.33) / (1 + (1 - pz[12]) * pz[11]):.2f}"] for pz in N.PEERS]
                                  + [["Median (used)", "", "", "", "", "", f"{N._W0[2]:.2f}"],
                                     ["Norwegian (not used)", "OSEBX", f"{N.NAS_BETA['beta']:.2f}", f"{N.NAS_BETA['se']:.2f}", f"{N.NAS_BETA['r2']:.2f}", "–", "–"]],
-                            source="Yahoo Finance weekly prices 6 Dec 2021-23 Nov 2026; quarterly balance sheets (case calculation)", date=D, left=(0, 1)),
+                            source="Yahoo Finance weekly prices 6 Dec 2021-23 Nov 2026; quarterly balance sheets (case calculation). D/E = debt excl. leases / market cap", date=D, left=(0, 1)),
                        dict(kind="table", title="DCF value per share over the defensible choices (NOK)", headers=["Choice", "WACC / input", "DCF"],
                             rows=[["Base (rf spot, median beta, D/V 20 %)", _pc(_W, 2), f"{_V['with_deal']:.1f}"],
                                   ["rf = 3-month average 4.46 %", "", _wis("WACC with rf")], ["Target D/V 10 %", "", _wis("WACC with target D/V 10")],
@@ -446,10 +446,19 @@ CT["report"] = dict(
                                   ["Terminal margin 7 % / 5 %", "", f"{_wis('Terminal airline EBIT margin 7')} / {_wis('Terminal airline EBIT margin 5')}"],
                                   ["Stand-alone (no deal)", "", f"{_V['standalone']:.1f}"],
                                   ["Bear / bull story", "", f"{_story['bear']:.1f} / {_story['bull']:.1f}"]],
-                            source="whatif_norwegian.py (Excel, same build as the base); norwegian_data", date=D, left=(0, 1))],
+                            source="whatif_norwegian.py (Excel, same build as the base); norwegian_data", date=D, left=(0,)),
+                       dict(kind="table", title="Norwegian's own trading multiples since the reconstruction (year-end price, reported EPS on weighted shares)",
+                            headers=["", "2022", "2023", "2024", "2025", "Now"],
+                            rows=[["Share price (NOK)", "7.34", "10.72", "11.00", "17.45", f"{_PRICE:.2f}"],
+                                  ["EPS reported, basic (NOK)", "0.99", "1.70", "1.26", "2.60", f"LTM {(-0.02 - 0.34 - 0.53 + 1.75):.2f}"],
+                                  ["P/E (x)", f"{7.344 / 0.99:.1f}", f"{10.72 / 1.70:.1f}", f"{11.00 / 1.26:.1f}", f"{17.45 / 2.60:.1f}", f"{_PRICE / 0.86:.1f}"],
+                                  ["EV incl. leases / EBITDAR (x)", f"{(7.344 * 930.0 + 2326) / 2363.4:.1f}", f"{(10.72 * 961.8 + 4548) / 5754.1:.1f}",
+                                   f"{(11.00 * 963.9 + 5197) / 6907:.1f}", f"{(17.45 * 1052.2 + 9491) / 7887:.1f}", f"{_EV_EBITDA:.1f}"]],
+                            source="Norwegian annual reports (EPS, EBITDAR, NIBD incl. leases); Yahoo Finance year-end closes; case calculation. 2021 and earlier: reconstruction, not comparable",
+                            date=D, left=(0,), note="EV = year-end market cap (year-end shares) + the company's NIBD incl. leases. LTM EPS = Q4 2025 + Q1-Q3 2026 (EST from net profit / shares).")],
              into_model=[("WACC", f"{_pc(_W, 2)} (Ke {_pc(_KE, 2)}, D/V 20 % excl. leases, spread 2.0pp)", "WACC sheet"),
                          ("Terminal", "g 2 %, RONIC = WACC, airline EBIT margin 6 % (group EBIT adj. ~4.5 %)", "Drivers D; unit build"),
-                         ("Peer value", f"median EV/EBIT {_m_ev_ebit:.1f}x (IFRS 16, EV incl. leases) and P/E {_m_pe0:.1f}x on 2026E", "Comps sheet")]),
+                         ("Peer value", f"median forward P/E {_m_pe1:.1f}x × 2027E EPS {_p['eps'][1]:.2f} = NOK {_m_pe1 * _p['eps'][1]:.1f} (peer year 2027E)", "Comps sheet")]),
     ],
     competition={
         "Norway – domestic and Avinor airports": dict(
