@@ -52,10 +52,13 @@ def mult(x, d=1):
     return f"{x:.{d}f}x"
 
 
-def nok(x, d=0):
+PX_DEC = [0]      # decimals of a per-share amount when the caller gives none; build_report sets it from MARKET['px_decimals'] (a USD 4 share needs 2)
+
+
+def nok(x, d=None):
     if not isnum(x):
         return "–"
-    return f"NOK {num(x, d, paren=False)}"
+    return f"NOK {num(x, PX_DEC[0] if d is None else d, paren=False)}"
 
 
 def last_pass(text, currency="NOK", relabel=()):

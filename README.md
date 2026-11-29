@@ -85,6 +85,11 @@ The second consumer case is **Europris ASA** (27 November 2026, [`examples/EPR`]
 loss-making Swedish chain ÖoB. A segment build in the data module drives the workbook, values Norway, its openings, the pure plays and ÖoB separately and
 runs the bear and bull stories; the report is 36 pages through the full gate. `LÆRDOM.md` records what the template should get next.
 
+The first oil-service case and the first in USD is **Borr Drilling Limited** (29 November 2026, [`examples/BORR`](examples/BORR)): a modern jack-up
+contractor with USD 2.3bn of net debt. A rig-by-rig build from the fleet status report, the debt schedule with the covenants as they are tested, the
+cash break-even day rate, a finite-life run-off terminal value and NAV per transaction anchor drive the workbook (in USD); the report goes through
+the full gate. `LÆRDOM.md` records what the template should get for oil service and for non-NOK cases.
+
 `docs/rapport/skalering.md` lists what a new company needs, what depends on the sector, and a checklist per sector
 (consumer, salmon, oil service, industrials and materials, banks).
 

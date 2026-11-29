@@ -336,7 +336,8 @@ def _dcf_spec():
     b.item("memo_lease", "Memo: lease liabilities – not deducted, FCFF is already after lease payments",
            lambda: f"={S('Inputs', 'leases')}", fmt=F_NUM, italic=True, color=GREY)
     b.item("shares", "Diluted shares (m)", lambda: f"={S('Inputs', 'shares_dil')}", fmt=F_NUM1)
-    b.item("dcf_ps", "DCF value per share (NOK)", lambda: f"={B('eq')}/{B('shares')}", fmt=F_NOK, bold=True)
+    b.item("dcf_ps", "DCF value per share (NOK)", lambda: f"=MAX(0,{B('eq')})/{B('shares')}", fmt=F_NOK, bold=True,
+           note="Limited liability: a share is worth at least zero when the debt claims exceed the enterprise value")
     b.item("price", "Current share price (NOK)", lambda: f"={S('Inputs', 'price')}", fmt=F_NOK)
     b.item("dcf_up", "Upside / (downside) to DCF value", lambda: f"={B('dcf_ps')}/{B('price')}-1", fmt=F_PCT)
     b.blank()

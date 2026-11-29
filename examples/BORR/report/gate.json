@@ -1,0 +1,402 @@
+{
+ "ok": false,
+ "items": [
+  {
+   "name": "Checks sheet",
+   "ok": true,
+   "detail": "OK \u2013 6 WARNING(S)"
+  },
+  {
+   "name": "verify_dcf.py",
+   "ok": true,
+   "detail": "Python 3.083 vs Excel 3.083 per share; max row diff 0.000; 3 round trips within 0.05 of 4.17; 1 driver not solvable (stated in the report)",
+   "output": "revenue build: segments\npython : WACC 10.56094%  Ke 12.57166%  PV 1,462.3  PV(TV) 1,711.6  EV 3,173.9  value/share 3.083\nexcel  : WACC 10.56094%  Ke 12.57166%  PV 1,462.3  PV(TV) 1,711.6  EV 3,173.9  value/share 3.083\nmax diff  revenue 9.094947017729282e-13  fcff 3.410605131648481e-13  capex 5.684341886080802e-14\nrevenue    [997, 927, 1185, 1308, 1365, 1404, 1436, 1460]\nlocations  [24, 24, 24, 24, 24, 24, 24, 24]\ng new/lfl/px [(0, 0.135, -0.158), (0, -0.117, 0.046), (0, 0.203, 0.075), (0, 0.03, 0.074), (0, -0.01, 0.054), (0, -0.009, 0.038), (0, 0.003, 0.02), (0, -0.003, 0.019)]\nebit adj m [0.1183, 0.1274, 0.2099, 0.235, 0.2231, 0.2147, 0.2153, 0.282]\ncapex      [278, 100, 75, 66, 67, 69, 70, 71]\nfcff       [-8, 169, 233, 332, 345, 346, 356, 363]\nroic       [0.024, 0.026, 0.066, 0.086, 0.087, 0.088, 0.094, 0.136]\neps        [-1.28, 0.09, 0.34, 0.15, -0.86, -0.47, -0.07, 0.11, 0.12, 0.13, 0.21, 0.51]\nsanity    : return on new capital 9.99  benchmark 0.106  ratio 94.59\nrating    : SELL  TP 2.5  TSR -0.4005  excess vs Ke -0.5262  fair 2.25\n\nreverse DCF (share price 4.17):\n  margin shift +3.082pp -> python value 4.1700   (implied EBIT margin 31.29% vs. ours 28.20%)\n  growth shift +1.473pp -> python value 4.1260   (implied revenue CAGR 6.08% vs. ours 4.57%; interpolated)\n  WACC 9.5661%          -> python value 4.1700\n  terminal growth -> not solvable ('outside range'): with the value-driver terminal value no terminal growth rate reproduces the share price (check 33)\n\nCASE AUDIT \u2013 Borr Drilling Limited\n  [MISSING  ] A10  Anchoring to management guidance: no company guidance in META['guidance']  (03 #10)\n  [MISSING  ] B29  Heuristic target / conflicts: DCF weight 70%; conflicts block: not in META  (03 #29; VPFF 3)\n  [WARN     ] A12  Stale target after bad news: model 2 days old; current price not given (--price-now)  (03 #12)\n  [WARN     ] B18  Capex below depreciation while growing: capex < D&A (owned assets) in growth years 2028E, 2029E, 2030E, 2031E, 2032E, 2033E  (03 #18; 04 R13)\n  [WARN     ] B19  Growth not paid for: workbook check: Growth is paid for: return on new capital (explicit period) vs. today's ROIC | 94.59331502698609 | WARNING  (03 #19)\n  [WARN     ] B20  Inconsistent leverage in WACC: relevering D/E 66.7% = D/V 40.0% / (1 \u2212 D/V): True; forecast D/V 59.3%  (03 #20)\n  [JUSTIFIED] B27  Leverage, refinancing, dividends: peak NIBD/EBITDAaL 7.5x, min interest cover 0.3x; dividends above FCFE in 2026E, 2027E: needs a distress/refinancing scenario  (03 #27)\n              reason: Peak net debt / EBITDA 7.9x (2026E) and interest cover 1.5x in 2027E: the bear case is the distress scenario \u2013 interest cover at the relaxed covenant and a USD 200m equity raise at -15 % modelled explicitly (what-if 'Equity raise'); the debt schedule and the covenant headroom per scenario are in deep dive 3.\n  [PASS     ] A1   Growth above base rates: revenue CAGR 4.6% nominal, 1.2% real over 8 years  (03 #1, A20)\n  [PASS     ] A11  Herding on consensus: estimates differ from consensus: +0.7%, -7.5%, +32.9%, +23.8%  (03 #11)\n  [PASS     ] A13  Target-price optimism: expected total return -40.0% vs Ke 12.6%  (03 #13)\n  [PASS     ] A14  Skewed rating scale: BUY above Ke+5%, SELL below Ke-5% (expected total return vs cost of equity)  (03 #14)\n  [PASS     ] A16  Tax and regulatory regime: sector 'oil_service': ordinary corporate tax 14.9%  (03 #16)\n  [PASS     ] A2   Forecast range too narrow: bear 0.0 / base 3.1 / bull 10.3 per share; revenue CAGR spread bull-bear 17.8%  (03 #2, A20)\n  [PASS     ] A3   Hockey-stick margins: final-year EBIT adj. margin 28.2% vs historical max 37.0%  (03 #3)\n  [PASS     ] A4   No mean reversion: margin 31.5% vs peer median 11.9%  (03 #4)\n  [PASS     ] A5   Terminal returns not faded: terminal RONIC 10.6% / WACC 10.6% = 1.00x  (03 #5)\n  [PASS     ] A6   Terminal growth not paid for: g 0.0% \u2264 rf 4.9%; reinvestment 0.0% of NOPAT = g/RONIC  (03 #6; 04 R10-R13)\n  [PASS     ] A7   Terminal value dominance: TV 54% of EV  (03 #7; 04 R17)\n  [PASS     ] A8   Peak-cycle earnings capitalised: terminal margin 28.2% vs through-cycle mean+1SD 32.3% (7 years of history)  (03 #8; 04 R15)\n  [PASS     ] A9   Commodity deck vs forward curve: model price 82.7 vs forward 82.7 (27 Nov 2026): +0.0%  (03 #9; 04 R24)\n  [PASS     ] B17  Working capital: NWC 27.5% of revenue (3y avg) \u2192 low of 25.4% in the forecast  (03 #17)\n  [PASS     ] B21  rf / ERP / currency: rf 4.94%, ERP 5.0%, size 0.0%, specific 1.0%; equity NOK 12.6bn  (03 #21; 04 R1-R6)\n  [PASS     ] B22  Reporting vs listing currency: reports and lists in USD  (03 #22)\n  [PASS     ] B23  IFRS 16 double count / omission: FCFF after lease payments (pre-IFRS 16); bridge deducts NIBD 2,331 ex leases; lease liabilities 0 shown as memo only; peers on a pre-IFRS 16 basis  (03 #23; 04 R30-R32)\n  [PASS     ] B24  Incomplete EV-to-equity bridge: bridge: NIBD, minorities 0, associates 44.9, pensions/other filled  (03 #24)\n  [PASS     ] B25  Share count and dilution: basic 309.657m, diluted 315.657m  (03 #25)\n  [PASS     ] B26  Stale balance sheet / dates: balance sheet 30 Sep 2026, valuation 27 Nov 2026: 58 days  (03 #26)\n  [PASS     ] B28  Exit multiple vs Gordon TV: Gordon TV implies 6.6x EV/EBITDAaL vs the exit cross-check 6.0x (+10%)  (03 #28; 04 R16)\n  [PASS     ] B30  MAR / 2016/958 disclosures: all disclosure fields present  (03 #30; 04 R37-R40)\n  [N/A      ] A15  Binary event not weighted: no binary event (META)  (03 #15)\n  MISSING 2, WARN 4, JUSTIFIED 1, PASS 22, N/A 1\n"
+  },
+  {
+   "name": "Case audit (ANALYSE.md \u00a74)",
+   "ok": true,
+   "detail": "MISSING 2, WARN 4, JUSTIFIED 1, PASS 22, N/A 1"
+  },
+  {
+   "name": "Case gate (reverse DCF)",
+   "ok": true,
+   "detail": "margin gap -3.1pp, growth gap -1.5pp, DCF -26% vs price"
+  },
+  {
+   "name": "Base rates (Mauboussin)",
+   "ok": true,
+   "flag": false,
+   "detail": "revenue +9.4 % a year 2026\u20132029 (real +7.3 %, EST): 42 % of companies grew at least as fast (Mauboussin, Callahan & Majd, The Base Rate Book (Credit Suisse, 26 Sep 2016), Exhibit 2, p. 22)"
+  },
+  {
+   "name": "stress_test.py",
+   "ok": false,
+   "detail": "21 runs; ERROR on: Revenue mode 2 (locations)",
+   "output": "Base (as delivered)                    DCF    3.08  centre    3.08  TP    2.5  SELL  OK \u2013 6 WARNING(S)    warnings: check 19, 20, 21, 22, 23, 27\nRound trip: margin shift -> EBITDA margin override   value 0.03082  DCF    4.170  share price 4.17\nRound trip: growth shift -> growth override          value 0.01473  DCF    4.170  share price 4.17\nRound trip: WACC -> WACC override                    value 0.09566  DCF    4.170  share price 4.17\nRound trip: terminal growth -> Drivers D             not solvable ('outside range') \u2013 skipped\nScenario = Bear                        DCF    0.00  centre    0.00  TP    0.1  SELL  OK \u2013 6 WARNING(S)    warnings: check 19, 20, 21, 22, 23, 27\nScenario = Bull                        DCF   10.31  centre   10.31  TP    8.2  BUY   OK \u2013 6 WARNING(S)    warnings: check 19, 20, 21, 22, 23, 27\nRevenue mode 2 (locations)             DCF    1.07  centre    1.07  TP    0.6  SELL  1 ERROR(S)  ['Utilisation: volume per mature location vs. the historical peak (location mode)']  warnings: check 19, 20, 21, 22, 23, 27, 29\nMid-year off                           DCF    2.59  centre    2.59  TP    2.1  SELL  OK \u2013 6 WARNING(S)    warnings: check 19, 20, 21, 22, 23, 27\nTerminal FCFF method 2                 DCF    3.27  centre    3.27  TP    2.7  SELL  OK \u2013 5 WARNING(S)    warnings: check 19, 20, 21, 22, 23\n50/50 Gordon / exit multiple           DCF    2.71  centre    2.71  TP    2.2  SELL  OK \u2013 6 WARNING(S)    warnings: check 19, 20, 21, 22, 23, 27\nPeer basis ex leases, FY1              DCF    3.08  centre    3.08  TP    2.5  SELL  OK \u2013 6 WARNING(S)    warnings: check 19, 20, 21, 22, 23, 27\nNo 12m roll-forward, 100% DCF          DCF    3.08  centre    3.08  TP    3.1  SELL  OK \u2013 6 WARNING(S)    warnings: check 19, 20, 21, 22, 23, 27\nWACC override 10%                      DCF    3.67  centre    3.67  TP    3.0  SELL  OK \u2013 5 WARNING(S)    warnings: check 19, 20, 21, 22, 23\nValuation date 01.03.2026              DCF    2.34  centre    2.34  TP    1.9  SELL  OK \u2013 6 WARNING(S)    warnings: check 19, 20, 21, 22, 23, 27\nShare price +25%                       DCF    3.08  centre    3.08  TP    2.5  SELL  OK \u2013 6 WARNING(S)    warnings: check 19, 20, 21, 22, 23, 27\nWACC on modelled capital structure     DCF    2.90  centre    2.90  TP    2.4  SELL  OK \u2013 6 WARNING(S)    warnings: check 11, 19, 20, 21, 22, 27\nBuybacks off (cash builds up)          DCF    3.08  centre    3.08  TP    2.5  SELL  OK \u2013 6 WARNING(S)    warnings: check 19, 20, 21, 22, 23, 27\nSales-to-capital 1.0x (capital-heavy growth) DCF    1.79  centre    1.79  TP    1.5  SELL  OK \u2013 6 WARNING(S)    warnings: check 19, 20, 21, 22, 23, 27\nCapex per new location +50%            DCF    1.79  centre    1.79  TP    1.5  SELL  OK \u2013 6 WARNING(S)    warnings: check 19, 20, 21, 22, 23, 27\nFixed cost shares 0% (all costs variable) DCF    2.31  centre    2.31  TP    2.0  SELL  OK \u2013 6 WARNING(S)    warnings: check 19, 20, 21, 22, 23, 27\n\nResearch-driven stresses (ANALYSE.md):\n#4 margins revert to the last-3-year mean* DCF    4.99  centre    4.99  TP    4.5  HOLD  1 ERROR(S)  ['Data-table input cells are blank']  warnings: check 19, 20, 21, 22, 23\n#17 NWC/sales held at the last actual  DCF    3.06  centre    3.06  TP    2.5  SELL  OK \u2013 6 WARNING(S)    warnings: check 19, 20, 21, 22, 23, 27\n#21 WACC +1pp                          DCF    2.18  centre    2.18  TP    1.8  SELL  OK \u2013 7 WARNING(S)    warnings: check 11, 19, 20, 21, 22, 23, 27\n#5 RONIC = WACC in the terminal value  DCF    3.08  centre    3.08  TP    2.5  SELL  OK \u2013 7 WARNING(S)    warnings: check 11, 19, 20, 21, 22, 23, 27\n* the margin override is a data-table input, so the workbook check on blank data-table inputs reports an ERROR by design\n21 runs written to ..\\examples\\BORR\\report\\stress_borr.json\n",
+   "results": [
+    {
+     "tag": "Base (as delivered)",
+     "kind": "base",
+     "dcf": 3.0831649119576103,
+     "tp": 2.5,
+     "rating": "SELL",
+     "status": "OK \u2013 6 WARNING(S)",
+     "errors": [],
+     "warnings": [
+      19,
+      20,
+      21,
+      22,
+      23,
+      27
+     ]
+    },
+    {
+     "tag": "Scenario = Bear",
+     "kind": "switch",
+     "dcf": 0.0,
+     "tp": 0.1,
+     "rating": "SELL",
+     "status": "OK \u2013 6 WARNING(S)",
+     "errors": [],
+     "warnings": [
+      19,
+      20,
+      21,
+      22,
+      23,
+      27
+     ]
+    },
+    {
+     "tag": "Scenario = Bull",
+     "kind": "switch",
+     "dcf": 10.313842499355678,
+     "tp": 8.200000000000001,
+     "rating": "BUY",
+     "status": "OK \u2013 6 WARNING(S)",
+     "errors": [],
+     "warnings": [
+      19,
+      20,
+      21,
+      22,
+      23,
+      27
+     ]
+    },
+    {
+     "tag": "Revenue mode 2 (locations)",
+     "kind": "switch",
+     "dcf": 1.0706158460146868,
+     "tp": 0.6000000000000001,
+     "rating": "SELL",
+     "status": "1 ERROR(S)",
+     "errors": [
+      "Utilisation: volume per mature location vs. the historical peak (location mode)"
+     ],
+     "warnings": [
+      19,
+      20,
+      21,
+      22,
+      23,
+      27,
+      29
+     ]
+    },
+    {
+     "tag": "Mid-year off",
+     "kind": "switch",
+     "dcf": 2.590778381185393,
+     "tp": 2.1,
+     "rating": "SELL",
+     "status": "OK \u2013 6 WARNING(S)",
+     "errors": [],
+     "warnings": [
+      19,
+      20,
+      21,
+      22,
+      23,
+      27
+     ]
+    },
+    {
+     "tag": "Terminal FCFF method 2",
+     "kind": "switch",
+     "dcf": 3.2716215487838327,
+     "tp": 2.7,
+     "rating": "SELL",
+     "status": "OK \u2013 5 WARNING(S)",
+     "errors": [],
+     "warnings": [
+      19,
+      20,
+      21,
+      22,
+      23
+     ]
+    },
+    {
+     "tag": "50/50 Gordon / exit multiple",
+     "kind": "switch",
+     "dcf": 2.7100673611859607,
+     "tp": 2.2,
+     "rating": "SELL",
+     "status": "OK \u2013 6 WARNING(S)",
+     "errors": [],
+     "warnings": [
+      19,
+      20,
+      21,
+      22,
+      23,
+      27
+     ]
+    },
+    {
+     "tag": "Peer basis ex leases, FY1",
+     "kind": "switch",
+     "dcf": 3.0831649119576103,
+     "tp": 2.5,
+     "rating": "SELL",
+     "status": "OK \u2013 6 WARNING(S)",
+     "errors": [],
+     "warnings": [
+      19,
+      20,
+      21,
+      22,
+      23,
+      27
+     ]
+    },
+    {
+     "tag": "No 12m roll-forward, 100% DCF",
+     "kind": "switch",
+     "dcf": 3.0831649119576103,
+     "tp": 3.1,
+     "rating": "SELL",
+     "status": "OK \u2013 6 WARNING(S)",
+     "errors": [],
+     "warnings": [
+      19,
+      20,
+      21,
+      22,
+      23,
+      27
+     ]
+    },
+    {
+     "tag": "WACC override 10%",
+     "kind": "switch",
+     "dcf": 3.6692343665836415,
+     "tp": 3.0,
+     "rating": "SELL",
+     "status": "OK \u2013 5 WARNING(S)",
+     "errors": [],
+     "warnings": [
+      19,
+      20,
+      21,
+      22,
+      23
+     ]
+    },
+    {
+     "tag": "Valuation date 01.03.2026",
+     "kind": "switch",
+     "dcf": 2.343008375003079,
+     "tp": 1.9000000000000001,
+     "rating": "SELL",
+     "status": "OK \u2013 6 WARNING(S)",
+     "errors": [],
+     "warnings": [
+      19,
+      20,
+      21,
+      22,
+      23,
+      27
+     ]
+    },
+    {
+     "tag": "Share price +25%",
+     "kind": "switch",
+     "dcf": 3.0831649119576103,
+     "tp": 2.5,
+     "rating": "SELL",
+     "status": "OK \u2013 6 WARNING(S)",
+     "errors": [],
+     "warnings": [
+      19,
+      20,
+      21,
+      22,
+      23,
+      27
+     ]
+    },
+    {
+     "tag": "WACC on modelled capital structure",
+     "kind": "switch",
+     "dcf": 2.9003550343397064,
+     "tp": 2.4000000000000004,
+     "rating": "SELL",
+     "status": "OK \u2013 6 WARNING(S)",
+     "errors": [],
+     "warnings": [
+      11,
+      19,
+      20,
+      21,
+      22,
+      27
+     ]
+    },
+    {
+     "tag": "Buybacks off (cash builds up)",
+     "kind": "switch",
+     "dcf": 3.0831649119576103,
+     "tp": 2.5,
+     "rating": "SELL",
+     "status": "OK \u2013 6 WARNING(S)",
+     "errors": [],
+     "warnings": [
+      19,
+      20,
+      21,
+      22,
+      23,
+      27
+     ]
+    },
+    {
+     "tag": "Sales-to-capital 1.0x (capital-heavy growth)",
+     "kind": "switch",
+     "dcf": 1.785469339203899,
+     "tp": 1.5,
+     "rating": "SELL",
+     "status": "OK \u2013 6 WARNING(S)",
+     "errors": [],
+     "warnings": [
+      19,
+      20,
+      21,
+      22,
+      23,
+      27
+     ]
+    },
+    {
+     "tag": "Capex per new location +50%",
+     "kind": "switch",
+     "dcf": 1.785469339203899,
+     "tp": 1.5,
+     "rating": "SELL",
+     "status": "OK \u2013 6 WARNING(S)",
+     "errors": [],
+     "warnings": [
+      19,
+      20,
+      21,
+      22,
+      23,
+      27
+     ]
+    },
+    {
+     "tag": "Fixed cost shares 0% (all costs variable)",
+     "kind": "switch",
+     "dcf": 2.3080340591523543,
+     "tp": 2.0,
+     "rating": "SELL",
+     "status": "OK \u2013 6 WARNING(S)",
+     "errors": [],
+     "warnings": [
+      19,
+      20,
+      21,
+      22,
+      23,
+      27
+     ]
+    },
+    {
+     "tag": "#4 margins revert to the last-3-year mean*",
+     "kind": "research",
+     "dcf": 4.994590112102326,
+     "tp": 4.5,
+     "rating": "HOLD",
+     "status": "1 ERROR(S)",
+     "errors": [
+      "Data-table input cells are blank"
+     ],
+     "warnings": [
+      19,
+      20,
+      21,
+      22,
+      23
+     ]
+    },
+    {
+     "tag": "#17 NWC/sales held at the last actual",
+     "kind": "research",
+     "dcf": 3.0586876902148434,
+     "tp": 2.5,
+     "rating": "SELL",
+     "status": "OK \u2013 6 WARNING(S)",
+     "errors": [],
+     "warnings": [
+      19,
+      20,
+      21,
+      22,
+      23,
+      27
+     ]
+    },
+    {
+     "tag": "#21 WACC +1pp",
+     "kind": "research",
+     "dcf": 2.1810001499658447,
+     "tp": 1.8,
+     "rating": "SELL",
+     "status": "OK \u2013 7 WARNING(S)",
+     "errors": [],
+     "warnings": [
+      11,
+      19,
+      20,
+      21,
+      22,
+      23,
+      27
+     ]
+    },
+    {
+     "tag": "#5 RONIC = WACC in the terminal value",
+     "kind": "research",
+     "dcf": 3.0831649119576103,
+     "tp": 2.5,
+     "rating": "SELL",
+     "status": "OK \u2013 7 WARNING(S)",
+     "errors": [],
+     "warnings": [
+      11,
+      19,
+      20,
+      21,
+      22,
+      23,
+      27
+     ]
+    }
+   ]
+  }
+ ],
+ "date": "2026-11-29"
+}

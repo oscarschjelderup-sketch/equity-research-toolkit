@@ -78,7 +78,7 @@ def _sens_value_formula(w, g, method="gordon"):
         tv = f"{S('Inputs', 'w_gordon')}*{pv_g}+{S('Inputs', 'w_exit')}*{pv_exit_std}"
     else:
         tv = f"{S10}*{g}*(1+{w})^(-({stub}+{nS}-1))"
-    return f"=({pv}+{tv}+{bridge})/{shares}"
+    return f"=MAX(0,{pv}+{tv}+{bridge})/{shares}"          # limited liability, as DCF!dcf_ps
 
 
 def write_sens(wb):

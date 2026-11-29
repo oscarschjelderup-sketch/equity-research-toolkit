@@ -292,3 +292,30 @@ store as a second reference class (oslo-quant D47).
   previous year is zero (segments that start later). SATS and the example are unchanged; tests green.
 - **Not in the template yet (examples/EPR/LÆRDOM.md):** segment EBITDA rows, a 'cash flow after the balance-sheet date' input, scenario adjustments
   per segment with an exit-cost line, a data-driven what-if runner, Comps sized to the peer list, line-wrapping key-value tables.
+
+## 2026-11-29 – Borr Drilling: the first oil-service case and the first USD case (examples/BORR)
+
+- **The case question decides the structure.** Borr's equity (~USD 1.3bn) sits under ~USD 2.3bn of net debt at 7.4x LTM EBITDA, so the report
+  answers in order: (a) what the fleet earns in 2027-28 rig by rig (the fleet status report of 18 Nov 2026, an EST rate per contract with its
+  evidence, open days at a stated utilisation and deck), (b) whether that services the debt (cash break-even day rate in three steps, the debt
+  schedule instrument by instrument, the covenants as they are tested – the leverage test is springing, interest cover binds), (c) what the rigs
+  are worth on dated transactions (NAV per anchor; broker values not available), (d) what the price implies (USD ~125m per rig, open-day rates
+  ~USD 5k above our deck). Page 1 carries the leverage arithmetic (±10 % on EV = ±27 % on the equity).
+- **Judgement calls, all flagged for Oscar:** 2027E = the guidance ("broadly in line with 2026", USD 290m) because the evidence-based build was
+  ~USD 21m above it; opex USD 75k per working rig-day (reported opex, not management's 55-60k); a finite-life run-off at 35 years as the primary
+  terminal value (RONIC = WACC; replacement at the last newbuild price as the cross-check); WACC 10.6 % with a 1 % specific premium (flip shown);
+  the Prospector 5 claim at an expected USD 165.5m (EST); scenario probabilities 25/50/25.
+- **Result:** DCF USD 3.08 (WACC 10.6 %, run-off), peer value USD ~0.3 (median EV/EBITDA 7.9x on trough EBITDA), target USD 2.5, SELL by the
+  house rule (expected return -40 % vs Ke 12.6 %); bear / base / bull DCF 0 / 3.08 / 10.31; NAV 0 at the 2026 fleet deals, 2.25 at book, 7.21 at
+  newbuild parity. Robust to the discount rate (WACC -1pp still SELL); the open-day rate decides it (+10 % gives ~6). The probability-weighted
+  DCF (~4.1) is close to the price: the market prices the bull tail. At the 2023-25 mean margin (stress #4) the DCF is ~5.0 (HOLD) – the bull side.
+- **Template changes, minimal, generic and backwards compatible (SATS, EPR and the example unchanged; tests green):** (1) `mb_core.put()`/`band()`
+  write labels in `MARKET['currency']` (one parameter instead of ~400 edits); (2) `rb_core.last_pass()` does the same for the report, with
+  `[[NOK]]` for real kroner and an opt-in `report['relabel']` list; (3) `ENGINE['tax_base']='ebit'` (tax on operating profit, no interest tax
+  shield in the net-debt roll; `mb_model`, `mb_fin`); (4) `ENGINE['scen_from']` (scenario switch from the second forecast year; `mb_inputs`);
+  (5) `DCF!dcf_ps`, the sensitivity formula and verify_dcf floor the equity at zero (limited liability); (6) `BASE['special']` fills the forecast
+  special-item cells; (7) `MARKET['round_to']`, `MARKET['norm_tax']`, `WACC_INPUTS['rf_label'/'rf_note'/'erp_note']`; (8) `audit.py` converts
+  the equity value to NOK at `META['fx']['nok_per_unit']` before the size-premium table; (9) `verify_dcf.py` handles segments without volume or
+  locations; `rb_core.PX_DEC` / `MARKET['px_decimals']` for per-share decimals in the report.
+- **Not in the template yet (examples/BORR/LÆRDOM.md):** a debt and covenant sheet, a finite-life terminal method, NAV as an optional leg, tax as a
+  share of revenue, automatic labels for cases without leases or locations, the what-if runs as data.

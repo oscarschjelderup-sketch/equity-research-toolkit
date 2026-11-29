@@ -34,6 +34,8 @@ EST marks a case-team estimate (inputs stated); DERIVED a calculation from repor
 no paid rig databases (Westwood/RigLogix, Esgian, Clarksons, Petrodata – the Petrodata utilisation quoted below is cited by Borr itself).
 """
 
+import math
+
 YEARS = list(range(2019, 2026))
 FY = list(range(2026, 2034))
 DAYS = {y: (366 if y % 4 == 0 else 365) for y in range(2019, 2060)}
@@ -48,7 +50,7 @@ AVG_OPERATING_RIGS = [11.9, 12.8, 11.9, 15.9, 20.1, 20.1, 19.2]   # 20-F Item 5 
 # Volume A = operating rig-days on the company's definition (average operating rigs x days in the year, DERIVED); B and C carry no volume
 # (the bareboat and management lines grow as revenue). Revenue per operating rig-day is NOT a contractual day rate (it mixes dayrate,
 # mobilisation amortisation and reimbursables, and divides by rigs that earn bareboat revenue in segment B).
-SEG_VOL = {"A": [round(r * DAYS[y], 0) for r, y in zip(AVG_OPERATING_RIGS, YEARS)], "B": [0.0] * 7, "C": [0.0] * 7}
+SEG_VOL = {"A": [round(r * DAYS[y] / 1000, 4) for r, y in zip(AVG_OPERATING_RIGS, YEARS)], "B": [0.0] * 7, "C": [0.0] * 7}   # '000 rig-days
 SEG_LOC = {"A": [27, 24, 23, 22, 22, 24, 24], "B": [0] * 7, "C": [0] * 7}   # jack-ups owned at year end (20-F fleet sections; 2019 + one semi-sub)
 LOCATIONS = list(SEG_LOC["A"])
 
@@ -686,7 +688,7 @@ def newbuild_parity(wacc=None, util=0.85, year=2027):
 # From the build to the workbook drivers (segment mode), and the workbook replica in Python
 # ================================================================================================================
 NIBD25 = round(HIST["debt_nc"][-1] + HIST["debt_c"][-1] - HIST["cash"][-1], 1)     # 1 769.6 (carrying debt less cash incl. restricted)
-OP_DAYS25 = SEG_VOL["A"][-1]
+OP_DAYS25 = SEG_VOL["A"][-1] * 1000
 
 
 def _wb_path(b, rows, da, tax_rate):
@@ -796,13 +798,13 @@ MARKET = dict(
     associates_q=round(BCV_LOANS + PERFOMEX_REC, 1),     # 44.9: loans to BC Ventures at book + the Perfomex receivable at face (9 % ~ WACC)
     other_adj=0.0,                    # set below: the bridge from 30 Sep 2026 (Q4 cash flow, accrued interest, the Prospector 5 claim)
     equity_issue_fc1=0.0,             # no share issue in 2026 (treasury shares for options/RSUs only)
-    seg_a="Dayrate (operated rigs)", seg_b="Bareboat charters", seg_c="Management contracts", vol_unit="operating rig-days",
-    loc_label="rigs owned", rpu_label="revenue per operating rig-day (USD '000)",
+    seg_a="Dayrate (operated rigs)", seg_b="Bareboat charters", seg_c="Management contracts", vol_unit="operating rig-days ('000)",
+    loc_label="rigs owned", rpu_label="revenue per operating rig-day (USD '000)", px_decimals=2,
     peer_lease=0, peer_year=1,
     norm_tax=0.10, norm_tax_note="Historical NOPAT: tax ~4 % of revenue (deemed profit) ~ 10 % of mid-cycle EBIT, EST",
     fictional=False,
     data_note="Borr 20-F 2019-2025, 6-K interim reports and releases to Q3 2026, Fleet Status Report 18 Nov 2026; Yahoo Finance; U.S. Treasury; EIA – line by line in KILDER.md and borr_data.py",
-    yahoo="BORR", index_yahoo="^GSPC", free_float="~68 % (Drew 16.2 %, Granular 13.0 %, cobas 10.2 % excluded; Form 4 / 13G 2026)",
+    yahoo="BORR", index_yahoo="^GSPC", free_float="~61 % (EST)",
     beta_note="Raw betas: our regression of weekly log returns on the home index, 25 Nov 2024-23 Nov 2026 (Yahoo prices); adjusted = 0.67 x raw + 0.33. "
               "D/E = total debt / market cap (Yahoo, 27 Nov 2026).",
     cons_note="Source: Yahoo Finance 27-29 Nov 2026 at the FX of 27 Nov. EV = market cap + debt - cash, computed in each company's reporting currency; EV/EBITDA "
@@ -819,6 +821,7 @@ _DA, _TAX, _W, _TV = _calibrate(_B, "base")
 TERMINAL["ronic"] = round(_W, 6)          # RONIC = WACC: new rigs earn their cost of capital and add no value
 TERMINAL["tax"] = round(_TAX[-1], 6)      # the 2033E rate on the economic EBIT (tax 4.2 % of revenue)
 _DA, _TAX, _W, _TV = _calibrate(_B, "base")
+TERMINAL["ronic"] = math.ceil(_W * 1e6) / 1e6      # rounded up so the workbook's 'RONIC at least WACC' holds to the last digit
 _WP = _wb_path(_B, _ROWS, _DA, _TAX)
 Q4_BRIDGE = _q4_bridge(_WP["fcff"][0])
 MARKET["other_adj"] = _other_adj(_WP["fcff"][0])
@@ -893,8 +896,8 @@ def _wb_value(drv, adj=None, wacc=None, other_adj=None, shares=None):
         s_ = 1.0 if i >= ENGINE["scen_from"] else 0.0
         v = vol * (1 + drv["volA"][i] + a["vol"] * s_)
         rev["A"] = rev["A"] * v / vol * (1 + drv["priceA"][i] + a["price"] * s_)
-        rev["B"] = rev["B"] * (1 + drv["priceB"][i] + a["price"] * s_)
-        rev["C"] = rev["C"] * (1 + drv["priceC"][i] + a["price"] * s_)
+        rev["B"] = rev["B"] * (1 + a["vol"] * s_) * (1 + drv["priceB"][i] + a["price"] * s_)     # segments without volume: the volume
+        rev["C"] = rev["C"] * (1 + a["vol"] * s_) * (1 + drv["priceC"][i] + a["price"] * s_)     # adjustment grows their revenue (as the Model sheet)
         vol = v
         R = sum(rev.values())
         ga *= 1 + drv["cpi"][i]
@@ -921,6 +924,8 @@ def _wb_value(drv, adj=None, wacc=None, other_adj=None, shares=None):
 def _wbkeys(drv):
     out = {k: drv[k] for k in ("volA", "priceA", "priceB", "priceC", "cogs", "cpi", "da", "mcapex", "nwc", "tax")}
     out["lt_tax"] = drv["tax"][-1]
+    if "rate_debt" in drv:
+        out["rate_debt"] = drv["rate_debt"]          # net financial items (EPS, net debt) – not in the DCF
     return out
 
 
@@ -1115,7 +1120,11 @@ META = dict(
         A2="The value range is wide: bear USD 0 (equity worthless after the raise), bull ~3x base; the bear is floored at zero – a levered equity cannot be worth less.",
         B21="USD cash flows: US 10-year Treasury (4.94 %), house ERP 5.0 %; size premium 0 % (NOK 12.6bn equity at 9.7562); specific premium 1.0 % for realised "
             "counterparty/country losses (Pemex, West Africa, Middle East) – a judgement flagged for Oscar, flip in the what-ifs.",
-        A5="RONIC = WACC by construction (new rigs add no value).",
+        A5="RONIC = WACC by construction (new rigs add no value); with g = 0 the terminal value carries no growth at all – the run-off is in the terminal NOPAT.",
+        B20="Target D/V 40 % against a modelled average of ~59 %: today's leverage (64 % at market) is not a target – the notes amortise ~USD 100m a year and the "
+            "base case reaches ~40 % around 2030; on the modelled structure the DCF is USD 2.90 (stress test), on 30 % (peers) and 55 % in the what-ifs.",
+        A10="Borr guides Adjusted EBITDA (Q4 2026 ~ Q3; 2027 ~ 2026), not an EBIT margin or revenue range, so the audit cannot test it. Our 2027E EBITDA equals the "
+            "guidance by choice: the rig-by-rig build at the evidence-based utilisation was ~USD 21m above it and the base takes the lower number.",
         B18="Capex below D&A in the forecast: the fleet is young (average ~11 years) and SPS is the only reinvestment; the finite life is carried in the terminal value.",
     ),
 )
@@ -1202,13 +1211,14 @@ IMPLIED["deck_2029"] = SCN["base"]["deck"][2] + IMPLIED["rate_shift"]
 # ---- quarterly series for the report [quarterly releases; Q3-26R]: ebitda = Adjusted EBITDA (no leases: EBITDAaL = EBITDA), ebit = operating income
 def _q(rev, ebitda, ebit, np_, sh, rigs, util, backlog, dr, bb, mg):
     return dict(rev=rev, ebitda=ebitda, ebitdaal=ebitda, ebit=ebit, ebit_adj=ebit, np=np_, eps=np_ / sh, rigs=rigs, econ_util=util, backlog=backlog,
-                seg={"Dayrate": dict(rev=dr), "Bareboat": dict(rev=bb), "Management": dict(rev=mg)})
+                dayrate=dr, bareboat=bb, mgmt=mg)
 
 
 QUARTERS = dict(
     source="Borr Drilling quarterly earnings releases Q4 2024-Q3 2026 (6-K)", date="18 Nov 2026", unit="USDm",
     seg_ebitda_label="revenue by type", seg_volume_label="rigs",
-    kpis=[("Average operating rigs", "rigs", "n1"), ("Economic utilisation", "econ_util", "p"), ("Dayrate-equivalent backlog (USD m)", "backlog", "n")],
+    kpis=[("Average operating rigs", "rigs", "n1"), ("Economic utilisation", "econ_util", "p"), ("Dayrate-equivalent backlog (USD m)", "backlog", "n"),
+          ("Dayrate revenue (USD m)", "dayrate", "n"), ("Bareboat revenue (USD m)", "bareboat", "n"), ("Management revenue (USD m)", "mgmt", "n")],
     q4_residual=True,
     preview_lines=[("Revenue", "rev", "n"), ("Adjusted EBITDA", "ebitda", "n"), ("Operating income (EBIT)", "ebit", "n"), ("Net result", "np", "n"),
                    ("EPS (USD)", "eps", "n2")],
@@ -1225,7 +1235,7 @@ QUARTERS = dict(
 )
 # Quarterly EPS = net result / an approximate average share count (DERIVED; the releases report EPS on weighted shares: Q3 2026 -0.13).
 EVENTS = [  # date, event, source
-    ("2026-12-31", "Noble bareboats end (Forseti open, Bestla to Eni); expiry of the 2021 option grant", "Fleet Status Report 18 Nov 2026; NewsWeb 679754"),
+    ("2026-12-31", "Noble bareboats end", "Fleet Status Report 18 Nov 2026 (Forseti open, Bestla to Eni); 2021 options expire (NewsWeb 679754)"),
     ("2027-01-15", "First coupons on the 2032/2034 notes (~USD 90m)", "Q3 2026 interim report note 17"),
     ("2027-02-17", "Q4 2026 report – EST (Yahoo; not announced by the company; Q4 2025 was 18 Feb 2026)", "Yahoo Finance; borrdrilling.com financial calendar"),
     ("2027-03-24", "Annual report 2026 (20-F)", "NewsWeb 678229; company financial calendar"),

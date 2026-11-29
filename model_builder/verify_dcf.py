@@ -41,7 +41,7 @@ def forecast(mode, dm=0.0, dg=0.0):
     vol = {s: ex.SEG_VOL[s][-1] for s in SEG}
     loc = {s: ex.SEG_LOC[s][-1] for s in SEG}
     meq = dict(loc)
-    mpl = {s: vol[s] / loc[s] for s in SEG}
+    mpl = {s: (vol[s] / loc[s] if loc[s] else 0.0) for s in SEG}    # a segment without locations (segment mode) has no volume per location
     opens = {s: [0.0, 0.0, 0.0] for s in SEG}               # openings in t-3, t-2, t-1 (history = 0)
     L_prev = float(sum(loc.values()))
     avg_prev = (L_prev + sum(ex.SEG_LOC[s][-2] for s in SEG)) / 2
@@ -74,7 +74,8 @@ def forecast(mode, dm=0.0, dg=0.0):
             else:
                 v = vol[s] * (1 + B["vol" + s][i] + dg)
             L_tot += loc[s]
-            rev[s] = rev[s] * v / vol[s] * (1 + B["price" + s][i])
+            # as the Model sheet: a segment without volume grows its revenue by the volume driver (IF([vol]=0, ...))
+            rev[s] = (rev[s] * v / vol[s] if vol[s] else rev[s] * (1 + B["vol" + s][i])) * (1 + B["price" + s][i])
             vol[s] = v
         R = sum(rev.values())
         cpi = B["cpi"][i]
@@ -120,7 +121,7 @@ def dcf(o, wacc=None, g=None):
     tv = nop_ty * (1 - g / ex.TERMINAL["ronic"]) / (wacc - g)
     pvtv = tv / (1 + wacc) ** per[-1]
     eq = pv + pvtv - (M["debt_q"] - M["cash_q"]) - M["minority_q"] + M["associates_q"] - M["pension_q"] + M["other_adj"]
-    return dict(pv=pv, pvtv=pvtv, ev=pv + pvtv, ps=eq / (M["shares"] + M["dilutive"]))
+    return dict(pv=pv, pvtv=pvtv, ev=pv + pvtv, ps=max(0.0, eq) / (M["shares"] + M["dilutive"]))     # limited liability, as the DCF sheet
 
 
 mode = cell("Inputs", "rev_mode")

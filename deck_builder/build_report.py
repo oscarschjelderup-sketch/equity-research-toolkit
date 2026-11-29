@@ -49,6 +49,8 @@ if not tmp_out:
         (HERE / "_tmp_report").rmdir()
     except OSError:
         pass
+import rb_core  # noqa: E402
+rb_core.PX_DEC[0] = int(r.market().get("px_decimals", 0) or 0)
 if a.refresh_prices:
     px = r.fetch_prices()
     print(f"prices: {len(px['dates'])} days for {px['symbol']} and {px['index']} -> {r.out / 'prices.json'}")
