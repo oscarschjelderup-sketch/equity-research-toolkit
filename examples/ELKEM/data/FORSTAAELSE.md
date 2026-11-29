@@ -3,6 +3,16 @@
 Skrevet før `elkem_data.py` ble bygget; avsnitt 6 er fylt inn etter at modellen var ferdig. Kildehenvisningene (D1–D19,
 NewsWeb-numre) peker til `KILDER.md`.
 
+
+> **Second edition, 27 Nov 2026 – what changed in the understanding** (details: `examples/ELKEM/LÆRDOM.md` §4, `DECISIONS.md` 2026-11-27).
+> 1. 2025 was not a clean trough: its EBITDA of 2 566 contained NOK 730m of CO2 compensation (28 %) and realised hedges; a third of 9M 2026
+>    EBITDA (448 of 1 393) was realised hedge results. The compensation is now its own driver row (730 to 2030, 50 % after – EST).
+> 2. Raw materials and energy are a cost per tonne per division in the workbook; ±10 % on the Silicon price is ±NOK 23 a share.
+> 3. Bluestar holds nothing since 30 Apr 2026; what is left of the China/Bluestar exposure is commercial (Roussillon's take-or-pay to 2031,
+>    silicon sold to the former Silicones plants – size not disclosed). The cost of equity carries no controlling-shareholder premium.
+> 4. The balance sheet is worth NOK 8.5 a share to a shareholder (held for sale at a haircut, allowances after tax, minorities at their
+>    profit share), not 13.4; the market's operating EV is ~1.2x capital employed, i.e. a perpetual ROIC of ~10 %.
+
 ## 0. Selskapet er nytt
 
 Elkem solgte størstedelen av Silicones til Bluestar 30. april 2026. Oppgjøret var innløsning av Bluestars 338 millioner aksjer

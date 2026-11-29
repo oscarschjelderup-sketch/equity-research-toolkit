@@ -90,7 +90,8 @@ def _output_spec():
     t.row("fcfe", "Free cash flow (after leases, interest and tax)", "NOKm", key_row=True, hist_from=1,
           hist=o("{cfo_al}+{cf_capex}"), fc=o("{cfo_al}+{cf_capex}"))
     t.blank()
-    t.row("cf_acq", "Acquisitions and disposals", "NOKm", hist_from=1, hist=o("%acq%"), fc=lambda c, p, i: "=0")
+    t.row("cf_acq", "Acquisitions, disposals and discontinued operations", "NOKm", hist_from=1, hist=o("%acq%"),
+          fc=lambda c, p, i: (f"={S('Inputs', 'other_cf_fc1')}" if i == 0 else "=0"), note="First forecast year: Inputs 7 (cash flow outside FCFF)")
     t.row("cf_div", "Dividends paid", "NOKm", hist_from=1, hist=o("~div_paid~"), fc=o("~div_paid~"))
     t.row("cf_bb", "Share buybacks", "NOKm", hist_from=1, hist=lambda c, p, i: "=0", fc=o("~buyback~"),
           note="Forecast: cash above the target leverage on Drivers (section E) when the buyback switch is on")

@@ -361,3 +361,33 @@ utbetalt NOK 7 mrd 15. apr 2025 med 43 % avkorting (Miljødirektoratet 15. apr 2
 
 Modellens peer-tabell bruker Yahoo Finance (yfinance) samme dag for mcap, EV, multipler, beta og gjeldsgrad, med kurser omregnet til
 NOK; se `model_builder/elkem_data.py`.
+
+## 10. Second edition – sources added or re-read (27 Nov 2026)
+
+Read on 27 Nov 2026 unless stated. "Re-read" = a first-edition source opened again to verify a reviewer's figure; where a reviewer and
+the document disagree, the document is used.
+
+| # | Title | URL | Published | Used for |
+|---|---|---|---|---|
+| S1 | Elkem ASA, Third quarter results 2026 (re-read in full: p3-13, notes 2, 4-9, APM p25-28) | https://mb.cision.com/Main/16930/4417008/4344420.pdf | 29 Oct 2026 | 9M 2026 P&L (FX gains 664, other items 35, profit 645, NCI 52), balance sheet, equity statement (capital decrease 11 826, OCI −544), cash flow (lease payments 83, HFS cash 1 112 → 130), note 6 (current debt 1 913 incl. other than bank 1 332), note 9 (discontinued cash −1 340; Iceland sensitivities), APM (CE 12 464 / 14 684 / 15 259; WC 4 030 / 5 194; grants receivable 490 / 774) |
+| S2 | Elkem Capital Markets Update 2026 (re-read: slides 6, 12, 23-24, 26, 34-35, 44-45, 56-58) | https://mb.cision.com/Public/16930/4417008/b07e48f76d244096.pdf | 29 Oct 2026 | Sites (Silicon 8 main sites incl. Iceland and Roussillon; FA 7; Carbon 6), capacities, 85 % hedging, targets, reinvestment record |
+| S3 | Elkem integrated annual report 2025 (re-read: note 9 p203, note 16 p218) | https://www.elkem.com/globalassets/corporate/documents/annual-report/2025/elkem-asa---integrated-annual-report-2025.pdf | 19 Mar 2026 | CO2 compensation 730 (2025) / 593 (2024) in raw materials and energy; grants receivable 774; Norwegian tax losses gross 5 722, recognised 1 259 |
+| S4 | Elkem, "Strategic divestment for profitable growth" (transaction presentation, re-read p6, p8, p12) | https://mb.cision.com/Public/16930/4306979/b7a6c8382af80124.pdf | 13 Feb 2026 | Sold Silicones 2025 revenue 14.9bn, EBITDA 1.1bn, EBIT −0.7bn, net debt 2.1bn; 338 338 536 shares |
+| S5 | NewsWeb 686097, "Elkem ASA – Ferrosilicon price increase in EU" | https://newsweb.oslobors.no/message/686097 | 10 Nov 2026 | EU FeSi prices +≥10 % vs Q3 2026, "coal and energy prices" |
+| S6 | NewsWeb 687192 and 687503, "Rentefastsettelse" (ELK05 5.91 %, ELK06 6.22 %) | https://newsweb.oslobors.no/message/687192 ; https://newsweb.oslobors.no/message/687503 | 23 and 26 Nov 2026 | Bond coupons; NewsWeb list 1-27 Nov: three messages only |
+| S7 | Yahoo Finance via yfinance: ELK.OL daily closes (26 Nov 30.20; 27 Nov 31.32, the valuation price), analyst price targets (mean 38.2, 31-45, n=5), recommendation trend, earnings and revenue estimates incl. Q4 2026 (revenue 3 613, n=2; EPS 0.44, n=2), calendar (Q4 on 11 Feb 2027); peers (12 tickers: market cap, EV, TTM multiples, forward P/E, beta, total debt) | https://finance.yahoo.com | read 27 Nov 2026 | MARKET, CONSENSUS, CONSENSUS_Q, PEERS; ELK 60-month regression beta 1.15 (36 months 0.68), 6-month turnover ~NOK 30m a day (case calculation) |
+| S8 | Norges Bank, GOVT_GENERIC_RATES B.10Y.GBON and EXR B.EUR+USD+CNY.NOK.SP | https://data.norges-bank.no/api/data/ | 26 Nov 2026 | rf 4.165 %; EUR/NOK 10.718, USD/NOK 9.7658, CNY/NOK 1.4663 |
+| S9 | Nord Pool day-ahead prices via the open API of hvakosterstrommen.no (daily means of hourly prices, excl. VAT; case calculation) | https://www.hvakosterstrommen.no/api/v1/prices/ | read 27 Nov 2026 | NO3 Q3 2026 93.7, Oct 97.8, 1-26 Nov 133.4 øre/kWh (26 Nov 296.7); NO4 23.1 / 24.5 / 40.4; Nov NO2 223.0, NO5 211.5 |
+| S10 | Ferroglobe PLC, Form 6-K (Q3 2026 results) | https://www.sec.gov/Archives/edgar/data/1639877/000110465926122136/gsm-20261103x6k.htm | 3 Nov 2026 | Sales USD 369.8m, adj. EBITDA −2.4m, silicon metal ASP 2 669 (+3.0 % q/q), Si alloys 1 973, energy −USD 19m, five plant closures |
+| S11 | Fastmarkets, "EU silicon metal anti-dumping review reignites debate amid shifting trade flows" (open article) | https://www.fastmarkets.com/insights/eu-silicon-metal-anti-dumping-review-reignites-debate-amid-shifting-trade-flows/ | 22 Sep 2026 | 5-5-3 Rotterdam EUR 1 700-1 770/t on 18 Sep 2026; Angola imports 11 886 t H1 2026 |
+| S12 | Miljødirektoratet, "Forskrift om CO₂-kompensasjon for industrien er endret" | https://www.miljodirektoratet.no/aktuelt/fagmeldinger/2026/september-2026/forskrift-om-co-kompensasjon-for-industrien-er-endret/ | 1 Oct 2026 | Aid intensity 0.75 → 0.80, 20 new sectors, emission factor 0.36 (2026-30), cap unchanged, in force immediately |
+| S13 | Federal Register 91 FR 54305, "Silicon Metal From Australia and Norway: Countervailing Duty Orders" | https://www.govinfo.gov/content/pkg/FR-2026-08-21/html/2026-17049.htm | 21 Aug 2026 | Elkem ASA 17.27 % (CVD); the AD order is 91 FR 54306 (2.47 %) |
+| S14 | Reviews of the first edition: review_1_sellside.md, review_2_corporate_finance.md, review_3_facts_since_3nov.md (private working files, not in the repo) | – | 27 Nov 2026 | Findings; secondary items used only where marked: GFEX Si2707 8 335 CNY/t and ZCE FeSi 5 960 (27 Nov; Sina/metal.com – the case team's own automated read was refused), Hoshine and Wacker Q3 (secondary summaries), CBAM scope reading, 2027 budget line NOK 7.52bn (search snippet), EUA ~EUR 90 (headlines), realised hedges 448 in 9M 2026 (review 2 from note 7) |
+
+Corrections to earlier sections: §7 grants receivable at 31 Dec 2025 is **774** (not 746) [S3, S1 p28]; the CO2 price floor of NOK 375 applied to
+support year 2023 and was removed from support year 2024 (§7 and §9f are both right, for different years – review 3); the equity raise was placed on
+**6 May** and the subsequent offering on **29 May** 2026 (registered 8 Jun) [S1 p6]; the first edition's lease payments of 172 were consolidated
+(incl. Silicones) – the continuing figure is 96 (ROU depreciation 75 + interest 21) [S1 notes 3, 5].
+
+Not available (paid or blocked): Fastmarkets/CRU/Argus price series and the CRU cost-curve values; broker research; EUR-Lex PDFs and
+regjeringen.no (automated access refused); MarketScreener consensus.

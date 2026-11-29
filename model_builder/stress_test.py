@@ -115,6 +115,8 @@ try:
     rr = lambda key: reg["rows"][key]  # noqa: E731
     hist_m = [model.Range(f"{c}{rr('Model|ebit_adj_m')}").Value for c in "EFGHIJK"]
     hist_m = [v for v in hist_m if isinstance(v, (int, float))]
+    if len(hist_m) < 3 and meta.get("margin_hist_ebit_adj"):     # short accounting history: the case's own through-cycle series (stated in META)
+        hist_m = list(meta["margin_hist_ebit_adj"])
     last_m = model.Range(f"S{rr('Model|ebit_adj_m')}").Value
     nwc_last = hist.Range(f"K{rr('Hist|nwc_pct')}").Value
     stresses = [

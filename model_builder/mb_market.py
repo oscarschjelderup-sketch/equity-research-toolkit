@@ -444,15 +444,20 @@ def write_thesis(wb):
     bottom_border(ws, TH_KC0 - 1, "B", "K")
     dv = DataValidation(type="list", formula1='"below,above"', allow_blank=False)
     ws.add_data_validation(dv)
-    for j, (lab, key, direction, th, buf, kind) in enumerate(ex.KILL):
+    for j, (lab, key, direction, th, buf, kind, *opt) in enumerate(ex.KILL):
         r = TH_KC0 + j
+        ovr = opt[0] if opt and isinstance(opt[0], dict) else {}   # optional latest observation (e.g. LTM from the last quarterly report)
         fmt = F_PCT if kind == "pct" else F_MULT2
         put(ws, f"B{r}", lab, kind="input", align="left")
         put(ws, f"C{r}", direction, kind="input", align="center")
         dv.add(f"C{r}")
         put(ws, f"D{r}", th, fmt=fmt)
-        put(ws, f"E{r}", f"={MS(key, HC[-1])}", fmt=fmt)
-        put(ws, f"F{r}", f"={YR(HC[-1])}", align="right")
+        if "latest" in ovr:
+            put(ws, f"E{r}", ovr["latest"] if ovr["latest"] is not None else "n.a.", fmt=fmt, kind="input")
+            put(ws, f"F{r}", str(ovr.get("per", "")), align="right", kind="input")
+        else:
+            put(ws, f"E{r}", f"={MS(key, HC[-1])}", fmt=fmt)
+            put(ws, f"F{r}", f"={YR(HC[-1])}", align="right")
         put(ws, f"G{r}", f"={MS(key, FC[0])}", fmt=fmt)
         put(ws, f"H{r}", buf, fmt=fmt)
         put(ws, f"I{r}", f'=IF(ISNUMBER(E{r}),IF(C{r}="below",IF(E{r}<D{r},"BROKEN",IF(E{r}<D{r}+H{r},"WATCH","ON TRACK")),'

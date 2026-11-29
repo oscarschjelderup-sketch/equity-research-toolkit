@@ -1,9 +1,19 @@
 """What-if runs: change one input at a time in Excel and record the DCF, target price and rating (nothing is saved).
 
 Windows with Excel. Model and map from EQR_MODEL / EQR_MAP (default: the SATS case); results in EQR_WHATIF
-(default whatif_runs_sats.json – the deck's assumptions slide reads the personnel-cost run from it)."""
+(default whatif_runs_sats.json – the deck's assumptions slide reads the personnel-cost run from it).
+
+A case can define its own runs as data: WHATIF_RUNS in the data module (EQR_CASE) is a list of (label, [operation, ...]):
+  ("c", sheet, key, value)            set a cell              ("r", sheet, key, [8 values])   set a forecast row
+  ("radd", sheet, key, [8 deltas])    add to a forecast row   ("rlevel", sheet, key, i, pct)   one-off level shift of a growth row
+                                                                                                 from year i: g_i = (1+g_i)(1+pct)-1
+  ("cfrom", sheet, key, src_sheet, src_key, delta)  set a cell to another cell's value plus delta (e.g. WACC +1pp)
+Without WHATIF_RUNS the built-in (SATS-shaped) list runs. The file records the case it was built for under "_meta", so the
+report gate can refuse a what-if file from another case (DECISIONS.md 2026-11-27)."""
+import importlib
 import json
 import os
+import sys
 
 import win32com.client as w32
 
@@ -19,6 +29,7 @@ xl = w32.DispatchEx("Excel.Application")
 xl.Visible = False
 xl.DisplayAlerts = False
 res = {}
+RUNS_DONE = False
 try:
     wb = xl.Workbooks.Open(MODEL, 0, True)
     ws = lambda n: wb.Worksheets(n)
@@ -71,6 +82,32 @@ try:
                 setrow(sheet, key, val)
 
     snap("Base case")
+    sys.path.insert(0, MB)
+    CASE = os.environ.get("EQR_CASE", "sats_data")
+    RUNS = getattr(importlib.import_module(CASE), "WHATIF_RUNS", None)
+    if RUNS:
+        for tag, ops in RUNS:
+            changes = []
+            for op in ops:
+                kind, sheet, key = op[0], op[1], op[2]
+                if kind == "c":
+                    changes.append(("c", sheet, key, op[3]))
+                elif kind == "r":
+                    changes.append(("r", sheet, key, list(op[3])))
+                elif kind == "radd":
+                    changes.append(("r", sheet, key, [a + b for a, b in zip(getrow(sheet, key), op[3])]))
+                elif kind == "rlevel":
+                    row_ = getrow(sheet, key)
+                    row_[op[3]] = (1 + row_[op[3]]) * (1 + op[4]) - 1
+                    changes.append(("r", sheet, key, row_))
+                elif kind == "cfrom":
+                    changes.append(("c", sheet, key, ws(op[3]).Range(C(op[3], op[4])).Value + op[5]))
+                else:
+                    raise ValueError(f"unknown what-if operation {kind}")
+            run(tag, changes)
+        wb.Close(False)
+        RUNS_DONE = True
+        raise SystemExit(0)                      # the case's own list replaces the built-in one; the file is written in finally
     net = {k: getrow("Drivers", f"b_net_{k}") for k in "abc"}
     cpi = getrow("Drivers", "b_cpi")
     run("No new clubs (net openings = 0)", [("r", "Drivers", f"b_net_{k}", [0] * 8) for k in "abc"])
@@ -113,5 +150,12 @@ try:
     wb.Close(False)
 finally:
     xl.Quit()
-json.dump(res, open(OUT, "w", encoding="utf8"), indent=1, default=str)
-print("saved", OUT)
+    import datetime as _dt
+    _exc = sys.exc_info()[1]
+    if _exc is not None and not isinstance(_exc, SystemExit):
+        raise _exc                               # a failed run writes nothing
+    res["_meta"] = dict(case=os.environ.get("EQR_CASE", "sats_data"), model=os.path.basename(MODEL),
+                        runs="WHATIF_RUNS in the data module" if RUNS_DONE else "built-in list (whatif_runs.py)",
+                        written=_dt.date.today().isoformat())
+    json.dump(res, open(OUT, "w", encoding="utf8"), indent=1, default=str)
+    print("saved", OUT)

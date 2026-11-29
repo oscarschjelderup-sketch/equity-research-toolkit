@@ -5,7 +5,8 @@ Four checks, in order (after a refusal of any SCAFFOLD module written by new_cas
   2. `verify_dcf.py` reproduces the Excel DCF in Python and every reverse-DCF round trip returns the share price;
   3. the case audit (ANALYSE.md section 4) has no FAIL or FLAG and the case gate (reverse DCF, ≥ 10 % vs price) passes;
   4. `stress_test.py` (Excel, Windows) shows no ERROR on any switch; skipped with --skip-stress, which the report states.
-Plus one line that flags but never fails: the model's revenue growth against the Base Rate Book (rb_baserate.py).
+Plus one line that flags but never fails: the model's revenue growth against the Base Rate Book (rb_baserate.py); and the
+what-if file check (C3, 27 Nov 2026): it fails only when the file names another case or lacks a run the text cites.
 """
 from __future__ import annotations
 
@@ -90,6 +91,39 @@ def scaffold_block(rep) -> str | None:
     return None
 
 
+def whatif_item(rep) -> dict:
+    """C3 (Elkem review, 27 Nov 2026): the what-if file must belong to this case. FAIL when the file names another case or when a
+    run the narrative cites (CT['report']['whatif_cited']) is missing; a flag (never a failure) when the file predates the case tag
+    or when runs leave every output equal to the base case (a carried-over run that changes nothing in this model)."""
+    name = "What-if runs belong to the case"
+    try:
+        wi, path = rep.whatif()
+    except Exception as e:  # noqa: BLE001
+        return dict(name=name, ok=True, flag=True, detail=f"could not read the what-if file: {e}")
+    if not wi:
+        return dict(name=name, ok=None, detail="no what-if file found (whatif_runs.py not run)")
+    meta = wi.get("_meta") or {}
+    runs = {k: v for k, v in wi.items() if not k.startswith("_")}
+    base = runs.get("Base case") or {}
+    probs, flags = [], []
+    if meta.get("case") and meta["case"] != rep.case:
+        probs.append(f"the file was written for {meta['case']}, not {rep.case}")
+    if not meta:
+        flags.append("the file carries no _meta case tag (written before 27 Nov 2026) – re-run whatif_runs.py")
+    keys = ("dcf", "tp", "m30", "m33", "rev33")
+    same = [k for k, v in runs.items() if k != "Base case" and base and all(v.get(x) == base.get(x) for x in keys)]
+    if same:
+        flags.append(f"{len(same)} run(s) leave every output equal to the base case: " + "; ".join(same[:4]))
+    cited = list((rep.rep or {}).get("whatif_cited") or [])
+    missing = [c for c in cited if c not in runs]
+    if missing:
+        probs.append("runs cited in the text but not in the file: " + "; ".join(missing))
+    det = f"{len(runs) - 1} runs in {Path(path).name}" + (f", {len(cited)} cited in the text, all present" if cited and not missing else "")
+    if probs:
+        return dict(name=name, ok=False, detail="; ".join(probs))
+    return dict(name=name, ok=True, flag=bool(flags), detail=det + ("; " + "; ".join(flags) if flags else ""))
+
+
 def evaluate(rep, skip_stress=False, skip_verify=False) -> dict:
     """Run the gate on a `rb_data.Report`. Returns dict(ok, items=[...]) and writes gate.json in the output folder."""
     items = []
@@ -119,6 +153,7 @@ def evaluate(rep, skip_stress=False, skip_verify=False) -> dict:
     import rb_baserate
 
     items.append(rb_baserate.gate_item(rep))                      # a flag, never a failure (the case may be the exception)
+    items.append(whatif_item(rep))                                # C3: a what-if file from another case fails the gate
     if skip_stress:
         items.append(dict(name="stress_test.py", ok=None, detail="skipped (--skip-stress)", results=[]))
     else:
