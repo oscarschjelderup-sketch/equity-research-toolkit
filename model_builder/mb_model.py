@@ -66,8 +66,11 @@ def _model_spec():
               hist=m(f"IF({{vol_{s_}}}=0,0,{{rev_{s_}}}/{{vol_{s_}}})"), fc=m(f"IF({{vol_{s_}}}=0,0,{{rev_{s_}}}/{{vol_{s_}}})"))
         t.row(f"px_{s_}", "Price/mix growth", "%", fmt=F_PCT, italic=True, indent=1, hist_from=1,
               hist=m(f"IFERROR((1+{{grev_{s_}}})/(1+{{gvol_{s_}}})-1,\"\")"), fc=m(f"IFERROR((1+{{grev_{s_}}})/(1+{{gvol_{s_}}})-1,\"\")"))
-        t.row(f"rev_{s_}", "Revenue", "NOKm", bold=True, line=True, hist=HL(f"rev_{s_}"),
-              fc=m(f"IF([vol_{s_}]=0,[rev_{s_}]*(1+<vol_{s_}>),[rev_{s_}]*{{vol_{s_}}}/[vol_{s_}])*(1+<px_{s_}>)"))
+        _rf = m(f"IF([vol_{s_}]=0,[rev_{s_}]*(1+<vol_{s_}>),[rev_{s_}]*{{vol_{s_}}}/[vol_{s_}])*(1+<px_{s_}>)")
+        _ent = (ex.MARKET.get("seg_entry") or {}).get(s_)
+        if _ent:                                     # a segment that enters in forecast year _ent[0] at Inputs seg_entry_<s>
+            _rf = (lambda c, p, i, _rf=_rf, _e=_ent, _s=s_: f"={I('seg_entry_' + _s)}" if i == _e[0] else _rf(c, p, i))
+        t.row(f"rev_{s_}", "Revenue", "NOKm", bold=True, line=True, hist=HL(f"rev_{s_}"), fc=_rf)
         t.row(f"grev_{s_}", "Revenue growth", "%", fmt=F_PCT, italic=True, indent=1, hist_from=1,
               hist=m(f"IFERROR({{rev_{s_}}}/[rev_{s_}]-1,\"\")"), fc=m(f"IFERROR({{rev_{s_}}}/[rev_{s_}]-1,\"\")"))
         t.blank()
@@ -186,7 +189,9 @@ def _model_spec():
     t.row("np_m", "Net profit margin", "%", fmt=F_PCT, italic=True, hist=m("{np_sh}/{is_rev}"), fc=m("{np_sh}/{is_rev}"))
     t.blank()
     t.sub("Per share")
-    sh_fc = lambda c, p, i: ((f"={I('shares_dil')}" if i == 0 else f"={p}{ROWS[('Model', 'shares')]}")
+    _iss = "shares_issue_ye1" in ex.MARKET
+    sh_fc = lambda c, p, i: ((f"={I('shares_dil')}" + (f"-{I('shares_issue_ye1')}" if _iss else "") if i == 0
+                              else f"={p}{ROWS[('Model', 'shares')]}" + (f"+{I('shares_issue_ye1')}" if (_iss and i == 1) else ""))
                              + f"+{c}{ROWS[('Model', 'buyback')]}/{c}{ROWS[('Model', 'bb_price')]}")
     t.row("shares", "Diluted shares", "m", fmt=F_NUM1, hist=HL("shares"), fc=sh_fc, note="Reduced by buybacks (section 4)")
     t.row("eps", "EPS", "NOK", fmt=F_NOK, bold=True, hist=m("{np_sh}/{shares}"), fc=m("{np_sh}/{shares}"))
@@ -209,7 +214,9 @@ def _model_spec():
     t.row("capex", "Capital expenditure", "NOKm", hist=HL("capex"), fc=m("{capex_m}+{capex_g}"))
     t.row("ppe", "PP&E and intangibles excl. goodwill", "NOKm", hist=m("%ppe%+%intang%"),
           fc=m("[ppe]-{capex}+{da}"), note="Opening balance + capex – D&A")
-    t.row("gw", "Goodwill", "NOKm", hist=HL("gw"), fc=m("[gw]"), note="Held flat – no acquisitions in the forecast")
+    t.row("gw", "Goodwill", "NOKm", hist=HL("gw"),
+          fc=lambda c, p, i, f_=m("[gw]"): f_(c, p, i) + (f"+{I('acq_fc1')}" if (i == 0 and "acq_fc1" in ex.MARKET) else ""),
+          note="Held flat – plus an acquisition in the first forecast year (Inputs 7) when there is one")
     t.row("ic", "Invested capital (pre-IFRS 16)", "NOKm", key_row=True,
           hist=m("{nwc}+{ppe}+{gw}"), fc=m("{nwc}+{ppe}+{gw}"))
     t.blank()
@@ -234,7 +241,8 @@ def _model_spec():
           note="Dividend for year t-1 is paid in year t")
     t.row("nibd_pre", "NIBD before buybacks", "NOKm", italic=True, indent=1,
           fc=lambda c, p, i, f_=m("[nibd]-({fcff}+{netfin}+{special})-{div_paid}" if ex.ENGINE.get("tax_base") == "ebit"
-                                  else "[nibd]-({fcff}+({netfin}+{special})*(1-<tax>))-{div_paid}"): f_(c, p, i) + (f"-{I('eq_issue')}-{I('other_cf_fc1')}" if i == 0 else ""),
+                                  else "[nibd]-({fcff}+({netfin}+{special})*(1-<tax>))-{div_paid}"): f_(c, p, i) + (f"-{I('eq_issue')}-{I('other_cf_fc1')}" if i == 0 else "")
+          + (f"+{I('acq_fc1')}" if (i == 0 and "acq_fc1" in ex.MARKET) else ""),
           note="Opening NIBD less free cash flow to equity plus dividends; less net equity raised (Inputs 7) in the first forecast year")
     t.row("bb_price", "Assumed buyback price", "NOK", fmt=F_NOK, italic=True, indent=1,
           fc=lambda c, p, i: f"={I('price')}*(1+{DR('bb_g')})^{i + 1}", note="Current share price grown at the rate on Drivers E")

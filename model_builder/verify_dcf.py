@@ -79,8 +79,13 @@ def forecast(mode, dm=0.0, dg=0.0):
             else:
                 v = vol[s] * (1 + B["vol" + s][i] + dg)
             L_tot += loc[s]
-            # as the Model sheet: a segment without volume grows its revenue by the volume driver (IF([vol]=0, ...))
-            rev[s] = (rev[s] * v / vol[s] if vol[s] else rev[s] * (1 + B["vol" + s][i])) * (1 + B["price" + s][i])
+            ent = (M.get("seg_entry") or {}).get(KEY[s])
+            if ent and i == ent[0]:
+                rev[s] = ent[1]                                       # a segment entering in a forecast year (Inputs seg_entry_<s>)
+            elif vol[s] == 0:
+                rev[s] = rev[s] * (1 + B["vol" + s][i] + dg) * (1 + B["price" + s][i])   # as the workbook: IF([vol]=0, [rev]*(1+vol growth), ...)
+            else:
+                rev[s] = rev[s] * v / vol[s] * (1 + B["price" + s][i])
             vol[s] = v
         R = sum(rev.values())
         cpi = B["cpi"][i]
@@ -168,8 +173,11 @@ dm, dg, iw, ig = (cell("Reverse_DCF", k) for k in ("rd_dm", "rd_dg", "rd_wacc", 
 print(f"\nreverse DCF (share price {price:.2f}):")
 print(f"  margin shift {dm * 100:+.3f}pp -> python value {dcf(forecast(mode, dm=dm))['ps']:.4f}   "
       f"(implied EBIT margin {cell('Reverse_DCF', 'rd_m_last'):.2%} vs. ours {cell('Reverse_DCF', 'rd_m_last_ours'):.2%})")
-print(f"  growth shift {dg * 100:+.3f}pp -> python value {dcf(forecast(mode, dg=dg))['ps']:.4f}   "
-      f"(implied revenue CAGR {cell('Reverse_DCF', 'rd_cagr'):.2%} vs. ours {cell('Reverse_DCF', 'rd_cagr_ours'):.2%}; interpolated)")
+if isinstance(dg, (int, float)):
+    print(f"  growth shift {dg * 100:+.3f}pp -> python value {dcf(forecast(mode, dg=dg))['ps']:.4f}   "
+          f"(implied revenue CAGR {cell('Reverse_DCF', 'rd_cagr'):.2%} vs. ours {cell('Reverse_DCF', 'rd_cagr_ours'):.2%}; interpolated)")
+else:
+    print(f"  growth shift -> not solvable ({dg!r}): no growth shift in the Sensitivity table 5 range reproduces the share price")
 print(f"  WACC {iw:.4%}          -> python value {dcf(o, wacc=iw)['ps']:.4f}")
 if isinstance(ig, (int, float)):
     print(f"  terminal growth {ig:.4%} -> python value {dcf(o, g=ig)['ps']:.4f}")

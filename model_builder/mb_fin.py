@@ -92,7 +92,8 @@ def _output_spec():
           hist=o("{cfo_al}+{cf_capex}"), fc=o("{cfo_al}+{cf_capex}"))
     t.blank()
     t.row("cf_acq", "Acquisitions, disposals and discontinued operations", "NOKm", hist_from=1, hist=o("%acq%"),
-          fc=lambda c, p, i: (f"={S('Inputs', 'other_cf_fc1')}" if i == 0 else "=0"), note="First forecast year: Inputs 7 (cash flow outside FCFF)")
+          fc=lambda c, p, i: ((f"={S('Inputs', 'other_cf_fc1')}" + (f"-{S('Inputs', 'acq_fc1')}" if "acq_fc1" in ex.MARKET else "")) if i == 0 else "=0"),
+          note="First forecast year: Inputs 7 (cash flow outside FCFF; less an acquisition when the case has one)")
     t.row("cf_div", "Dividends paid", "NOKm", hist_from=1, hist=o("~div_paid~"), fc=o("~div_paid~"))
     t.row("cf_bb", "Share buybacks", "NOKm", hist_from=1, hist=lambda c, p, i: "=0", fc=o("~buyback~"),
           note="Forecast: cash above the target leverage on Drivers (section E) when the buyback switch is on")

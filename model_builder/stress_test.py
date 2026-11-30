@@ -47,6 +47,9 @@ try:
              ("growth shift -> growth override", "Sensitivity", "ovr_growth", rd.Range(C("Reverse_DCF", "rd_dg")).Value),
              ("WACC -> WACC override", "WACC", "wacc_ovr", rd.Range(C("Reverse_DCF", "rd_wacc")).Value)]
     for tag, sheet, key, v in trips:
+        if not isinstance(v, (int, float)):                   # a driver the reverse DCF cannot solve (e.g. outside the Sensitivity grid): nothing to put back
+            print(f"Round trip: {tag:40s} not solvable ({v!r}) – skipped")
+            continue
         cell = wb.Worksheets(sheet).Range(C(sheet, key))
         cell.Value = v
         xl.CalculateFull()

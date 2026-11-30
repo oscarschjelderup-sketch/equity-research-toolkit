@@ -86,6 +86,25 @@ The workbook is an FCFF model with a location engine (units × volume per mature
 - [ ] Terminal margin against the through-cycle mean (audit A8) – on the company's own series when the accounting history is short
 - [ ] Model: `_unit_cost_build()` pattern for COGS, `equity_issue_fc1` for share issues after the balance-sheet year, `DIVISION_HISTORY` for the report
 
+### Airlines (added 29 November 2026 after the Norwegian Air Shuttle case – see examples/NAS/LÆRDOM.md)
+- [ ] Perimeter first: reconstructions, acquisitions and segments in the last five years (a regional carrier, a tour operator) and which years are "history"; a deal that closes after the balance-sheet date is a fork (with / without), valued both ways per share
+- [ ] History from the annual reports with the company's own definitions: ASK, RPK, passengers, load factor, yield, RASK, CASK and CASK ex fuel by segment; split the "aircraft lease, depreciation and amortisation" line from the notes (right-of-use depreciation, maintenance depreciation on leased aircraft, owned depreciation, short-term/wet leases, gains and compensation)
+- [ ] Reported → underlying for every year and LTM: gains on buying leased aircraft or sale-and-leasebacks, FX on operating items, delay compensation (often undisclosed – derive an upper bound and say so), regulatory one-offs (ETS cases); after tax
+- [ ] Eight quarters plus the monthly traffic series (ASK y/y, load factor, unit revenue where given) with release dates; seasonality (Q3 share of the year's EBIT); Q4E built from the drivers so the first forecast year is 9M + Q4E in every scenario
+- [ ] Revenue by departure country (natural hedge) and the company's FX and fuel sensitivities with their date
+- [ ] Unit build: ASK × unit revenue per segment; costs per ASK (non-aircraft unit cost by its components, the fleet cost from the fleet model), never as % of revenue
+- [ ] Fuel deck against forwards: a dated Brent futures strip plus a crack spread that starts at today's level and normalises along a dated product curve (ULSD/HO or CME jet); show spot, curve, EIA/STEO and the model's path in one exhibit; consumption per ASK with the fleet mix; the hedge ladder (share and price) from the traffic reports; a calibrated non-price add-on per tonne (into-plane, regional premium, ETS, SAF, taxes); `META['commodity']="jet"`
+- [ ] Pass-through as an explicit, evidenced assumption (unit revenue vs fuel per ASK in a fuel shock year), separate from the long-run margin
+- [ ] Carbon and taxes: ETS (free allocation zero from 2026), SAF mandate steps, passenger taxes and airport charges – each only from the primary source; budget figures from search excerpts stay out of the model
+- [ ] Fleet table and order book: deliveries by year, commitments by year (NOK), owned vs sale-and-leaseback with the evidence; SLB rent from the IBR, term and residual (EST); redeliveries; owned D&A life
+- [ ] One lease basis end to end – state it on the valuation page; peers unlevered with debt on the same basis; show the other basis as a cross-check and say that it is not neutral when rent is cheaper than the WACC
+- [ ] Balance sheet: net debt from the last report rolled to year-end with every bridge item (seasonal working capital: customer prepayments unwind in Q4); hybrids/perpetuals and conversions in the share count; tax losses valued at realisable value in the bridge
+- [ ] Terminal value: RONIC = WACC; terminal EBIT margin argued against the company's underlying margins (post-reconstruction years only) and the peers' ten-year medians (collect them from the annual reports); TV share above 100 % of EV is normal with an order book – say why
+- [ ] Cost of capital: peers regressed on their home indices (n, standard error, R²), the company's own beta beside it, rf spot and its 3-month average, size premium by the house table, D/V on the lease basis; a DCF range over the defensible choices and the WACC the price implies
+- [ ] Kill criteria from the monthly traffic reports and the next report: RASK y/y, load factor vs last year for n months, CASK ex fuel guidance, hedge ratio with jet above a dated level, the competition decision with its date
+- [ ] Peers in two groups (low-cost/leisure; network) with the unit basis (per ASK / seat / passenger), stage length, lease basis and period in the table; multiples only inside a stated sane range
+- [ ] Scenarios as fuel-and-fare stories with capacity paths and a terminal margin each; probabilities with what they hinge on
+
 ### Banks
 - [ ] A bank model first (not in the toolkit): loans and deposits, NIM, fees, cost/income, loan losses, risk-weighted assets, CET1, payout
 - [ ] History: ten years of the above; the loss history through 2008-09 and 2015-16 (oil)

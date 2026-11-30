@@ -155,6 +155,17 @@ def _inputs_spec():
     for _k, _v in zip("abc", _cs):
         s.item(f"cogs_split_{_k}", f"COGS basis 2: share of last actual COGS (before grants) in segment {_k.upper()}", _v, fmt=F_PCT,
                note="Splits the last actual year's raw materials and energy across segments to give a cost per unit per segment (EST if not disclosed)")
+    # optional (only for cases that set them in MARKET; other cases keep their layout): an acquisition closing in the first forecast year,
+    # shares that count only from the second forecast year, and a segment that enters in a later forecast year
+    if "acq_fc1" in M:
+        s.item("acq_fc1", "Acquisition in the first forecast year: consideration (cash + shares) less net cash acquired", M["acq_fc1"], fmt=F_NUM, unit="NOKm",
+               note="Added to goodwill and to net debt at the end of the first forecast year (the share part is offset by 'Net equity raised')")
+    if "shares_issue_ye1" in M:
+        s.item("shares_issue_ye1", "Shares issued at the end of the first forecast year (in diluted shares, not in that year's EPS)", M["shares_issue_ye1"],
+               fmt=F_NUM1, unit="m", note="Included in the diluted share count for the valuation; EPS of the first forecast year uses the shares before the issue")
+    for _sg, (_i, _v) in (M.get("seg_entry") or {}).items():
+        s.item(f"seg_entry_{_sg}", f"Segment {_sg.upper()}: revenue in its first consolidated year (forecast year {_i + 1})", _v, fmt=F_NUM, unit="NOKm",
+               note="Segment mode: a segment with no revenue before enters at this value; later years grow with its volume and price/mix drivers")
 
 
 _inputs_spec()

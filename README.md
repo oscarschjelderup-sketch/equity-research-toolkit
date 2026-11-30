@@ -90,6 +90,12 @@ contractor with USD 2.3bn of net debt. A rig-by-rig build from the fleet status 
 cash break-even day rate, a finite-life run-off terminal value and NAV per transaction anchor drive the workbook (in USD); the report goes through
 the full gate. `LÆRDOM.md` records what the template should get for oil service and for non-NOK cases.
 
+The first airline is **Norwegian Air Shuttle ASA** (29 November 2026, [`examples/NAS`](examples/NAS)): a unit build (ASK × unit revenue, fuel from a dated
+futures curve, the Boeing order and its financing, the NLTG tour-operator deal as a fork) drives the workbook. Reviewed edition (30 Nov 2026, after a
+red-team review): DCF NOK 7.1 with the deal and 4.2 without, target NOK 8, SELL – and the build gate **failed** on the case gate (the reverse DCF's growth
+driver lies outside its grid), so the report in the folder is a labelled draft built with `--draft`.
+`LÆRDOM.md` records what the template should get for airlines.
+
 `docs/rapport/skalering.md` lists what a new company needs, what depends on the sector, and a checklist per sector
 (consumer, salmon, oil service, industrials and materials, banks).
 
