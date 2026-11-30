@@ -394,10 +394,16 @@ def quarter_preview(r):
     cons = (r.consensus().get("quarter") or {})
     rows = []
     est_note = ""
+    ytd = getattr(r.mod, "YTD", None) or {}
+    ytd_mode = bool(ytd) and nq > 1 and all(f"Q{i} {ny}" in q["rows"] for i in range(1, nq))
     if len(full_years) >= 1 and ny in r.col:
         yrs_used = full_years[-2:]
         est_note = (f"Our quarter EST = the full-year forecast for {ny}E × the average share of Q{nq} in the full year over {', '.join(map(str, yrs_used))} "
                     f"(a seasonality split of the annual model, not a separate quarterly forecast).")
+        if ytd_mode:
+            est_note = (f"Our quarter EST = the full-year forecast for {ny}E less the reported Q1–Q{nq - 1} {ny} ({ytd.get('period', 'year to date')}): "
+                        f"the model year is built as reported quarters plus one forecast quarter, so the preview and the model carry the same number. "
+                        f"EPS = net profit to shareholders for the quarter / shares.")
         for lab, key, kind in lines:
             fy = r.val(key, ny)
             shares = []
@@ -407,6 +413,11 @@ def quarter_preview(r):
                 if tot and qv is not None and key != "eps":
                     shares.append(qv / tot)
             est = fy * statistics.mean(shares) if (shares and isnum(fy)) else None
+            if ytd_mode and isnum(fy) and key != "eps":   # the year is partly reported: the quarter is the full year less what is booked
+                done = [(q["rows"].get(f"Q{i} {ny}") or {}).get(key) for i in range(1, nq)]
+                est = fy - sum(done) if all(isnum(x) for x in done) else None
+            if ytd_mode and key == "eps" and isnum(ytd.get("np_sh")) and isnum(r.val("np_sh", ny)) and isnum(r.val("shares", ny)):
+                est = (r.val("np_sh", ny) - ytd["np_sh"]) / r.val("shares", ny)
             if key == "eps" and est is None:
                 np_est = None
                 for rr in rows:
@@ -505,10 +516,15 @@ def deep_dives(r):
             parts.append(p(f"*{d['question']}*", "lead"))
         for t in d.get("text", []):
             parts.append(p(t))
-        exs = [_exhibit_from_spec(e) for e in d.get("exhibits", [])]
-        for j in range(0, len(exs), 2):
-            pair = exs[j:j + 2]
-            parts.append(cols(*pair) if len(pair) == 2 else pair[0])
+        exs = [(_exhibit_from_spec(e), bool(e.get("wide"))) for e in d.get("exhibits", [])]
+        buf = []                                   # narrow exhibits go two by two; an exhibit marked wide takes the full width
+        for ex_, wide in exs + [(None, True)]:
+            if wide or len(buf) == 2:
+                if buf:
+                    parts.append(cols(*buf) if len(buf) == 2 else buf[0])
+                buf = []
+            if ex_ is not None:
+                (parts.append(ex_) if wide else buf.append(ex_))
         im = d.get("into_model")
         if im:
             parts.append(box("Into the model", table(["Driver", "Value used", "Where in the model"], [[md(a), md(b), esc(c)] for a, b, c in im],
@@ -666,6 +682,10 @@ def valuation(r):
                     range_bars(rows, H["price"], H["tp"], size=(4.6, 2.9)), "Case model (DCF, sensitivity, scenarios); peer multiples from the data module (Yahoo Finance)",
                     _src_date(r))
     parts.append(cols(box("From value to target", fv), chart, widths=["36%", "64%"]))
+    # case exhibits for the valuation (e.g. a sum of the parts with and without each non-operating item) – optional
+    vex = [_exhibit_from_spec(e) for e in (r.rep.get("valuation_exhibits") or [])]
+    for e in vex:
+        parts.append(e)
     # reverse DCF
     rd_rows = [["Final-year EBIT adj. margin", pct(rev_["m_last"]), pct(rev_["m_last_ours"]), pp(rev_["m_last_ours"] - rev_["m_last"]) if isnum(rev_["m_last"]) else "–", pct(rev_["m_ref"])],
                ["Revenue CAGR to the final year", pct(rev_["cagr"]), pct(rev_["cagr_ours"]), pp(rev_["cagr_ours"] - rev_["cagr"]) if isnum(rev_["cagr"]) else "–", pct(rev_["cagr_ref"])],
@@ -884,7 +904,7 @@ def unknowns(r, gate):
     wi, wpath = r.whatif()
     if wi:
         base = wi.get("Base case") or next(iter(wi.values()))
-        items = [(k, v) for k, v in wi.items() if k != "Base case"]
+        items = [(k, v) for k, v in wi.items() if k != "Base case" and not k.startswith("_")]
         items.sort(key=lambda kv_: -abs((kv_[1].get("dcf") or 0) - (base.get("dcf") or 0)))
         wrows = [[md(k), nok(v.get("dcf"), 1), nok(v.get("dcf", 0) - base.get("dcf", 0), 1), nok(v.get("tp")), _tag(v.get("rating", ""), _rating_cls(v.get("rating", "")))]
                  for k, v in items]

@@ -34,7 +34,7 @@ def kill_list_of(mod, case: str, model_date) -> dict:
     """KILL (workbook rows with thresholds) and KILL_TEXT (criteria the rows cannot carry) of a data module as one
     machine-readable list: label, row key, direction, threshold, buffer, format and the sentence."""
     rows = []
-    for lab, key, direction, th, buf, kind in getattr(mod, "KILL", []) or []:
+    for lab, key, direction, th, buf, kind, *_opt in getattr(mod, "KILL", []) or []:
         if th is None:
             continue
         val = f"{th * 100:.1f} %" if kind == "pct" else f"{th:.2f}x"

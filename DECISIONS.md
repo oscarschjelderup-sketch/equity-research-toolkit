@@ -266,3 +266,36 @@ the exhibit says the case must explain why, and the build gate marks the line `[
 the case may be the exception, and the report is where it says so. SATS (2 Nov estimates): +5.7 % a year, real
 +3.6 %, 59 % of companies did at least as much – no flag. The dashboard runs the same check against the Oslo Børs
 store as a second reference class (oslo-quant D47).
+
+## 2026-11-27 – Elkem second edition: the first edition rebuilt after review, and five template changes so it cannot happen again
+
+Three reviews of the first Elkem edition (sell-side, corporate finance, facts since 3 Nov; private working files) found three fatal errors – 2026E
+contradicted the nine months already reported, the forecast balance sheet still held Silicones, the scenarios moved costs with revenue – plus a
+what-if file carried over from SATS and a kill criterion breached before publication. The advisor's decisions were implemented on branch
+`case-elkem-2`; where a reviewer and the source disagreed the source was used (examples/ELKEM/LÆRDOM.md §4).
+
+- **Result.** Price NOK 31.32 (27 Nov 2026 close), DCF NOK 47.0 → **25.8**, target 48 → **28**, BUY → **SELL** (expected total return −11 %
+  against Ke 10.1 %). The bridge is a model run per change (verify_dcf.py replica, cumulative, reconciling to the Excel DCF): leases +2.8, 2026E as
+  9M + Q4E +3.9, costs per tonne −1.0, Silicon price −1.3, Silicon volume −3.8, unit costs −2.5, FA/Carbon −0.8, D&A/capex/NWC −1.9, CO2
+  compensation 50 % after 2030 −7.6, WACC 8.5 % −2.7, non-operating items −6.8, dates/market +0.5 (price 27 Nov). Scenarios 5.7 / 25.8 / 50.7 (30/45/25 %).
+- **The case gate.** At the 26 Nov close (30.20) the case gate failed: the final-year margin gap to the market was 0.94pp (rule ≥ 1pp). Nothing in
+  the model was changed for it. The session was interrupted and finished on Sun 29 Nov; the report (model date 29 Nov) uses the last close,
+  27 Nov (31.32), by the same convention as the first edition, and the gate PASSED (margin gap −1.2pp, DCF −18 % vs price; verify, audit, what-if check C3 and stress all ok – gate.json, 29 Nov 2026). The margin variant is thin either way and the report says so: the view that remains is about the discount rate, the balance sheet and
+  the CO2 compensation after 2030.
+- **Template changes, all backwards compatible (zero/one defaults; SATS and the example rebuilt with identical DCF and target: 54.42/58 and
+  139.11/146):** (1) Inputs 7 first-forecast-year items – `netfin_fc1`, `special_fc1`, `eq_other_fc1`, `other_cf_fc1`, `ncl_chg_fc1` – with
+  other non-current assets absorbing the balance and the cash flow showing the outside-FCFF cash under acquisitions/disposals; (2) COGS basis 2:
+  cost per unit per segment (last actual COGS split by `ENGINE['cogs_split']`) × volume with a unit-cost inflation driver, and a `grant` driver row
+  credited to COGS; (3) `SCENARIO_PATHS` – Drivers section G with per-year bear/bull paths that replace the base path for any driver (applied before
+  the fix_real branch); (4) `WACC_INPUTS['beta_peers']` – a subset of peers for the beta median, the others shown as excl.; (5) a 7th element on
+  KILL rows with a dated latest observation; `MARKET['w_dcf']`; deep-dive exhibits marked `wide`; `valuation_exhibits` in the report; the quarter
+  preview = full year less the reported quarters when the case has a `YTD` block.
+- **Process checks (the three fatal errors as checks):** audit C1 (first forecast year vs year to date), C2 (forecast equity vs the last reported
+  equity), C4 (kill criteria breached at publication, or a 0 that is probably missing) – FLAG when wrong, WARN when the input is missing and the
+  balance sheet is inside the first forecast year (SATS now shows two WARNs: it has no YTD block and no `equity_q`), N/A otherwise; and gate item
+  C3 – the what-if file carries `_meta.case`; a file from another case, or a run the text cites (`whatif_cited`) that is missing, fails the gate;
+  runs that change nothing are flagged. `whatif_runs.py` reads `WHATIF_RUNS` from the data module (a small operation language) and keeps the
+  built-in SATS list otherwise. `stress_test.py` #4 uses `META['margin_hist_ebit_adj']` when the workbook has fewer than three history years.
+  Tests: `tests/test_review_checks.py` (7), the audit test now expects 33 checks.
+- **Judgement calls left to Oscar** (andre_utgave.md): the held-for-sale haircut, the CO2 compensation after 2030, the kill thresholds, whether to
+  log a new view. Nothing was written to the judgement log or the research book; the build was run with `--no-publish`.

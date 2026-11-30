@@ -50,6 +50,11 @@ def forecast(mode, dm=0.0, dg=0.0):
     lease = -d["lease_pay"][-1]
     nwc_prev = d["inv"][-1] + d["rec"][-1] + d["oca"][-1] - d["pay"][-1] - d["ocl"][-1]
     R_prev = sum(rev.values())
+    cmode = ex.ENGINE.get("cogs_mode", 1)
+    grant = B.get("grant") or [0.0] * 8
+    g_hist = (d.get("grant") or [None])[-1] or 0.0
+    split = dict(zip(SEG, ex.ENGINE.get("cogs_split", (1 / 3, 1 / 3, 1 / 3))))
+    unit = {s: (-d["cogs"][-1] + g_hist) * split[s] / vol[s] if vol[s] else 0.0 for s in SEG}
     o = {k: [] for k in ["rev", "ebit", "ebitdaal", "nopat", "capex", "fcff", "net_inv", "loc", "tax"]}
     for i in range(8):
         opened, L_tot, newc, newf = 0.0, 0.0, 0.0, 0.0
@@ -85,7 +90,12 @@ def forecast(mode, dm=0.0, dg=0.0):
         pers_fix *= (1 + cpi) * (1 + fix_real)
         oth_fix *= (1 + cpi) * (1 + fix_real)
         lease = lease * (1 + cpi) * (1 + grow) if mode == 2 else R * B["lease"][i]
-        costs = R * B["cogs"][i] + pers_fix + R * B["pers_var"][i] + oth_fix + R * (B["oth_var"][i] - dm) + lease
+        if cmode == 2:
+            unit = {s: u * (1 + (B.get("ucost") or [0.0] * 8)[i]) for s, u in unit.items()}
+            cogs_ = sum(unit[s] * vol[s] for s in SEG) - grant[i]
+        else:
+            cogs_ = R * B["cogs"][i] - grant[i]
+        costs = cogs_ + pers_fix + R * B["pers_var"][i] + oth_fix + R * (B["oth_var"][i] - dm) + lease
         eal = R - costs
         da = R * B["da"][i]
         ebit = eal - da
@@ -102,7 +112,8 @@ def forecast(mode, dm=0.0, dg=0.0):
 
 
 def wacc_ke():
-    bu = statistics.median([(0.67 * p[10] + 0.33) / (1 + (1 - p[12]) * p[11]) for p in ex.PEERS])
+    bp = ex.WACC_INPUTS.get("beta_peers")
+    bu = statistics.median([(0.67 * p[10] + 0.33) / (1 + (1 - p[12]) * p[11]) for p in ex.PEERS if bp is None or p[0] in bp])
     w = ex.WACC_INPUTS
     dv = w["target_dv"]
     bl = bu * (1 + (1 - ex.TERMINAL["tax"]) * dv / (1 - dv))

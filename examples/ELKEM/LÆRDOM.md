@@ -55,3 +55,33 @@ Andre observasjoner:
    direkte i stedet for `META['commodity_deck']`, og som rapporten tegner som «spot – kurve – vår bane».
 3. En «perimeterhistorikk»-eksponent i selskapsoversikten (punkt 1).
 4. Oppkjøp/salg i første prognoseår (Iceland, Roussillon) som kontant- og EV-effekt med dato.
+
+## 4. What the review of 27 Nov found (second edition, 27 November 2026)
+
+Three reviewers read the first edition three weeks after it was built (sell-side, corporate finance, facts since 3 Nov). Their
+verdict: well sourced on the facts, not ready for committee. Three errors would have stopped publication, and none of them was a
+judgement – each was a number that did not match a document the case itself cited.
+
+| # | Fatal error | Why the gate did not catch it | What catches it now |
+|---|---|---|---|
+| F1 | **2026E did not match the nine months already reported**: net profit 306 against 645 already earned (FX gains of 664 not in the model), Q4 EBITDA 407 from a seasonality split against a "stable" guide on 554 | The workbook has no notion of "year to date"; the first forecast year was a full forecast | `YTD` block in the data module; Inputs 7 `netfin_fc1` / `special_fc1` for what is already booked; audit **C1** compares the year with the year to date (FLAG if the rest of the year is negative or far from the run-rate, WARN if the balance sheet is inside the forecast year and no YTD is given); the quarter preview is FY − reported quarters |
+| F2 | **The forecast balance sheet still contained Silicones**: 2026E equity 26.0bn against 13.0bn reported, BVPS 71.6, P/B 0.4x on one page and 0.9x on another | `other_nca` and `deftax` are held flat; the 11 826 capital decrease was nowhere | Inputs 7 `eq_other_fc1`, `other_cf_fc1`, `ncl_chg_fc1` (other non-current assets absorb the balance); `MARKET['equity_q']`; audit **C2** (FLAG if the forecast equity is more than 15 % from the reported equity plus the rest-of-year profit) |
+| F3 | **Scenarios were ±pp on every division with COGS in % of revenue** – the case's own per-tonne thesis was not in the bear or the bull, and the bear ended at a 0 % margin valued as a going concern | `_unit_cost_build()` sat outside Excel and fed a fixed % path; SCENARIO_ADJ is scalar and common to all segments | COGS basis 2 in the workbook (cost per unit per segment × volume, with a `grant` row for the CO2 compensation) and `SCENARIO_PATHS` (Drivers G: per-year bear/bull paths for any driver) |
+
+Majors and the rest, in one line each (implemented unless marked):
+
+- **The what-if file was SATS's** (four fitness-club runs, identical to base): `WHATIF_RUNS` in the data module; the file carries a `_meta` case tag; gate check **C3** fails a file from another case or a cited run that is missing, and flags runs that change nothing.
+- **A kill criterion was breached before publication** (Silicon margin < 5 % in H1 2026) and two were unmeasurable (missing values printed as 0 %): KILL rows take a dated latest observation (7th element); `KILL_OBS` gives the audit the division observations; audit **C4** flags a criterion already breached and warns on a 0 that is probably missing.
+- Leases (E1: 172 was consolidated, 96 continuing), historical multiples on the pre-redemption share count (E2: blanked), equity-accounted 243 double counted (E7), allowances pre-tax (E5), minorities at book (E6), held for sale at book (M2), current debt 1.9bn not 0.9bn (E4/M12), site count (E15), grants receivable 774 (E16), free float (E17), RONIC labelled as a Silicon-recovery assumption (E18), "controlling shareholder" language removed (M8), peers no longer weighted (E9/M11), CO2 compensation as its own row (M4).
+- **Rejected or changed by the source:** review 1 proposed Silicon volume −8 % (accepted) but unit costs ≥3 % "from 9M COGS per tonne +3.8 %" – on the full year 2026E the group's cost per tonne before the grant rises 1.5 % and per division it falls 1.2 % (mix: Silicon sold more tonnes); +3 % is used for 2027 on the cost evidence of November, not on 9M. Review 2's NCI of 680 and review 1's 900 are both capitalised-earnings guesses; the model uses the minorities' 8 % profit share at the group's own DCF (810). Allowances "sheltered by tax losses" is rejected: the Norwegian losses (gross 5 722) are a recognised deferred tax asset that would otherwise shelter operating profit, which the model taxes in full (AR-25 note 16).
+- **Not done:** a liquidation or closure floor for the bear (the bear keeps Elkem at the trough margin in real terms instead – see `SCENARIO_PATHS`); Silicon sales to the former Silicones plants (not disclosed); the "loan agreements other than bank" of 1.3bn (not described); a verified GFEX quote (the automated read was refused – review 3's figure is used and marked).
+
+What it teaches, for the next case:
+
+1. **Reconcile the first forecast year to the year to date before anything else.** A Q3 report is nine months of the forecast year; a model that cannot say "9M + Q4" will contradict the report it cites.
+2. **A balance sheet that is held flat must be rebased after a restructuring.** The DCF did not care (invested capital excludes the lines), so nothing failed – the reader did.
+3. **Costs must be per unit in the scenarios too, or the scenarios contradict the thesis.** The per-tonne build has to live in the workbook, not in a Python function that feeds a percentage.
+4. **Template files carried over from another case must be tagged.** A what-if file is code output; it needs its case written into it.
+5. **Kill criteria are written at a trough; check them against the trough.** A threshold the last two quarters already breach is not a kill criterion.
+6. **Policy money is not margin.** 28 % of 2025 EBITDA was CO2 compensation; the reverse DCF called 2025 a trough margin. A grant gets its own row and its own what-ifs.
+7. **The case gate can fail for an honest reason.** With everything corrected, the second edition's final-year margin sits within about 1pp of what the price implies (see DECISIONS.md 2026-11-27): the view that remains is about the discount rate, the balance sheet and the CO2 compensation, not the margin.

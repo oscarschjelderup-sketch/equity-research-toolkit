@@ -32,6 +32,7 @@ def main():
     mb_inputs.HIST.layout()
     mb_inputs.DRV_BASE.layout()
     mb_inputs.DRV_LIVE.layout()
+    mb_inputs.DRV_PATH.layout()
     mb_model.MODEL.layout()
     mb_fin.OUTPUT.layout()
     mb_fin.ANALYSIS.layout()

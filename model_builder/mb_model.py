@@ -90,7 +90,20 @@ def _model_spec():
     # ------------------------------------------------------------------ 2
     t.section("2. Earnings build – from revenue to net profit")
     t.row("is_rev", "Total revenue", "NOKm", bold=True, hist=m("{rev}"), fc=m("{rev}"))
-    t.row("cogs", "Cost of goods sold", "NOKm", hist=HL("cogs"), fc=m("-{is_rev}*<cogs>"))
+    t.row("vol_tot", "Total volume, all segments", "#", fmt=F_NUM1, italic=True, indent=1,
+          hist=m("{vol_a}+{vol_b}+{vol_c}"), fc=m("{vol_a}+{vol_b}+{vol_c}"), note="Used by the cost-per-unit COGS basis (Inputs 7)")
+    t.row("grant", "Grants credited to COGS (e.g. CO2 compensation)", "NOKm", italic=True, indent=1,
+          hist=lambda c, p, i: f"=N(Hist!{c}{ROWS[('Hist', 'grant')]})", fc=m("<grant>"), note="A driver row of its own (Drivers A), not a cost share")
+    for s_ in "abc":
+        t.row(f"ucost_{s_}", (lambda s_=s_: f'="COGS before grants per unit – "&{I("seg_" + s_)}'), "NOK '000", fmt=F_NOK, italic=True, indent=1,
+              hist=m(f"IF({{vol_{s_}}}=0,0,(-{{cogs}}+{{grant}})*@cogs_split_{s_}/{{vol_{s_}}})"), fc=m(f"[ucost_{s_}]*(1+<ucost>)"),
+              note="Last actual COGS split by Inputs 7; grows with unit-cost inflation (Drivers A), not with the sales price" if s_ == "a" else None)
+    t.row("ucost", "COGS before grants per unit of volume – all segments", "NOK '000", fmt=F_NOK, italic=True, indent=1,
+          hist=m("IF({vol_tot}=0,0,(-{cogs}+{grant})/{vol_tot})"),
+          fc=m("IF({vol_tot}=0,0,({ucost_a}*{vol_a}+{ucost_b}*{vol_b}+{ucost_c}*{vol_c})/{vol_tot})"))
+    t.row("cogs", "Cost of goods sold", "NOKm", hist=HL("cogs"),
+          fc=m("IF(@cogs_mode=2,-({ucost_a}*{vol_a}+{ucost_b}*{vol_b}+{ucost_c}*{vol_c}),-{is_rev}*<cogs>)+{grant}"),
+          note="Basis 1: % of revenue; basis 2: cost per unit x volume. Grants are added back in both")
     t.row("gp", "Gross profit", "NOKm", bold=True, line=True, hist=m("{is_rev}+{cogs}"), fc=m("{is_rev}+{cogs}"))
     t.row("gm", "Gross margin", "%", fmt=F_PCT, italic=True, hist=m("{gp}/{is_rev}"), fc=m("{gp}/{is_rev}"))
     t.blank()
@@ -135,7 +148,8 @@ def _model_spec():
     t.blank()
     t.sub("Reconciliation to reported EBIT (IFRS 16)")
     t.row("special", "Impairments and special items", "NOKm", hist=HL("special"),
-          fc=lambda c, p, i: 0, input_fc=True, note="Forecast normally zero – enter known one-offs in the yellow cells")
+          fc=lambda c, p, i: (f"={I('special_fc1')}" if i == 0 else 0), input_fc=True,
+          note="Forecast normally zero – enter known one-offs in the yellow cells; first year from Inputs 7")
     t.row("rou_dep", "Depreciation – right-of-use assets", "NOKm", hist=HL("rou_dep"),
           fc=m("{lease}*(1-<lint>)"))
     t.row("ebit", "EBIT (reported, IFRS 16)", "NOKm", bold=True, line=True,
@@ -143,7 +157,8 @@ def _model_spec():
     t.row("ebit_m", "EBIT margin (reported)", "%", fmt=F_PCT, italic=True, hist=m("{ebit}/{is_rev}"), fc=m("{ebit}/{is_rev}"))
     t.blank()
     t.row("netfin", "Net financial items excl. leases", "NOKm", hist=HL("netfin"),
-          fc=m("-[nibd]*IF([nibd]>0,<rdebt>,<rcash>)"), note="Interest on opening net debt (avoids circularity)")
+          fc=lambda c, p, i, f_=m("-[nibd]*IF([nibd]>0,<rdebt>,<rcash>)"): f_(c, p, i) + (f"+{I('netfin_fc1')}" if i == 0 else ""),
+          note="Interest on opening net debt (avoids circularity); first year plus one-offs already booked (Inputs 7)")
     t.row("lease_int", "Interest on lease liabilities", "NOKm", hist=HL("lease_int"), fc=m("{lease}*<lint>"))
     t.row("pbt", "Profit before tax", "NOKm", bold=True, line=True,
           hist=m("{ebit}+{netfin}+{lease_int}"), fc=m("{ebit}+{netfin}+{lease_int}"))
@@ -202,7 +217,7 @@ def _model_spec():
     t.row("div_paid", "Dividends paid", "NOKm", hist=HL("div_paid"), fc=m("-[dps]*[shares]"),
           note="Dividend for year t-1 is paid in year t")
     t.row("nibd_pre", "NIBD before buybacks", "NOKm", italic=True, indent=1,
-          fc=lambda c, p, i, f_=m("[nibd]-({fcff}+({netfin}+{special})*(1-<tax>))-{div_paid}"): f_(c, p, i) + (f"-{I('eq_issue')}" if i == 0 else ""),
+          fc=lambda c, p, i, f_=m("[nibd]-({fcff}+({netfin}+{special})*(1-<tax>))-{div_paid}"): f_(c, p, i) + (f"-{I('eq_issue')}-{I('other_cf_fc1')}" if i == 0 else ""),
           note="Opening NIBD less free cash flow to equity plus dividends; less net equity raised (Inputs 7) in the first forecast year")
     t.row("bb_price", "Assumed buyback price", "NOK", fmt=F_NOK, italic=True, indent=1,
           fc=lambda c, p, i: f"={I('price')}*(1+{DR('bb_g')})^{i + 1}", note="Current share price grown at the rate on Drivers E")
@@ -219,10 +234,13 @@ def _model_spec():
     t.blank()
     t.row("rou", "Right-of-use assets", "NOKm", hist=HL("rou"), fc=m("[rou]+{leases}-[leases]"),
           note="Moves with lease liabilities (new leases add to both sides)")
-    t.row("other_nca", "Other non-current assets", "NOKm", hist=HL("other_nca"), fc=m("[other_nca]"), note="Held flat")
-    t.row("deftax", "Deferred tax and other non-current liabilities", "NOKm", hist=HL("deftax"), fc=m("[deftax]"),
-          note="Held flat")
-    t.row("equity", "Equity to shareholders (book)", "NOKm", hist=HL("equity"), fc=lambda c, p, i, f_=m("[equity]+{np_sh}+{div_paid}+{buyback}"): f_(c, p, i) + (f"+{I('eq_issue')}" if i == 0 else ""))
+    t.row("other_nca", "Other non-current assets", "NOKm", hist=HL("other_nca"),
+          fc=lambda c, p, i, f_=m("[other_nca]"): f_(c, p, i) + (f"+{I('eq_other_fc1')}-{I('other_cf_fc1')}+{I('ncl_chg_fc1')}" if i == 0 else ""),
+          note="Held flat; in the first forecast year it absorbs the balance of Inputs 7 (equity movements, cash outside FCFF, liabilities)")
+    t.row("deftax", "Deferred tax and other non-current liabilities", "NOKm", hist=HL("deftax"),
+          fc=lambda c, p, i, f_=m("[deftax]"): f_(c, p, i) + (f"+{I('ncl_chg_fc1')}" if i == 0 else ""),
+          note="Held flat; first forecast year plus the change on Inputs 7")
+    t.row("equity", "Equity to shareholders (book)", "NOKm", hist=HL("equity"), fc=lambda c, p, i, f_=m("[equity]+{np_sh}+{div_paid}+{buyback}"): f_(c, p, i) + (f"+{I('eq_issue')}+{I('eq_other_fc1')}" if i == 0 else ""))
     t.row("min_bs", "Minority interests (book)", "NOKm", hist=HL("min_bs"), fc=m("[min_bs]-{min_pl}"))
     t.row("roe", "Return on equity", "%", fmt=F_PCT, italic=True, hist_from=1,
           hist=m("{np_sh}/AVERAGE([equity],{equity})"), fc=m("{np_sh}/AVERAGE([equity],{equity})"))
@@ -514,7 +532,11 @@ def write_wacc(wb):
         put(ws, f"J{r}", f"=0.67*I{r}+0.33", fmt=F_FAC)
         put(ws, f"K{r}", pr[11], fmt=F_PCT)
         put(ws, f"L{r}", pr[12], fmt=F_PCT)
-        put(ws, f"M{r}", f"=IF({blume}=1,J{r},I{r})/(1+(1-L{r})*K{r})", fmt=F_FAC)
+        _bp = ex.WACC_INPUTS.get("beta_peers")      # optional subset for the beta median (e.g. the cyclical peers); others shown as excl.
+        if _bp is None or pr[0] in _bp:
+            put(ws, f"M{r}", f"=IF({blume}=1,J{r},I{r})/(1+(1-L{r})*K{r})", fmt=F_FAC)
+        else:
+            put(ws, f"M{r}", "excl.", kind="note", italic=True, align="right")
     n_ = len(ex.PEERS)
     r = top + n_ + 1
     put(ws, f"G{r}", "Median", kind="label", bold=True)
