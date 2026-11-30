@@ -388,8 +388,11 @@ def quarter_preview(r):
     parts = []
     # seasonality: share of each quarter in the full year, averaged over the full years available
     full_years = sorted({int(l_.split()[1]) for l_ in labels if all(f"Q{i} {l_.split()[1]}" in q["rows"] for i in (1, 2, 3, 4))})
-    lines = [("Revenue", "rev", "n"), ("EBITDA reported", "ebitda", "n"), ("EBITDA after leases", "ebitdaal", "n"), ("EBIT adj.", "ebit_adj", "n"),
-             ("Net profit", "np", "n"), ("EPS (NOK)", "eps", "n2")]
+    lines = q.get("preview_lines") or [("Revenue", "rev", "n"), ("EBITDA reported", "ebitda", "n"), ("EBITDA after leases", "ebitdaal", "n"),
+                                       ("EBIT adj.", "ebit_adj", "n"), ("Net profit", "np", "n"), ("EPS (NOK)", "eps", "n2")]
+    # opt-in (QUARTERS['q4_residual']): when the quarter to preview closes a year whose first three quarters are reported, our quarter is the
+    # full-year model less those quarters – the same Q4 as the model and the text, instead of a seasonality split
+    resid = bool(q.get("q4_residual")) and nq == 4 and all(f"Q{i} {ny}" in q["rows"] for i in (1, 2, 3))
     ya = f"Q{nq} {ny - 1}"
     cons = (r.consensus().get("quarter") or {})
     rows = []
@@ -400,10 +403,15 @@ def quarter_preview(r):
         yrs_used = full_years[-2:]
         est_note = (f"Our quarter EST = the full-year forecast for {ny}E × the average share of Q{nq} in the full year over {', '.join(map(str, yrs_used))} "
                     f"(a seasonality split of the annual model, not a separate quarterly forecast).")
+        # two opt-ins for the same idea (integration 2026-11-30): a YTD block in the data module (Elkem; any quarter, EPS from YTD np_sh)
+        # takes precedence; QUARTERS['q4_residual'] (Europris, Borr, NAS; Q4 only) applies when there is no YTD block
         if ytd_mode:
             est_note = (f"Our quarter EST = the full-year forecast for {ny}E less the reported Q1–Q{nq - 1} {ny} ({ytd.get('period', 'year to date')}): "
                         f"the model year is built as reported quarters plus one forecast quarter, so the preview and the model carry the same number. "
                         f"EPS = net profit to shareholders for the quarter / shares.")
+        elif resid:
+            est_note = (f"Our quarter EST = the full-year forecast for {ny}E less the reported Q1-Q3 {ny} (the explicit Q4 that closes the model's "
+                        f"first forecast year).")
         for lab, key, kind in lines:
             fy = r.val(key, ny)
             shares = []
@@ -418,6 +426,9 @@ def quarter_preview(r):
                 est = fy - sum(done) if all(isnum(x) for x in done) else None
             if ytd_mode and key == "eps" and isnum(ytd.get("np_sh")) and isnum(r.val("np_sh", ny)) and isnum(r.val("shares", ny)):
                 est = (r.val("np_sh", ny) - ytd["np_sh"]) / r.val("shares", ny)
+            if resid and not ytd_mode:
+                part = [q["rows"][f"Q{i} {ny}"].get(key) for i in (1, 2, 3)]
+                est = fy - sum(part) if (isnum(fy) and all(isnum(x) for x in part)) else None
             if key == "eps" and est is None:
                 np_est = None
                 for rr in rows:
@@ -645,19 +656,29 @@ def _peer_group_ranges(r, H):
     bridge = H["ev"] - H["mcap"]
     sh = H["shares_dil"]
     rows, trows = [], []
+    by = r.market().get("peer_year_by")                       # opt-in: the multiple column and metric year per multiple, as on the Comps sheet
     for g, members in groups.items():
         sel = [pz for pz in peers if pz[0] in members]
         if not sel:
             continue
         for lab, idx, metric, per_share in (("EV/EBITDA", 5, ebitdaal, False), ("EV/EBIT", 6, ebit, False), ("P/E", 7, eps, True)):
-            vals = [pz[idx][1] for pz in sel if isnum(pz[idx][1])]
+            col, br = 1, bridge
+            if by is not None:
+                ky = {"EV/EBITDA": "evebitda", "EV/EBIT": "evebit", "P/E": "pe"}[lab]
+                col = int(by.get(ky, r.c("Inputs", "peer_year", 2))) - 1
+                metric = r.val({"EV/EBITDA": "pm_ebitda", "EV/EBIT": "pm_ebit", "P/E": "eps"}[lab], r.first_fc + col, "Analysis")
+                if lab != "P/E":
+                    br = -r.c("Comps", "bridge")                      # the Comps sheet's bridge on the peer lease basis
+            vals = [pz[idx][col] for pz in sel if isnum(pz[idx][col])]
             if len(vals) < 2 or not isnum(metric):
-                rows.append((f"{g} – {lab} {r.ylabel(yr)}", None, None, None))
+                if by is None:
+                    rows.append((f"{g} – {lab} {r.ylabel(yr)}", None, None, None))
                 continue
             lo, mdn, hi = min(vals), statistics.median(vals), max(vals)
-            conv = (lambda m: m * metric) if per_share else (lambda m: (m * metric - bridge) / sh)
-            rows.append((f"{g} – {lab} {r.ylabel(yr)}", conv(lo), conv(mdn), conv(hi)))
+            conv = (lambda m: m * metric) if per_share else (lambda m, br=br: (m * metric - br) / sh)
+            rows.append((f"{g} – {lab} {r.ylabel(r.first_fc + col) if by is not None else r.ylabel(yr)}", conv(lo), conv(mdn), conv(hi)))
             trows.append([esc(g), esc(lab), str(len(vals)), mult(lo), mult(mdn), mult(hi), nok(conv(lo)), nok(conv(mdn)), nok(conv(hi))])
+    rows += [tuple(x) for x in (r.rep.get("valuation_extra_rows") or [])]       # opt-in rows from the case text (e.g. own trading history)
     sc = r.scenarios()
     rows.append(("DCF – bear to bull", sc["bear"]["value"], sc["base"]["value"], sc["bull"]["value"]))
     waccs, gs, grid = r.sens1()
@@ -757,7 +778,8 @@ def valuation(r):
                              table([esc(h) for h in hdr], prow, widths=["20%", "4%", "9%"] + ["8.4%"] * 8),
                              r.market().get("cons_note", "Yahoo Finance"), _src_date(r)))
         if trows:
-            parts.append(exhibit(f"Implied value per share by peer group – {r.ylabel(yr)} metrics on the group's NTM multiples",
+            parts.append(exhibit((f"Implied value per share by peer group – multiples and metric years as on the Comps sheet" if r.market().get("peer_year_by") is not None
+                                  else f"Implied value per share by peer group – {r.ylabel(yr)} metrics on the group's NTM multiples"),
                                  table(["Group", "Multiple", "n", "Min", "Median", "Max", "Value @ min", "Value @ median", "Value @ max"], trows, left=(1,)),
                                  "Case model; peer multiples from Yahoo Finance (data module)", _src_date(r)))
     if peers:
@@ -765,9 +787,10 @@ def valuation(r):
         for pz in peers:
             name, ctry, mcap, ev, evs, evebitda, evebit, pe, margin, growth, beta, de, tax = pz[:13]
             bu = beta / (1 + (1 - tax) * de) if all(isnum(v) for v in (beta, de, tax)) else None
-            brows.append([esc(name), esc(ctry), num(beta, 2), pct(de, 0), pct(tax, 0), num(bu, 2)])
+            brows.append([esc(name), esc(ctry), num(beta, 2), pct(de, 0), pct(tax, 0), num(bu, 2)]
+                         + ([num((0.67 * beta + 0.33) / (1 + (1 - tax) * de), 2) if bu is not None else "–"] if r.market().get("beta_blume_column") else []))
         parts.append(exhibit("Peer betas – raw, debt-to-equity and unlevered (Blume-adjusted median feeds the WACC)",
-                             table(["Peer", "Ctry", "Raw beta (5y monthly)", "D/E", "Tax", "Unlevered beta"], brows), r.market().get("beta_note", "Yahoo Finance"), _src_date(r)))
+                             table(["Peer", "Ctry", "Raw beta (5y monthly)", "D/E", "Tax", "Unlevered beta"] + (["Unlevered, Blume-adjusted (feeds the WACC)"] if r.market().get("beta_blume_column") else []), brows), r.market().get("beta_note", "Yahoo Finance"), _src_date(r)))
     # own history multiples
     hy = _hist_years(r) or _yrs(r, r.years[0], r.last_act)
     px_ye = r.row("price_ye", hy, "Hist")
