@@ -29,7 +29,7 @@ The workbook is an FCFF model with a location engine (units × volume per mature
 | Sector | What differs | What the toolkit has | What is missing |
 |---|---|---|---|
 | **Salmon** (MOWI, SALM, LSG, GSF, BAKKA) | Volume = harvest tonnes by region; price = NASDAQ salmon index / contract share; cost per kg (feed, biology); the resource-rent tax (25 % effective on top of 22 %) changes the tax line and the value of Norwegian volumes; biology (mortality, ISA, lice) is the kill criterion; EV/kg is the sector multiple | `META['sector']="salmon"` triggers the tax check (`audit.py` A16, `stress_test.py` adds a +15pp tax stress); the segment build takes tonnes × price | A price deck (forward curve vs spot) as a driver with its source; cost per kg by region in the history; EV/kg and P/NAV of licences in the valuation; a biology block in the deep dives |
-| **Oil service** (SUBC, AKSO, TGS, DOFG, ODL, BORR) | Revenue = backlog conversion + book-to-bill; utilisation and day rates per asset class; capex cycles and fleet renewal; the oil price is the macro driver; EBITDA less maintenance capex; peers on EV/EBITDA and backlog coverage | Segment build with volume (days / vessels) × price (day rate); `META['commodity']` for the commodity check; the oil-sensitivity study in oslo-quant for the beta | Backlog and order intake as drivers with the history; a utilisation/day-rate table per asset class; a Brent deck vs forwards (audit B22-style check exists for the deck); fleet age and newbuild commitments in capital allocation |
+| **Oil service** (SUBC, AKSO, TGS, DOFG, ODL, BORR – done 29 Nov 2026) | Revenue = backlog conversion + book-to-bill; utilisation and day rates per asset class; capex cycles and fleet renewal; the oil price is the macro driver; EBITDA less maintenance capex; peers on EV/EBITDA and backlog coverage | Segment build with volume (days / vessels) × price (day rate); `META['commodity']` for the commodity check; the oil-sensitivity study in oslo-quant for the beta | Backlog and order intake as drivers with the history; a utilisation/day-rate table per asset class; a Brent deck vs forwards (audit B22-style check exists for the deck); fleet age and newbuild commitments in capital allocation |
 | **Bank** (DNB, SRBNK, SB1NO, NONG) | No FCFF: net interest income, loan growth, NIM, cost/income, loan losses, CET1 and the payout constraint; valuation by justified P/B (ROE − g)/(COE − g) and dividend discount; the kill criterion is the loss ratio or CET1 headroom | Nothing in the workbook (ANALYSE.md 1.2 lists the bank template as future work); the dashboard's light cases use justified P/B | A bank data module and workbook (balance-sheet-driven P&L, capital, payout), a bank valuation sheet; the report template works once the model exists (the sections are the same, the valuation exhibits change) |
 | **Consumer / retail / services** (SATS, OUTLT, EPR, KID, ORK, XXL) | Units, like-for-like, price/mix, gross margin and own brands, store economics, working capital; the template was built on it | Everything: location engine, SOTP by concept, store-economics and capital-allocation slides, two full reports | Per company: the quarterly store, a price tracker, competitor tables with visit dates |
 
@@ -54,13 +54,22 @@ The workbook is an FCFF model with a location engine (units × volume per mature
 - [ ] Valuation: EV/kg of harvest, EV/EBITDA, P/NAV of licences; peers = the listed farmers; FX (EUR/NOK) on revenue
 - [ ] Macro rows: supply growth (Kontali), EUR/NOK, feed prices; deep dive on supply/demand
 
-### Oil service
-- [ ] History: backlog, order intake, book-to-bill, utilisation and day rates per asset class, EBITDA less maintenance capex
-- [ ] Drivers: backlog conversion by year, new order assumptions, day rates, utilisation, fleet additions/retirements, capex phasing
-- [ ] Commodity: Brent deck vs the forward curve with the date; `META['commodity']="brent"`
-- [ ] Kill criteria: book-to-bill below 1, utilisation below a level, leverage, covenant headroom
-- [ ] Valuation: EV/EBITDA on mid-cycle, backlog coverage, NAV of the fleet (broker values not available – say so)
-- [ ] Macro rows: oil price, E&P capex guidance, rig counts; deep dive on the cycle
+### Oil service (updated 29 November 2026 after the Borr Drilling case – see examples/BORR/LÆRDOM.md)
+- [ ] History: backlog (note definition changes), order intake / added backlog with its average rate, utilisation (technical, economic, fleet), average operating units, EBITDA less maintenance capex
+- [ ] The fleet unit by unit from the latest fleet status report: firm days per year (state the counting rule), options priced or not, bareboat vs operated, idle units; units lost or sold leave the fleet, the backlog and the book value from the date
+- [ ] Day rates per unit are rarely disclosed: every rate EST with its evidence (company averages, peers' fixtures, region); open days at a stated utilisation and deck rate per year
+- [ ] Costs per unit-day by status (working, warm/cold idle, bareboat), G&A, SPS/maintenance and activation capex; reconcile the opex/day management quotes with the reported opex
+- [ ] First year = nine months + a guided Q4; compare the build with the company's guidance and take the more conservative number
+- [ ] Debt instrument by instrument (coupons, amortisation and premium, PIK, step-ups, converts with conversion prices), cash interest vs P&L interest, liquidity; covenants as they are tested (springing or maintenance, relief periods) with headroom per scenario
+- [ ] Cash break-even day rate in three steps (operations; + interest; + amortisation) on the year's utilisation
+- [ ] Terminal value for a finite-life fleet (run-off or replacement at replacement cost, RONIC = WACC – one as primary, the other as cross-check) and the newbuild-parity day rate
+- [ ] NAV per share on dated public transactions (fleet deals, single-unit sales, newbuild price, insured values); broker values not available – say so; the price per unit the share price implies
+- [ ] A levered equity is floored at zero; a distress scenario raises equity explicitly (price, discount, shares)
+- [ ] Non-operating items: insurance claims at an expected value, JV loans, receivables from asset sales – each with a what-if at zero and in full
+- [ ] Commodity: Brent spot (EIA), the dated futures curve (exchange contracts) and a forecast (EIA STEO) in one exhibit; oil as context, state the link to demand; `META['commodity']="brent"`
+- [ ] USD cash flows: US 10-year Treasury, betas regressed on each peer's home index with n and SE, size premium from the NOK table at the dated FX rate; `MARKET['currency']="USD"`, `ENGINE['tax_base']="ebit"` for revenue-taxed contractors, `MARKET['round_to']`, `px_decimals`
+- [ ] Kill criteria: coverage at the next report, interest cover vs covenant, liquidity, receipt of non-operating cash, counterparty receivables, issue price
+- [ ] Macro rows: oil price (spot, curve, forecast), rates, FX memo; deep dives on the cycle (utilisation, order book, what is public vs paid data), the balance sheet and NAV
 
 ### Industrials and materials (added 3 November 2026 after the Elkem case – see examples/ELKEM/LÆRDOM.md)
 - [ ] Perimeter first: units sold, held for sale or reclassified in the last two years, and which years exist restated

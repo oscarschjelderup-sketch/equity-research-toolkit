@@ -21,7 +21,7 @@ sys.path.insert(0, str(HERE.parent / "model_builder"))
 import rb_gate  # noqa: E402
 import rb_pdf  # noqa: E402
 import rb_sections as S  # noqa: E402
-from rb_core import css, esc  # noqa: E402
+from rb_core import css, esc, last_pass  # noqa: E402
 from rb_data import Report, fmt_date  # noqa: E402
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -49,6 +49,8 @@ if not tmp_out:
         (HERE / "_tmp_report").rmdir()
     except OSError:
         pass
+import rb_core  # noqa: E402
+rb_core.PX_DEC[0] = int(r.market().get("px_decimals", 0) or 0)
 if a.refresh_prices:
     px = r.fetch_prices()
     print(f"prices: {len(px['dates'])} days for {px['symbol']} and {px['index']} -> {r.out / 'prices.json'}")
@@ -73,7 +75,7 @@ body = [S.front_page(r, prev), S.investment_case(r).replace("<section id='case' 
         S.financials(r), S.unknowns(r, gate), S.disclosures(r, gate)]
 title = f"{r.company} – research report – {today.isoformat()}"
 html = (f"<!doctype html><html lang='en'><head><meta charset='utf-8'><title>{esc(title)}</title><style>{css(f'Equity Research Toolkit | {r.company} ({r.ticker})', fmt_date(today))}</style></head>"
-        f"<body>{''.join(body)}</body></html>")
+        f"<body>{last_pass(''.join(body), r.currency, r.rep.get('relabel'))}</body></html>")
 stem = a.name or f"{r.ticker}_Research_Report_{today.isoformat()}"
 html_path = r.out / f"{stem}.html"
 html_path.write_text(html, encoding="utf-8")

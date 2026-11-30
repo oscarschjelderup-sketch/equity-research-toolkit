@@ -10,6 +10,18 @@ def HL(hkey):
     return lambda c, p, i: f"=Hist!{c}{ROWS[('Hist', hkey)]}"
 
 
+def _special_fc(c, p, i):
+    """Forecast special items: the case's BASE['special'] path when given (Borr, Norwegian), plus Inputs 7 special_fc1 in the first
+    forecast year (Elkem). A case with a BASE path and no special_fc1 in MARKET keeps plain input values, as on its own branch."""
+    sp = ex.BASE.get("special")
+    fc1 = f"={S('Inputs', 'special_fc1')}"
+    if sp is None:
+        return fc1 if i == 0 else 0
+    if i == 0 and "special_fc1" in ex.MARKET:
+        return f"{fc1}+{sp[0]}"
+    return sp[i]
+
+
 def _model_spec():
     t = MODEL
     m = lambda e: fx("Model", e)
@@ -148,8 +160,8 @@ def _model_spec():
     t.blank()
     t.sub("Reconciliation to reported EBIT (IFRS 16)")
     t.row("special", "Impairments and special items", "NOKm", hist=HL("special"),
-          fc=lambda c, p, i: (f"={I('special_fc1')}" if i == 0 else 0), input_fc=True,
-          note="Forecast normally zero – enter known one-offs in the yellow cells; first year from Inputs 7")
+          fc=_special_fc, input_fc=True,
+          note="Forecast normally zero – enter known one-offs in the yellow cells; first year from Inputs 7 (case data BASE['special'] when given)")
     t.row("rou_dep", "Depreciation – right-of-use assets", "NOKm", hist=HL("rou_dep"),
           fc=m("{lease}*(1-<lint>)"))
     t.row("ebit", "EBIT (reported, IFRS 16)", "NOKm", bold=True, line=True,
@@ -162,7 +174,11 @@ def _model_spec():
     t.row("lease_int", "Interest on lease liabilities", "NOKm", hist=HL("lease_int"), fc=m("{lease}*<lint>"))
     t.row("pbt", "Profit before tax", "NOKm", bold=True, line=True,
           hist=m("{ebit}+{netfin}+{lease_int}"), fc=m("{ebit}+{netfin}+{lease_int}"))
-    t.row("tax", "Income tax", "NOKm", hist=HL("tax"), fc=m("-{pbt}*<tax>"))
+    # ENGINE['tax_base'] = 'ebit': tax is a share of operating profit, not of profit before tax – for contractors taxed on revenue or deemed
+    # profit in the countries they work in (drilling, shipping), where interest at group level shields no tax. Default: tax on PBT.
+    _tb = ex.ENGINE.get("tax_base") == "ebit"
+    t.row("tax", "Income tax", "NOKm", hist=HL("tax"), fc=m("-{ebit_adj}*<tax>" if _tb else "-{pbt}*<tax>"),
+          note="Tax on operating profit (EBIT adj.) – revenue- and deemed-profit-based regimes; interest shields no tax" if _tb else None)
     t.row("np", "Net profit", "NOKm", bold=True, line=True, hist=m("{pbt}+{tax}"), fc=m("{pbt}+{tax}"))
     t.row("min_pl", "Minority interests", "NOKm", hist=HL("min_pl"), fc=m("-{np}*<mins>"))
     t.row("np_sh", "Net profit to shareholders", "NOKm", key_row=True,
@@ -217,7 +233,8 @@ def _model_spec():
     t.row("div_paid", "Dividends paid", "NOKm", hist=HL("div_paid"), fc=m("-[dps]*[shares]"),
           note="Dividend for year t-1 is paid in year t")
     t.row("nibd_pre", "NIBD before buybacks", "NOKm", italic=True, indent=1,
-          fc=lambda c, p, i, f_=m("[nibd]-({fcff}+({netfin}+{special})*(1-<tax>))-{div_paid}"): f_(c, p, i) + (f"-{I('eq_issue')}-{I('other_cf_fc1')}" if i == 0 else ""),
+          fc=lambda c, p, i, f_=m("[nibd]-({fcff}+{netfin}+{special})-{div_paid}" if ex.ENGINE.get("tax_base") == "ebit"
+                                  else "[nibd]-({fcff}+({netfin}+{special})*(1-<tax>))-{div_paid}"): f_(c, p, i) + (f"-{I('eq_issue')}-{I('other_cf_fc1')}" if i == 0 else ""),
           note="Opening NIBD less free cash flow to equity plus dividends; less net equity raised (Inputs 7) in the first forecast year")
     t.row("bb_price", "Assumed buyback price", "NOK", fmt=F_NOK, italic=True, indent=1,
           fc=lambda c, p, i: f"={I('price')}*(1+{DR('bb_g')})^{i + 1}", note="Current share price grown at the rate on Drivers E")
@@ -349,7 +366,8 @@ def _dcf_spec():
     b.item("memo_lease", "Memo: lease liabilities – not deducted, FCFF is already after lease payments",
            lambda: f"={S('Inputs', 'leases')}", fmt=F_NUM, italic=True, color=GREY)
     b.item("shares", "Diluted shares (m)", lambda: f"={S('Inputs', 'shares_dil')}", fmt=F_NUM1)
-    b.item("dcf_ps", "DCF value per share (NOK)", lambda: f"={B('eq')}/{B('shares')}", fmt=F_NOK, bold=True)
+    b.item("dcf_ps", "DCF value per share (NOK)", lambda: f"=MAX(0,{B('eq')})/{B('shares')}", fmt=F_NOK, bold=True,
+           note="Limited liability: a share is worth at least zero when the debt claims exceed the enterprise value")
     b.item("price", "Current share price (NOK)", lambda: f"={S('Inputs', 'price')}", fmt=F_NOK)
     b.item("dcf_up", "Upside / (downside) to DCF value", lambda: f"={B('dcf_ps')}/{B('price')}-1", fmt=F_PCT)
     b.blank()
@@ -377,8 +395,10 @@ def _dcf_spec():
     b.item("s_wg", "WACC minus terminal growth", lambda: f"={B('tv_wacc')}-{B('tv_g')}", fmt=F_PCT)
     b.blank()
     b.section("Target price and recommendation")
-    b.item("tp_dcf", "DCF value per share (NOK)", lambda: f"={B('dcf_ps')}", fmt=F_NOK)
-    b.item("tp_peer", "Peer multiples value per share (NOK)", lambda: f"={S('Comps', 'peer_val')}", fmt=F_NOK)
+    b.item("tp_dcf", "DCF value per share (NOK)" if "pw_uplift" not in ex.MARKET else "DCF leg: base DCF + scenario-weighting uplift (NOK)",
+           lambda: f"={B('dcf_ps')}" + (f"+{S('Inputs', 'pw_uplift')}" if "pw_uplift" in ex.MARKET else ""), fmt=F_NOK)
+    b.item("tp_peer", "Peer multiples value per share (NOK)",
+           lambda: f"={S('Inputs', 'peer_ext')}" if "peer_ext" in ex.MARKET else f"={S('Comps', 'peer_val')}", fmt=F_NOK)
     b.item("tp_fair", "Blended fair value per share (NOK)",
            lambda: f"={B('tp_dcf')}*{S('Inputs', 'w_dcf')}+{B('tp_peer')}*{S('Inputs', 'w_peers')}", fmt=F_NOK, bold=True)
     b.item("tp_ke", "Cost of equity", lambda: f"={S('WACC', 'ke')}", fmt=F_PCT)
@@ -454,15 +474,18 @@ def _wacc_spec():
     W = lambda k: S("WACC", k, "WACC")
     w = ex.WACC_INPUTS
     s.section("Cost of equity (CAPM)")
-    s.item("rf", "Risk-free rate (10-year Norwegian government bond)", w["rf"], fmt=F_PCT2,
-           note="Example value – update to the current 10y yield (Norges Bank)")
-    s.item("erp", "Equity risk premium", w["erp"], fmt=F_PCT2, note="NFF/PwC Norwegian risk premium survey: typically about 5%")
+    s.item("rf", w.get("rf_label", "Risk-free rate (10-year Norwegian government bond)"), w["rf"], fmt=F_PCT2,
+           note=w.get("rf_note", "Example value – update to the current 10y yield (Norges Bank)"))
+    s.item("erp", "Equity risk premium", w["erp"], fmt=F_PCT2, note=w.get("erp_note", "NFF/PwC Norwegian risk premium survey: typically about 5%"))
     s.item("bu_med", "Unlevered beta – peer median", f"=MEDIAN($M${BETA_TOP + 1}:$M${BETA_TOP + len(ex.PEERS)})", fmt=F_FAC,
            note="From the peer beta table to the right")
     s.item("bu_ovr", "Unlevered beta – override (optional)", None, fmt=F_FAC, note="Leave blank to use the peer median")
     s.item("bu", "Unlevered beta used", lambda: f'=IF({W("bu_ovr")}="",{W("bu_med")},{W("bu_ovr")})', fmt=F_FAC)
     s.item("de", "Target debt / equity (D/E)", lambda: f"={W('dv')}/{W('ev_w')}", fmt=F_PCT)
-    s.item("tax", "Tax rate", lambda: f"={S('Drivers', 'lt_tax')}", fmt=F_PCT)
+    if w.get("tax_shield", 1):
+        s.item("tax", "Tax rate", lambda: f"={S('Drivers', 'lt_tax')}", fmt=F_PCT)
+    else:   # WACC_INPUTS['tax_shield'] = 0: interest shields no tax (revenue-taxed contractors) – no shield in Kd or in the relevering
+        s.item("tax", "Tax rate on interest (no debt tax shield)", 0.0, fmt=F_PCT, note="Interest shields no tax (tax on revenue / deemed profit)")
     s.item("bl", "Relevered beta = βu x (1 + (1 – t) x D/E)", lambda: f"={W('bu')}*(1+(1-{W('tax')})*{W('de')})", fmt=F_FAC,
            note="Hamada formula")
     s.item("size", "Size premium", w["size"], fmt=F_PCT2, note="Optional small/mid-cap premium")

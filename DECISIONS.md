@@ -341,3 +341,53 @@ what-if file carried over from SATS and a kill criterion breached before publica
 - **Template changes in this pass (opt-in, SATS/Elkem outputs unchanged):** `ENGINE['scenario_from_year2']` (mb_inputs), `MARKET['peer_year_by']` (mb_val
   Comps and the report's peer ranges), `report['valuation_extra_rows']`, `MARKET['beta_blume_column']`, `[text](url)` links in `md()`, `EQR_PREV_ESTIMATES`;
   and one generic fix: Excel's locale decimal comma in the variant 'in numbers' line.
+
+## 2026-11-29 – Borr Drilling: the first oil-service case and the first USD case (examples/BORR)
+
+- **The case question decides the structure.** Borr's equity (~USD 1.3bn) sits under ~USD 2.3bn of net debt at 7.4x LTM EBITDA, so the report
+  answers in order: (a) what the fleet earns in 2027-28 rig by rig (the fleet status report of 18 Nov 2026, an EST rate per contract with its
+  evidence, open days at a stated utilisation and deck), (b) whether that services the debt (cash break-even day rate in three steps, the debt
+  schedule instrument by instrument, the covenants as they are tested – the leverage test is springing, interest cover binds), (c) what the rigs
+  are worth on dated transactions (NAV per anchor; broker values not available), (d) what the price implies (USD ~125m per rig, open-day rates
+  ~USD 5k above our deck). Page 1 carries the leverage arithmetic (±10 % on EV = ±27 % on the equity).
+- **Judgement calls, all flagged for Oscar:** 2027E = the guidance ("broadly in line with 2026", USD 290m) because the evidence-based build was
+  ~USD 21m above it; opex USD 75k per working rig-day (reported opex, not management's 55-60k); a finite-life run-off at 35 years as the primary
+  terminal value (RONIC = WACC; replacement at the last newbuild price as the cross-check); WACC 10.6 % with a 1 % specific premium (flip shown);
+  the Prospector 5 claim at an expected USD 165.5m (EST); scenario probabilities 25/50/25.
+- **Result:** DCF USD 3.08 (WACC 10.6 %, run-off), peer value USD ~0.3 (median EV/EBITDA 7.9x on trough EBITDA), target USD 2.5, SELL by the
+  house rule (expected return -40 % vs Ke 12.6 %); bear / base / bull DCF 0 / 3.08 / 10.31; NAV 0 at the 2026 fleet deals, 2.25 at book, 7.21 at
+  newbuild parity. Robust to the discount rate (WACC -1pp still SELL); the open-day rate decides it (+10 % gives ~6). The probability-weighted
+  DCF (~4.1) is close to the price: the market prices the bull tail. At the 2023-25 mean margin (stress #4) the DCF is ~5.0 (HOLD) – the bull side.
+- **Template changes, minimal, generic and backwards compatible (SATS, EPR and the example unchanged; tests green):** (1) `mb_core.put()`/`band()`
+  write labels in `MARKET['currency']` (one parameter instead of ~400 edits); (2) `rb_core.last_pass()` does the same for the report, with
+  `[[NOK]]` for real kroner and an opt-in `report['relabel']` list; (3) `ENGINE['tax_base']='ebit'` (tax on operating profit, no interest tax
+  shield in the net-debt roll; `mb_model`, `mb_fin`); (4) `ENGINE['scen_from']` (scenario switch from the second forecast year; `mb_inputs`);
+  (5) `DCF!dcf_ps`, the sensitivity formula and verify_dcf floor the equity at zero (limited liability); (6) `BASE['special']` fills the forecast
+  special-item cells; (7) `MARKET['round_to']`, `MARKET['norm_tax']`, `WACC_INPUTS['rf_label'/'rf_note'/'erp_note']`; (8) `audit.py` converts
+  the equity value to NOK at `META['fx']['nok_per_unit']` before the size-premium table; (9) `verify_dcf.py` handles segments without volume or
+  locations, and the Checks row 'Utilisation … (location mode)' returns 0 instead of #DIV/0! for such segments (`mb_out`), so the stress test's
+  location-mode switch does not error; (10) `rb_core.PX_DEC` / `MARKET['px_decimals']` for per-share decimals in the report (front page, scenario
+  values, the sensitivity heat maps and the implied-multiples grid in `rb_sections`).
+- **Not in the template yet (examples/BORR/LÆRDOM.md):** a debt and covenant sheet, a finite-life terminal method, NAV as an optional leg, tax as a
+  share of revenue, automatic labels for cases without leases or locations, the what-if runs as data.
+
+## 2026-11-30 – Borr Drilling after review 1: the rating anchors on the expected value
+
+- **What the review found (examples/BORR, `review_1_redteam.md` in the analysis folder):** the history and debt terms were right (60 figures
+  checked); the rating construction was not. The first build (29 Nov: SELL, TP USD 2.5) anchored on the base-case DCF and used all eight drillers'
+  trailing EV/EBITDA on trough 2026E EBITDA (USD 0.30 a share) – the house rule rates on the *expected* return, and ANALYSE.md §3 values drilling on
+  probability-weighted scenarios.
+- **Decisions (advisor):** target = 70 % probability-weighted DCF + 30 % peer value, rolled at Ke; the bear valued as an option (Merton, EST) with 0
+  as the floor, the bull diluted (converts if-converted, options by the treasury method); scenarios symmetric on the levers (open-day rates ±10 %,
+  utilisation ±5pp); opex per working rig-day reconciled from the filings (73.7k, 9M 2026 incl. amortised mobilisation, ex the Odin preparation); no
+  debt tax shield in the WACC (interest shields no tax) and no specific premium (the risk sits in the bear weight – 1 % is a what-if); the WACC grid
+  re-values the run-off; kill criteria not breached by our own base.
+- **Rejected with reason:** the peer leg on 2028E EBITDA as the main basis – the peers' trailing multiples sit on their own trough EBITDA, so applying
+  them to Borr's recovered 2028E counts the recovery twice, and no forward peer consensus is public. The leg is the four jack-up contractors' trailing
+  median on Borr's trailing (LTM) EBITDA; the 2028E variant is shown with its bias. Capex 2027 stays at 100 (the guided ~90 excludes reactivation).
+- **Result:** base DCF USD 3.26, probability-weighted 3.83, Merton base 3.23, peer leg 3.85, TP USD 4.3 (+3 %), SELL by the rule – marginal (the SELL
+  line is Ke − 5pp = +7.0 %; a HOLD needs 4.46: ~0.8k/day lower opex or ~0.7 % higher open-day rates). Gate passed; first-build estimates kept so the
+  revisions section shows 29 → 30 Nov.
+- **Template changes (opt-in, backwards compatible):** `MARKET['pw_uplift']` / `['peer_ext']` add Inputs cells for the DCF leg (base + uplift) and an
+  external peer leg (`mb_inputs`, `mb_model`); `WACC_INPUTS['tax_shield']=0` (`mb_model`, `verify_dcf`); the report reads `SCENARIO_VALUES` (the case's
+  story runs) and the target legs (`rb_data`, `rb_sections`: `tp_leg_labels`, `valuation_ranges`, `football`); CSS keeps an h2 with its first lines.

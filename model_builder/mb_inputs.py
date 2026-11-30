@@ -7,6 +7,23 @@ import case_data as ex
 M = ex.MARKET
 
 
+def scen_from(engine=None) -> int:
+    """The first forecast year (0-based) that the scenario switch (Drivers, scalar adjustments) applies to.
+
+    One mechanism behind three names (integration of 30 Nov 2026 – the three cases built the same switch on separate branches):
+      ENGINE['scen_from'] = n          canonical (Borr: 1)
+      ENGINE['adj_from'] = n           alias (Norwegian: 1)
+      ENGINE['scenario_from_year2']    alias, True = 1 (Europris)
+    Default 0: the adjustments apply in every forecast year (SATS, Elkem, the example). Two names set to different values is an error."""
+    e = ex.ENGINE if engine is None else engine
+    vals = {k: int(e[k]) for k in ("scen_from", "adj_from") if k in e}
+    if "scenario_from_year2" in e:
+        vals["scenario_from_year2"] = 1 if e["scenario_from_year2"] else 0
+    if len(set(vals.values())) > 1:
+        raise ValueError(f"ENGINE sets the scenario start twice with different values: {vals}")
+    return next(iter(vals.values()), 0)
+
+
 def _dt(v, dflt):
     return date(*v) if v else dflt
 DATA = ex.simulate()
@@ -84,9 +101,15 @@ def _inputs_spec():
            note="Value driver: FCFF = NOPAT x (1 - g / RONIC) – avoids too little reinvestment")
     s.item("w_dcf", "Target price weight – DCF", M.get("w_dcf", 0.70), fmt=F_PCT)
     s.item("w_peers", "Target price weight – peer multiples", lambda: f"=1-{I('w_dcf')}", fmt=F_PCT)
+    if "pw_uplift" in M:     # opt-in (a levered equity valued on its scenario distribution): DCF leg = base DCF + this uplift
+        s.item("pw_uplift", M.get("pw_uplift_label", "Scenario-weighting uplift: probability-weighted DCF less base DCF (per share)"), M["pw_uplift"],
+               fmt=F_NOK, unit="NOK", note=M.get("pw_uplift_note", "From the case's scenario runs; held constant in one-at-a-time what-ifs"))
+    if "peer_ext" in M:      # opt-in: a peer leg computed outside the Comps sheet (e.g. a sub-group on a stated EBITDA basis)
+        s.item("peer_ext", M.get("peer_ext_label", "Peer value per share used in the target (case data module)"), M["peer_ext"],
+               fmt=F_NOK, unit="NOK", note=M.get("peer_ext_note", "Reproducible from the report's peer exhibit"))
     s.item("roll12", "Roll forward to 12-month target price (1 = yes)", 1, fmt=F_INT,
            note="TP = fair value x (1 + cost of equity) - dividend next 12m")
-    s.item("round_to", "Round target price to nearest", 1, fmt=F_INT, unit="NOK")
+    s.item("round_to", "Round target price to nearest", M.get("round_to", 1), fmt=F_INT if M.get("round_to", 1) >= 1 else F_NOK, unit="NOK")
     s.item("buy_th", "BUY if expected total return exceeds the cost of equity by at least", 0.05, fmt=F_PCT,
            note="A fairly priced share is expected to return its cost of equity – only the excess justifies a BUY")
     s.item("sell_th", "SELL if expected total return falls short of the cost of equity by at least", -0.05, fmt=F_PCT,
@@ -109,7 +132,8 @@ def _inputs_spec():
     s.item("seg_b", "Segment B name", M.get("seg_b", "Sweden"), kind="text")
     s.item("seg_c", "Segment C name", M.get("seg_c", "Denmark & Finland"), kind="text")
     s.item("vol_unit", "Volume KPI (unit)", M.get("vol_unit", "Customers ('000)"), kind="text", note="E.g. members, FTEs, stores, tonnes")
-    s.item("norm_tax", "Normalised tax rate (historical NOPAT)", 0.22, fmt=F_PCT, note="Norwegian corporate tax rate")
+    s.item("norm_tax", "Normalised tax rate (historical NOPAT)", M.get("norm_tax", 0.22), fmt=F_PCT,
+           note=M.get("norm_tax_note", "Norwegian corporate tax rate"))
     s.blank()
     s.section("7. Financing events after the last actual year-end")
     s.item("eq_issue", "Net equity raised in the first forecast year", M.get("equity_issue_fc1", 0.0), fmt=F_NUM, unit="NOKm",
@@ -449,7 +473,7 @@ def _drivers_spec():
                 base = (f"CHOOSE({S('Inputs', 'scen_idx')},{c}{ROWS[('Drivers', 'sp_' + key + '_bear')]},{base},"
                         f"{c}{ROWS[('Drivers', 'sp_' + key + '_bull')]})")
             extra = ""
-            if key in ADJ_MAP and not (i == 0 and ex.ENGINE.get("scenario_from_year2")):   # opt-in: the first forecast year stays the base case
+            if key in ADJ_MAP and i >= scen_from():   # scenario adjustments from the first forecast year scen_from() (0 = every year)
                 extra += f"+{S('Drivers', 'adj_' + ADJ_MAP[key], 'Drivers')}"
             if key.startswith(("vol_", "lfl_")):
                 extra += f"+N({S('Sensitivity', 'ovr_growth')})"

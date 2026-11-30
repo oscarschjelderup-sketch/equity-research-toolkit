@@ -100,8 +100,26 @@ def auto_kind(v):
 PLAIN_SHEETS = {"Output", "Analysis", "Dashboard", "Deck_Feed", "Football"}   # link-only pages shown in black
 
 
+_CUR = []
+
+
+def _cur_text(v):
+    """A case that reports in another currency (MARKET['currency'], e.g. USD) gets its labels and units in that currency:
+    every 'NOK' in a text or formula string is replaced. NOK cases are unchanged."""
+    if not _CUR:
+        try:
+            import case_data
+            _CUR.append(case_data.MARKET.get("currency", "NOK") or "NOK")
+        except Exception:      # noqa: BLE001 – no case module (tooling): leave the text alone
+            _CUR.append("NOK")
+    if isinstance(v, str) and _CUR[0] != "NOK" and "NOK" in v:
+        return v.replace("NOK", _CUR[0])
+    return v
+
+
 def put(ws, addr, v, kind=None, **kw):
     c = ws[addr]
+    v = _cur_text(v)
     c.value = v
     k = kind or auto_kind(v)
     if k == "link" and (ws.title in PLAIN_SHEETS or ws.title.endswith(">>>")):
@@ -117,7 +135,7 @@ def band(ws, row, c1, c2, text=None, fill=NAVY, color=WHITE, size=10, bold=True,
         cell.fill = PatternFill("solid", fgColor=fill)
         cell.font = Font(name=FONT, size=size, bold=bold, color=color)
     if text is not None:
-        ws[f"{c1}{row}"].value = text
+        ws[f"{c1}{row}"].value = _cur_text(text)
     if height:
         ws.row_dimensions[row].height = height
 
