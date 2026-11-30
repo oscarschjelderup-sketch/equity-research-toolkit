@@ -51,3 +51,19 @@ nødvendige; alle er valgfrie (slår bare inn når casemodulen setter nøkkelen)
 3. En terminalmargin-driver som scenariobryteren respekterer.
 4. Inputs-felt for kontantstrøm etter balansedagen og for skatteposisjon.
 5. Generisk what-if-kjører med kjøringer som data.
+
+
+## 5. Etter gjennomgangen 30. november 2026
+
+- **Et oppkjøp må måles mot prisen og mot børsmultiplene, ikke bare mot DCF-en.** En DCF med RONIC = WACC kapitaliserer en turoperatørs EBITA til
+  ~10x; børsen priser turoperatører til 5–9x inntjening. Rapporten må vise vår verdi, prisen og børsens verdi side om side, og «kjøpsnøytral» verdi.
+- **Leie som driftskostnad er ikke finansieringsnøytralt.** Diskonteres husleie (gjeldslik) med WACC, blir salg-og-tilbakeleie «gratis verdi». Malen
+  bør få en kapitalisert modus (leie som gjeld, forpliktelser rullet frem kohort for kohort); inntil da må WACC-en ha en beta for selskapets egen
+  leiebyrde, og eid/leaset-hva-hvis må kjøres på kapitalisert basis.
+- **Sluttmarginen skal opptjenes.** Å tvinge enhetsinntekten mot en mål-margin gjør drivstoff- og kostnadsfølsomhetene meningsløse etter 2030.
+- **Scenariobryteren i en arbeidsbok med alle kostnader som andel av omsetningen** kan ikke bruke en prisjustering (kostnadene skaleres med); den må
+  bruke en kostnadsandel – merket som løst plugg.
+- **Kursmålet nær en linje** må vises urundet med avstanden til linjen.
+- **Omvendt DCF utenfor rutenettet.** Når kursen ligger langt over verdien, finnes ingen vekst i Sensitivity-tabell 5 som gir kursen; `case_gate.py`
+  krever både margin og vekst og feiler da selv om marginen er løst (+1,5pp avstand). Malen bør godta en eksplisitt uløsbar vekstdriver når marginen er
+  løst og avstanden er ≥1pp (samme prinsipp som Elkem fikk for terminalvekst) – ikke endret her.

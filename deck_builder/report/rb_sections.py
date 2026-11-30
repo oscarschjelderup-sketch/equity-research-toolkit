@@ -150,6 +150,8 @@ def front_page(r, prev):
               (f"NIBD / EBITDA after leases ({r.ylabel(y0)})", mult(lev, 2)),
               ("52-week high / low", f"{num(H['high52'], 2)} / {num(H['low52'], 2)}"),
               ("Free float", esc(r.market().get("free_float", NA)))])
+    if rep.get("cap_rows"):                                       # opt-in: the case states its capital structure (e.g. pre-deal and pro forma)
+        cap = kv([(esc(a), esc(b)) for a, b in rep["cap_rows"]])
     # ---- estimate changes
     if prev:
         ys = [y for y in r.years if r.is_est(y)][:3]

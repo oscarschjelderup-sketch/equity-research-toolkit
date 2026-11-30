@@ -161,8 +161,11 @@ dm, dg, iw, ig = (cell("Reverse_DCF", k) for k in ("rd_dm", "rd_dg", "rd_wacc", 
 print(f"\nreverse DCF (share price {price:.2f}):")
 print(f"  margin shift {dm * 100:+.3f}pp -> python value {dcf(forecast(mode, dm=dm))['ps']:.4f}   "
       f"(implied EBIT margin {cell('Reverse_DCF', 'rd_m_last'):.2%} vs. ours {cell('Reverse_DCF', 'rd_m_last_ours'):.2%})")
-print(f"  growth shift {dg * 100:+.3f}pp -> python value {dcf(forecast(mode, dg=dg))['ps']:.4f}   "
-      f"(implied revenue CAGR {cell('Reverse_DCF', 'rd_cagr'):.2%} vs. ours {cell('Reverse_DCF', 'rd_cagr_ours'):.2%}; interpolated)")
+if isinstance(dg, (int, float)):
+    print(f"  growth shift {dg * 100:+.3f}pp -> python value {dcf(forecast(mode, dg=dg))['ps']:.4f}   "
+          f"(implied revenue CAGR {cell('Reverse_DCF', 'rd_cagr'):.2%} vs. ours {cell('Reverse_DCF', 'rd_cagr_ours'):.2%}; interpolated)")
+else:
+    print(f"  growth shift -> not solvable ({dg!r}): no growth shift in the Sensitivity table 5 range reproduces the share price")
 print(f"  WACC {iw:.4%}          -> python value {dcf(o, wacc=iw)['ps']:.4f}")
 if isinstance(ig, (int, float)):
     print(f"  terminal growth {ig:.4%} -> python value {dcf(o, g=ig)['ps']:.4f}")

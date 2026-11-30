@@ -50,8 +50,14 @@ try:
         for c, v in zip(COLS, vals):
             ws("Drivers").Range(f"{c}{r}").Value = v
 
-    def run(tag, rows=None, cells=None, note=""):
+    def run(tag, rows=None, cells=None, note="", mrows=None):
         undo_r, undo_c = [], []
+        for key, vals in (mrows or {}).items():                      # Model-sheet input rows (the special items of the stand-alone fork)
+            r = R("Model", key)
+            for c, v in zip(COLS, vals):
+                rng = model.Range(f"{c}{r}")
+                undo_c.append((rng, rng.Formula))
+                rng.Value = v
         for key, vals in (rows or {}).items():
             undo_r.append((key, getrow(key)))
             setrow(key, vals)
@@ -77,7 +83,7 @@ try:
         cells.append(("Inputs", "other_adj", round(oa, 1)))
         if not deal:
             cells += [("Inputs", "dilutive", 0.0), ("Inputs", "acq_fc1", 0.0), ("Inputs", "eq_issue", 0.0), ("Inputs", "shares_issue_ye1", 0.0)]
-        run(tag, rows, cells, note=f"replica {N.WHATIF_EXPECT[key]:.2f}")
+        run(tag, rows, cells, note=f"replica {N.WHATIF_EXPECT[key]:.2f}", mrows={"special": drv["special"]})
 
     snap("Base case", note=f"replica {N.VALUE['with_deal']:.2f}")
     B = {k: getrow(ROWKEY[k]) for k in ROWKEY}
@@ -89,8 +95,8 @@ try:
     mkt = [0.0] + [(1 - (N.HEDGE_27["n_share"] if i == 1 else 0.0)) * b["p"]["jet"][2027 + i - 1] * N.USDNOK * (b["n"]["kt"][i] + b["w"]["fuel"][i] / b["n"]["fuel_t"][i] * 1000) / 1000
                    for i in yrs]
     jet_d = lambda s: [x + (s * m / r if i else 0.0) for i, (x, m, r) in enumerate(zip(B["cogs"], mkt, rev))]
-    run("Jet fuel +10 % from 2027E (cost only, fares unchanged)", {"b_cogs": jet_d(0.10)}, note=f"market fuel 2027E NOK {mkt[1]:.0f}m")
-    run("Jet fuel -10 % from 2027E (cost only, fares unchanged)", {"b_cogs": jet_d(-0.10)})
+    run("Jet fuel +10 % from 2027E (cost only, fares never respond – permanent incl. the terminal)", {"b_cogs": jet_d(0.10)}, note=f"market fuel 2027E NOK {mkt[1]:.0f}m")
+    run("Jet fuel -10 % from 2027E (cost only, fares never respond – permanent incl. the terminal)", {"b_cogs": jet_d(-0.10)})
     usd_l = [x * (1.05 if i else 1.0) for i, x in enumerate(B["lease"])]
     a_lease = [x / r for x, r in zip(b["a_lease"], rev)]
     run("USD/NOK +5 % from 2027E (fuel, aircraft leases and aircraft capex in USD)",
@@ -122,8 +128,13 @@ try:
         {"b_vol_a": [x - (0.02 if 1 <= i <= 3 else 0.0) for i, x in enumerate(B["volA"])]})
     # ---- the deal fork and NLTG
     story("No deal: Norwegian stand-alone (no NLTG, no 300m shares, no cash leg)", "standalone", deal=False)
-    story("NLTG EBITA margin +1pp (6.5 % 2027E, 7.0 % after)", "nltg_m_up")
-    story("NLTG EBITA margin -1pp (4.5 % 2027E, 5.0 % after)", "nltg_m_dn")
+    story("NLTG EBITA margin +1pp (5.5 % flat)", "nltg_m_up")
+    story("NLTG EBITA margin -1pp (3.5 % flat)", "nltg_m_dn")
+    story("NLTG integration cost SEK 170m in 2027E (EST; the company gives no figure)", "nltg_integr")
+    story("NLTG 2027E margin 3.5 % (the Middle East / fuel hit lingers one year; the company gives no figure)", "nltg_2027dn")
+    oa0 = ws("Inputs").Range(C("Inputs", "other_adj")).Value
+    run("NLTG's deferred tax asset (SEK 578m, SGAAP) valued in the bridge", cells=[("Inputs", "other_adj", round(oa0 + N.NLTG_DTA["pv"], 1))],
+        note=f"PV {N.NLTG_DTA['pv']:.0f}")
     px_c = [x for x in B["priceC"]]
     run("NLTG consideration shares valued at NOK 17 (top of the no-extra-share range) – value per share",
         cells=[("Inputs", "eq_issue", round(300 * 17.0, 1)), ("Inputs", "acq_fc1", round(N.DEAL["acq"] + 300 * (17.0 - N.DEAL["price"]), 1))],
@@ -136,12 +147,15 @@ try:
                      ("target D/V 30 %", dict(N.WACC_INPUTS, target_dv=0.30)), ("size premium 1 % (not the house table)", dict(N.WACC_INPUTS, size=0.01))):
         ww = N._wacc(inp)[0]
         run(f"WACC with {lab} ({ww * 100:.2f} %)", cells=[("WACC", "wacc_ovr", round(ww, 5))])
-    bmean = __import__("statistics").mean([(0.67 * pz[10] + 0.33) / (1 + (1 - pz[12]) * pz[11]) for pz in N.PEERS])
-    ke_m = N.WACC_INPUTS["rf"] + bmean * (1 + 0.78 * 0.25) * 0.05
+    bmean = __import__("statistics").mean([(0.67 * pz[10] + 0.33) / (1 + 0.78 * (pz[11] + N.PEER_LEASE_E[pz[0]])) for pz in N.PEERS])
+    lb = N.LEASE_BETA
+    ke_m = N.WACC_INPUTS["rf"] + bmean * (1 + 0.78 * lb["le"]) * (1 + 0.78 * 0.25) * 0.05
     wm = 0.8 * ke_m + 0.2 * (N.WACC_INPUTS["rf"] + 0.02) * 0.78
-    run(f"WACC with the peers' MEAN asset beta {bmean:.2f} ({wm * 100:.2f} %)", cells=[("WACC", "wacc_ovr", round(wm, 5))])
-    story("Terminal airline EBIT margin 7 % (IFRS 16; base 6 %)", "term_up")
-    story("Terminal airline EBIT margin 5 % (IFRS 16; base 6 %)", "term_dn")
+    run(f"WACC with the peers' MEAN asset beta incl. leases {bmean:.2f} ({wm * 100:.2f} %)", cells=[("WACC", "wacc_ovr", round(wm, 5))])
+    w0 = N._wacc(dict(N.WACC_INPUTS, specific=0.0))[0]
+    run(f"WACC without the lease-intensity adjustment (the first edition's {w0 * 100:.2f} %)", cells=[("WACC", "wacc_ovr", round(w0, 5))])
+    story("Terminal airline EBIT margin 6.5 % (IFRS 16; base 5.5 % – long-run unit revenue set for it)", "term_up")
+    story("Terminal airline EBIT margin 5.0 % (IFRS 16; base 5.5 % – long-run unit revenue set for it)", "term_dn")
     run("RONIC 1.5 x WACC (excess return on new capital in perpetuity)", cells=[("Drivers", "ronic_in", round(1.5 * w, 4))])
     run("Terminal growth 1.0 %", cells=[("Drivers", "tg_in", 0.010)])
     run("Terminal growth 3.0 %", cells=[("Drivers", "tg_in", 0.030)])
@@ -149,10 +163,13 @@ try:
     story("Fleet: all remaining MAX deliveries owned (capex), fares as base", "all_owned")
     story("Fleet: all remaining MAX deliveries sale-and-leaseback (rent), fares as base", "all_slb")
     # ---- pass-through and stories
-    story("Fuel pass-through 100 % (2027E-2030E)", "pass_full")
-    story("Fuel pass-through 0 % (2027E-2030E)", "pass_none")
-    story("Bear story: jet at today's USD 1 127/t, 30 % pass-through, fares -1 % real 2027-28, capacity +5 %, terminal margin 4 %", "bear")
-    story("Bull story: jet falls faster than fares, Program X, NLTG +2pp, terminal margin 7.5 %", "bull")
+    story("Fuel pass-through 100 % in the same year (base: 50 % in the year, 50 % the year after)", "pass_full")
+    story("Fuel pass-through 50 %, the rest never (half of every fuel change kept for good)", "pass_none")
+    story("Jet +10 % in 2027E-2030E only, fares follow as in the base (the build)", "jet10_2730")
+    story("Jet +10 % in every year incl. the terminal, fares follow as in the base (the build)", "jet10_perm")
+    story("Jet 2027E +USD 90/t (a European premium over the Gulf Coast index)", "jet_eu27")
+    story("Bear story: jet held at today's USD 1 127/t, 80 % pass-through with a lag, fares -1 % real 2027-28, capacity +5 % for three years, NLTG 3.5 %", "bear")
+    story("Bull story: jet falls faster than fares (75 % passed back), Program X, NLTG +2pp (6.5 %)", "bull")
     # ---- the EV bridge
     oa = ws("Inputs").Range(C("Inputs", "other_adj")).Value
     run("Without the tax-loss value in the EV bridge", cells=[("Inputs", "other_adj", round(oa - N.TAXLOSS["pv"], 1))], note=f"tax losses {N.TAXLOSS['pv']:.0f}")

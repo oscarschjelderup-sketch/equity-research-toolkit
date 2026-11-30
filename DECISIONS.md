@@ -319,3 +319,32 @@ store as a second reference class (oslo-quant D47).
   enters later; `build_report.py --draft`; `rb_sections`: `QUARTERS['report_date']`, `report['growth_labels']`, `report['driver_rows']`.
 - **Corrections to the research pack:** the state sold all its NAS shares on 4 Jun 2025 (NewsWeb 648311); Avinor's 2027 charges, the 2027 CO2 tax and the
   2027 PSO budget could not be verified on a primary source and are left out; the price is 13.235, not 13.31.
+
+## 2026-11-30 – Norwegian after the red-team review: NLTG at its own margin, a lease-consistent cost of capital, an earned terminal margin
+
+The review (2 fatal, 8 major, 13 minor; 38 company figures checked, one mismatch – October RASK +2.7 %, not 2.4 %) was verified point by point; the
+advisor's decisions were implemented:
+- **NLTG at its LTM margin held flat (4.5 %)**; the company's +2pp is the bull case; the Middle East hit and integration costs have no company figure
+  ("not available", what-ifs). The valuation shows side by side: our NLTG value (NOK 7.4bn, 10.1x LTM EBITA), the price paid (6.2bn, 8.4x), the
+  tour operators (TUI/Jet2/On the Beach forward P/E median 7.8x → ~3.5bn) and the deal-neutral value per share (6.2). The deal adds +2.9 a share, of
+  which +2.0 is the transfer from issuing shares above our stand-alone value.
+- **Leases:** the base stays on the template's operating basis, but the WACC uses a beta for Norwegian's own lease intensity (peers unlevered incl.
+  leases, relevered for lease liabilities of 0.99x equity): 9.70 % (8.65 % before). The capitalised valuation (cohort roll-forward, NLTG's book acquired
+  once) replaces the first edition's `_ifrs16_check` and is the cross-check (5.1). Owned vs leased: 4.7 / 5.5 capitalised (narrow), 1.6 / 12.6 on the
+  operating basis (the artefact of discounting debt-like rent at the WACC – explained in the report). One economic life for owned aircraft (25 years,
+  15 % residual); the SLB half of the 2032-33 replacements now pays rent.
+- **Terminal margin earned, not forced:** the 2031-33 convergence is removed; fuel passes through in full with a one-year lag (bear 80 %, bull 75 % of
+  falls); one long-run real unit-revenue drift is set on the base to the central 5.5 % (the clean 2024-LTM record) and held fixed everywhere.
+- **EPS:** the planned bond's carry (EST coupon 6.5 %) and NLTG's IFRS 16 front-loading are on the special-items line from 2027E (2027E EPS 1.03).
+- **Result:** DCF 7.1 with the deal (13.9 before), 4.2 stand-alone (9.5), target 8 (8.0 unrounded; SELL line 13.8), **SELL**; probability-weighted
+  7.6 (bear floored at zero) also SELL. Bridge in case.md.
+- **Template changes (opt-in / generic):** `mb_out.py` utilisation check wrapped in IFERROR (identical to the Borr branch's line, so the two merge);
+  `rb_sections`: optional `report['cap_rows']` for the page-1 capital structure.
+- **Gate (30 Nov build):** Checks OK (4 warnings), verify_dcf Python = Excel (7.125; 2 round trips, 2 drivers not solvable), audit no FAIL/FLAG,
+  stress test no ERROR – **case gate FAILED**: the reverse DCF's revenue-growth driver is outside Sensitivity table 5's range (the price would need more
+  growth than the grid covers), and `case_gate.py` requires both margin and growth. The margin IS solved (implied 5.0 % vs ours 3.5 % EBIT adj.,
+  +1.5pp) and the DCF is 46 % below the price, so the substance of the gate is met; the gate code was not changed. Report built as a labelled draft.
+  Two script fixes for an unsolvable driver: `verify_dcf.py` prints it as not solvable (as it already did for terminal growth), `stress_test.py` skips
+  its round trip instead of crashing.
+- **Not changed:** the decimal comma in the variant table's "In numbers" text (Excel's FIXED in a Norwegian-locale Office – a template issue for every
+  case); the WACC × g table (identical rows when RONIC = WACC – template).

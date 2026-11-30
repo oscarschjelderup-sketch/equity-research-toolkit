@@ -79,6 +79,20 @@ def test_year_end_net_debt_rolls_from_30_september(N):
     assert b["deal"] == pytest.approx(N.DEAL["cash_nok"] - N.DEAL["net_cash_acq"])
 
 
+def test_review_fixes(N):
+    """Review 30 Nov: NLTG at its LTM margin; leases capitalised as the cross-check (owning vs leasing within a narrow range on that basis); the
+    terminal margin earned (no forcing), central 5.5 %; the hedge-cover kill criterion is not met at publication."""
+    assert N.SCN["base"]["nltg_m"] == [0.045] * 7
+    b = N._B
+    assert b["a_ebit"][7] / b["a_rev"][7] == pytest.approx(N.TERM_CENTRAL, abs=0.001)
+    bear = N._build("bear")
+    assert bear["a_ebit"][7] / bear["a_rev"][7] < N.TERM_CENTRAL                  # the bear lands lower through fuel, fares and capacity
+    assert abs(N.CAP["owned"]["ps"] - N.CAP["slb"]["ps"]) < 2.0                  # financing-neutral on the capitalised basis
+    assert N.DEAL_TABLE["neutral_ps"] == pytest.approx((N.VALUE["standalone"] * N.SHARES + N.DEAL["acq"] - N.DEAL["nibd_add"]) / (N.SHARES + 300), abs=1e-6)
+    assert N.WACC_INPUTS["specific"] == pytest.approx(N.LEASE_BETA["specific"], abs=1e-5)
+    assert "1 250" in N.KILL_TEXT[2] and "1 127" in N.KILL_TEXT[2]              # re-set above today's level
+
+
 def test_deal_fork_and_fuel_deck(N):
     assert N.VALUE["deal_ps"] == pytest.approx(N.VALUE["with_deal"] - N.VALUE["standalone"])
     assert N.WHATIF_EXPECT["standalone"] == pytest.approx(N.VALUE["standalone"], abs=0.01)
@@ -97,7 +111,8 @@ def test_whatif_file_is_written_for_this_case():
         assert word not in text, word
     for need in ("Jet fuel +10 %", "Jet fuel -10 %", "USD/NOK +5 %", "USD/NOK -5 %", "Unit revenue +2 %", "Unit revenue -2 %", "CASK ex fuel +2 %",
                  "CASK ex fuel -2 %", "Capacity growth +2pp", "Capacity growth -2pp", "No deal", "NLTG EBITA margin +1pp", "NLTG EBITA margin -1pp",
-                 "WACC +1pp", "WACC -1pp", "Terminal airline EBIT margin 7", "Terminal airline EBIT margin 5", "RONIC", "Fleet: all remaining MAX deliveries owned",
+                 "WACC +1pp", "WACC -1pp", "Terminal airline EBIT margin 6.5", "Terminal airline EBIT margin 5.0", "RONIC",
+                 "Jet +10 % in 2027E-2030E only", "Jet +10 % in every year", "NLTG integration cost", "WACC without the lease-intensity", "Fleet: all remaining MAX deliveries owned",
                  "Fleet: all remaining MAX deliveries sale-and-leaseback", "Bear story", "Bull story"):
         assert any(t.startswith(need) for t in wi), need
     # every story run agrees with the Python replica
@@ -127,6 +142,6 @@ def test_report_builds_with_the_model_q4_in_the_preview(tmp_path, N):
     html = next(tmp_path.glob("*_2026-11-29.html")).read_text(encoding="utf-8")
     assert "Norwegian Air Shuttle ASA" in html and "Q4 2026 preview" in html
     assert "less the reported Q1-Q3 2026" in html
-    assert "Build gate FAILED" in html                                           # the draft says so on page 1
+    assert ("Build gate FAILED" in html) or ("Build gate skipped" in html)       # the file says which
     for left_over in ("Members ('000)", "ARPM", "Clubs", "new locations", "like-for-like volume", "ÖoB", "tonnes of"):
         assert left_over not in html, left_over

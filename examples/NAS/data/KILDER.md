@@ -176,3 +176,12 @@ Medianen av ikke-Covid-år (FY2020–21 utelatt; FY2022 også utelatt for mars/s
 | Air France-KLM | FY2015–FY2025 (11 år) | https://www.airfranceklm.com/sites/default/files/2022-09/consolidated_financial_statements_2016.12_english.pdf; https://www.airfranceklm.com/sites/default/files/2022-09/124_afklm_consolidated_financial_statement_2017.pdf |
 | Finnair | FY2015–FY2025 (11 år) | https://investors.finnair.com/files/documents/finnair2015-en-tp-virallinen-final.pdf; https://investors.finnair.com/files/documents/finnair2017-en-fs-15022018.pdf |
 | SAS AB | FY2015–FY2023 (9 år) | https://www.sasgroup.net/files/documents/financial-reports/2023/SAS_Annual_and_sustainability_report_FY_2023.pdf |
+
+## 6. Lagt til etter gjennomgangen (30. november 2026)
+
+| Kode | Kilde | Dato | URL / tilgang | Brukt til |
+|---|---|---|---|---|
+| TOUR | TUI AG (TUI1.DE 6,84 EUR; P/E fremover 5,1x, siste 12 mnd 6,2x; EV/EBITDA 6,1x), Jet2 (JET2.L 1 260p; 7,8x / 7,1x), On the Beach (OTB.L 151p; 9,0x / 12,6x) | 27.11.2026 (sluttkurs) | Yahoo Finance via yfinance | Turoperatørmultipler i avtaletabellen (NLTG) |
+| TUI-AR25 | TUI, «TUI reports strong results for the full year 2025» (10. des 2025) og årsrapport 2025 (netto gjeld EUR 1 304,9 mill.) – sitert av gjennomgangen, ikke brukt i modellen | 2025 | https://www.tuigroup.com/en/newsroom ; https://annualreport.tuigroup.com/2025/ | Kontekst (gjennomgangens EV/EBIT 3,4–4,9x) |
+| TR-OKT | Norwegian trafikkrapport oktober 2026 s. 1: RASK 0,87 mot 0,85, **+2,7 %** (selskapets tall; 2,4 % var avrundet forholdstall – rettet) | 05.11.2026 | NewsWeb 685697 | Q4E-kommentar, drepekriterium |
+| NLTG-P p3, p17, p24, p29 | NLTG-presentasjonen: LTM uten Midtøsten-effekten på sommer 2026 (p3); «~2 % operating margin increase in 2027» (p17); kortsiktig marginpress fra drivstoff og DTA SEK 578 mill. (p24); IFRS 16-belastning ~SEK 200 mill. over kontantleie (p29) | 16.06.2026 | NewsWeb 676265 | NLTG-basis 4,5 % flat; IFRS 16 i EPS; DTA som hva-hvis |

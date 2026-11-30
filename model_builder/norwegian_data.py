@@ -202,7 +202,7 @@ SPECIAL_9M26 = G9["other_gl"] + GAIN_2026        # -102: ETS 2020 case -733, FX 
 # ---- Q4 2026E inputs (each with its evidence)
 Q4I = dict(
     ask_n_g=0.02,          # guided +2 % vs Q4 2025 (8 242) [Q3-26 p11]
-    rask_n_g=0.01,         # revenue per ASK +1 %: October RASK 0.87 vs 0.85 (+2.4 %) [TR 2026-10]; 'some fare pressure' in winter and a stronger NOK [Q3-26P p8]
+    rask_n_g=0.01,         # revenue per ASK +1 %: October RASK 0.87 vs 0.85, +2.7 % as the company prints it [TR 2026-10 p1]; 'some fare pressure' in winter and a stronger NOK [Q3-26P p8]
     cask_xf_g=0.005,       # underlying CASK ex fuel +0.5 % y/y: FY guided 'unchanged'; 9M underlying +0.3 % (DERIVED: 0.5075 vs 0.5058)
     ask_w_g=0.03,          # Widerøe: FY +2 % guided, 9M +1.0 % -> Q4 ~+3 %
     rask_w_g=0.02, cask_w_g=0.02,   # Widerøe 9M revenue/ASK +1.4 %, cost/ASK +1.9 % (DERIVED); PSO indexation
@@ -324,7 +324,8 @@ OWNED_SHARE = 0.50                # EST: of the first 25 deliveries 13 owned, 12
 MAX_PRICE = (43010.0 - 11 * 146.0) / 75                                # 552 NOKm per aircraft incl. escalation (EST: commitments less 11 spare engines at ~USD 15m)
 LEASE_800 = 2624.0 / 87                                                # 30.2 NOKm a year per leased aircraft (DERIVED: 2025 lease payments / 87 leased)
 LEASE_RATE_MAX = MAX_PRICE * (1 - 0.5 / 1.069 ** 12) * 0.069 / (1 - 1.069 ** -12)   # 53.5: annuity at the 6.9 % IBR of 2025, 12 years, 50 % residual (EST)
-DA_LIFE = 20.0                    # EST: blended depreciation life of an owned MAX incl. maintenance components (25 years, residual, engines)
+DA_LIFE = 25.0                    # EST (review 30 Nov, F23): one economic life for owned and leased aircraft – 25 years to a 15 % residual (the SLB rent
+DA_RESID = 0.15                   # assumes ~50 % after 12 years, consistent with straight-line to 15 % over 25 years: 1 - 0.85 x 12/25 = 59 %)
 LINT_SH = 0.31                    # interest share of lease payments (2025: 844 / 2 624 = 32 %)
 FLEET0 = dict(max=41, b800=59)    # EST year-end 2026 (39 MAX + two Q4 deliveries; 59 737-800s at 30 Sep 2026)
 
@@ -347,6 +348,10 @@ def _fleet(owned_share=OWNED_SHARE):
             fcap = COMMIT[y] * owned_share
         else:
             fcap = owned_share * (4.6 + 2.3) * MAX_PRICE * 1.02 ** (y - 2031)   # EST replacement (25-year life of ~115 aircraft) + 2 % growth
+            # the sale-and-leaseback share of those aircraft adds rent (the first edition gave the SLB half of 2032-33 replacements for free – review fix)
+            r_now = (1 - owned_share) * (4.6 + 2.3)
+            r_prev = r_now if y > 2032 else 0.0
+            l += LEASE_RATE_MAX * 1.02 ** (y - 2031) * (0.5 * r_now + 0.5 * r_prev)
         lease.append(l)
         cap.append(base_capex * 1.02 ** i + fcap)
         mx.append(mx[-1] + d)
@@ -355,7 +360,7 @@ def _fleet(owned_share=OWNED_SHARE):
     fcaps = [0.0] + [c - OWN_DA_26 * 1.02 ** i for i, c in enumerate(cap) if i > 0]
     da = []
     for i in range(8):
-        dep_new = sum(fcaps[j] / DA_LIFE for j in range(1, i)) + 0.5 * fcaps[i] / DA_LIFE if i else 0.0
+        dep_new = (sum(fcaps[j] for j in range(1, i)) + 0.5 * fcaps[i]) * (1 - DA_RESID) / DA_LIFE if i else 0.0
         da.append(OWN_DA_26 * 1.02 ** i + dep_new)
     sh = []
     for i in range(8):
@@ -374,26 +379,29 @@ EFF_PER_PP = 0.0025               # fuel burn per ASK -0.25 % per pp of MAX shar
 # Scenarios: stories with fuel, unit revenue and capacity paths
 # ================================================================================================================
 SCN = {
+    # Unit revenue (review 30 Nov, F6/F7): last year x (1 + 2 % inflation + the long-run real drift) + the same-year share of the change in fuel cost per ASK
+    # + (base only) the rest of that change one year later – full pass-through with a lag. Nothing is solved year by year: the terminal margin is earned.
+    # The one long-run drift (DRIFT, below) is set once so the base reaches the central 5.5 % and is then held fixed in every scenario and what-if.
     "base": dict(jet=JET_BASE, ask=[0.05, 0.04, 0.035, 0.03, 0.03, 0.025, 0.02],       # 2027 guided ~+5 % [Q3-26 p11]; fleet 100 -> 103 (2028) -> ~115
-                 infl=0.02,          # unit revenue roughly flat in real terms (Norges Bank's 2 % target)
-                 passthru=0.5,       # half of the change in fuel cost per ASK reaches fares (EST; 2026 evidence ~30 %, see PASS_EVIDENCE)
+                 infl=0.02,
+                 passthru=0.5, lag=0.5,  # half of the change in fuel per ASK in the year, the other half the year after (EST; 2026 evidence ~33 % in-year)
                  cask_na=[0.010] + [0.020] * 6,   # non-aircraft unit cost ex fuel: +1 % 2027 (Program X tail ~NOK 350m: >1 250 run-rate vs ~900 realised in 2026), then +2 %
-                 term_m=0.060,       # terminal EBIT margin (IFRS 16, underlying) for the airline – see TERMINAL_EVIDENCE
                  w_ask=[-0.03] + [0.01] * 6, w_rask=0.025, w_cask=0.025,
-                 nltg_g=[0.03] + [0.025] * 6, nltg_m=[0.055] + [0.060] * 6),
+                 nltg_g=[0.025] * 7, nltg_m=[0.045] * 7),   # NLTG at its LTM margin held flat (the company's +2pp is the bull case); LTM revenue +2.5 %
     "bear": dict(jet=JET_BEAR, ask=[0.05, 0.05, 0.05, 0.03, 0.03, 0.025, 0.02],         # capacity grows ~5 % for three years while SAS/AF-KLM compete
-                 infl=0.02, real_fare=[-0.01, -0.01, 0, 0, 0, 0, 0],                   # fare pressure: -1 % real in 2027-2028
-                 passthru=0.3,       # only partial pass-through (the 2026 evidence)
-                 cask_na=[0.025] * 7,          # wages ~4 %, airport charges up (Avinor 2027 not published), no further Program X
-                 term_m=0.040,       # Norwegian's 2022-LTM underlying mean incl. 2022 (4.8 %) less; AF-KLM / SAS through-cycle medians 4.5-5.0 %
+                 infl=0.02, real_fare=[-0.01, -0.01, 0, 0.005, 0.005, 0, 0],           # fare pressure: -1 % real in 2027-28, half won back in 2030-31 as growth slows
+                 passthru=0.3, lag=0.5,  # partial pass-through in the year (the 2026 evidence), 80 % in the end – a fifth of the fuel rise is never recovered
+                 cask_na=[0.025] * 3 + [0.02] * 4,   # wages ~4 %, airport charges up (Avinor 2027 not published), no further Program X – for three years
                  w_ask=[-0.03] + [0.0] * 6, w_rask=0.02, w_cask=0.03,
-                 nltg_g=[0.0] + [0.02] * 6, nltg_m=[0.045] + [0.050] * 6),
+                 nltg_g=[0.0] + [0.02] * 6, nltg_m=[0.035] * 7),   # NLTG flies the same fuel (Sunclass) and sells the same holidays: 1pp below LTM
     "bull": dict(jet=JET_BULL, ask=[0.05, 0.04, 0.035, 0.03, 0.03, 0.025, 0.02], infl=0.02,
-                 passthru=0.25,      # fuel falls along the curve faster than fares
-                 cask_na=[0.005] + [0.015] * 6, term_m=0.075,                          # 2023 level; Lufthansa/easyJet medians 5-8 %
+                 passthru=0.25, lag=0.5,  # fuel falls along the curve faster than fares: a quarter of the fall is kept for good
+                 cask_na=[0.005] + [0.015] * 6,
                  w_ask=[-0.03] + [0.01] * 6, w_rask=0.025, w_cask=0.02,
-                 nltg_g=[0.04] + [0.03] * 6, nltg_m=[0.065] + [0.070] * 6),            # the company's +2pp delivered, more from 2028
+                 nltg_g=[0.04] + [0.03] * 6, nltg_m=[0.065] * 7),            # the company's +2pp delivered from 2027 [NLTG-P p17]
 }
+TERM_CENTRAL = 0.055              # the central airline terminal EBIT margin (IFRS 16): the clean 2024-LTM record after the compensation upper bound
+                                  # (2024 5.5 %, 2025 5.3 %, LTM 5.5 %); range 5.0-6.5 % as what-ifs (review 30 Nov, advisor's decision 3)
 PROB = dict(bear=0.30, base=0.50, bull=0.20)
 # NLTG (SEK m; Swedish GAAP, adjusted, unaudited management accounts, fiscal year Oct-Sep) [NLTG-P p19, p29-30]
 NLTG = dict(rev_ltm=16995.0, ebitda=1024.0, ebita=768.0, ebit=576.0, np=517.0, amort=192.0, da_ex_gw=1024.0 - 768.0,
@@ -432,6 +440,7 @@ def _build(name="base", deal=True, owned_share=OWNED_SHARE, over=None, fix_rev=N
     w["fuel"].append(-FY26["w_fuel"]); w["cost_xf"].append(w_cost26 - ac26 * 0.16); w["ebit"].append(None)
     elim = [FY26["elim"]]
     jet = p["jet"]
+    dfa_prev = 0.0
     for i, y in enumerate(yrs[1:], start=1):
         # ---- Norwegian: capacity, fuel, unit revenue
         ask = n["ask"][-1] * (1 + p["ask"][i - 1])
@@ -442,8 +451,10 @@ def _build(name="base", deal=True, owned_share=OWNED_SHARE, over=None, fix_rev=N
         fuel_t = (h * hp + (1 - h) * jet[y]) * USDNOK + addon
         fuel = kt * fuel_t / 1000
         fa = fuel / ask
-        infl = p["infl"] + (p.get("real_fare") or [0] * 7)[i - 1]
-        rask = n["rask"][-1] * (1 + infl) + p["passthru"] * (fa - n["fuel_ask"][-1] * (1 + p["infl"]))
+        infl = p["infl"] + p.get("drift", 0.0) + (p.get("real_fare") or [0] * 7)[i - 1]
+        dfa = fa - n["fuel_ask"][-1] * (1 + p["infl"])                 # this year's change in fuel cost per ASK beyond inflation
+        rask = n["rask"][-1] * (1 + infl) + p["passthru"] * dfa + p.get("lag", 0.0) * dfa_prev
+        dfa_prev = dfa
         cna = n["cask_na"][-1] * (1 + p["cask_na"][i - 1])
         for k, v in (("ask", ask), ("burn", burn), ("kt", kt), ("fuel_t", fuel_t), ("fuel", fuel), ("fuel_ask", fa), ("rask", rask), ("cask_na", cna)):
             n[k].append(v)
@@ -465,23 +476,11 @@ def _build(name="base", deal=True, owned_share=OWNED_SHARE, over=None, fix_rev=N
     ask_tot = [a + b for a, b in zip(n["ask"], w["ask"])]
     maint = [MAINT_26 * (ask_tot[i] / ask_tot[0]) * 1.02 ** i for i in range(8)]
     fleet_cost = [(l - li) + d + m for l, li, d, m in zip(lease, lint, da, maint)]
-    # ---- airline EBIT (IFRS 16, underlying), with the convergence to the terminal margin in 2031-2033
+    # ---- airline EBIT (IFRS 16, underlying) – earned, not solved (the 2031-33 convergence of the first edition is removed)
     a_rev = [a + b + e for a, b, e in zip(n["rev"], w["rev"], elim)]   # (the elimination is revenue and cost alike: no EBIT effect)
     a_ebit = [ar - e - nf - nn - wf - wc - fc for ar, e, nf, nn, wf, wc, fc in zip(a_rev, elim, n["fuel"], n["na"], w["fuel"], w["cost_xf"], fleet_cost)]
     A_EBIT_CALC26 = a_ebit[0]                                           # the build's own 2026E (check against the reported 9M + Q4E)
     a_ebit[0] = FY26["ebit"] - SPECIAL_9M26                           # 2026E = 9M + Q4E exactly (underlying)
-    m30 = a_ebit[4] / a_rev[4]
-    for k, i in enumerate((5, 6, 7) if fix_rev is None else (), start=1):                          # 2031-2033: unit revenue moves so the margin reaches the terminal margin linearly
-        target = m30 + (p["term_m"] - m30) * k / 3
-        gap = target * a_rev[i] - a_ebit[i]
-        d_rev = gap / (1 - target)                                      # extra Norwegian revenue that closes the gap (costs unchanged)
-        scale = 1 + d_rev / n["rev"][i]
-        for j in range(i, 8):                                            # carry the unit-revenue level into the later years
-            n["rev"][j] *= scale
-            n["rask"][j] *= scale
-        a_rev = [a + b + e for a, b, e in zip(n["rev"], w["rev"], elim)]
-        a_ebit = [ar - e - nf - nn - wf - wc - fc for ar, e, nf, nn, wf, wc, fc in zip(a_rev, elim, n["fuel"], n["na"], w["fuel"], w["cost_xf"], fleet_cost)]
-        a_ebit[0] = FY26["ebit"] - SPECIAL_9M26
     if fix_rev is not None:                                             # financing what-ifs: the base case's fares, only costs and capex change
         n["rev"] = list(fix_rev)
         n["rask"] = [r / a for r, a in zip(n["rev"], n["ask"])]
@@ -525,6 +524,23 @@ def _build(name="base", deal=True, owned_share=OWNED_SHARE, over=None, fix_rev=N
                 ebit_ifrs=[a + b for a, b in zip(a_ebit, c["ebita"])], a_ebit_calc26=A_EBIT_CALC26)   # (NLTG at its pre-IFRS 16 EBITA; workbook EBIT adds the lease interest)
 
 
+def _solve_drift(target, name="base", **kw):
+    """The one long-run real unit-revenue drift (a year, 2027E-2033E) at which the airline's own build reaches `target` EBIT margin in 2033E."""
+    lo, hi = -0.03, 0.03
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        over = dict(kw.pop("over", {}) if False else {}, drift=mid)
+        b = _build(name, over=over, **kw)
+        m = b["a_ebit"][7] / b["a_rev"][7]
+        lo, hi = (mid, hi) if m < target else (lo, mid)
+    return round((lo + hi) / 2, 6)
+
+
+DRIFT = _solve_drift(TERM_CENTRAL)
+for _k in SCN:
+    SCN[_k]["drift"] = DRIFT       # set once on the base, held fixed: fuel, costs and SAF after 2030 now move the terminal margin in every scenario
+
+
 # ================================================================================================================
 # Market data, the EV bridge and the balance sheet of 30 Sep 2026
 # ================================================================================================================
@@ -543,6 +559,7 @@ WACC_INPUTS = _wacc_inputs()
 # (pro forma 17.9bn) > NOK 5bn – ANALYSE.md 1.2 as written. Spread 200bp: aircraft financing at 5.9 % effective (AR25 note 26) ≈ rf + 1.75pp; the SEK
 # bond's coupon is not known yet. Target D/(D+E) 20 % EXCLUDING leases (the lease basis): gross financial debt NOK 4.7bn + the planned SEK 2.5bn bond
 # ≈ NOK 7bn against a pro forma market cap of ~NOK 18bn (28 %) and rising with owned deliveries, but net of cash ~0 – 20 % sits between; 10-30 % in the range.
+# 'specific' = the lease-intensity adjustment to beta (LEASE_BETA below, review 30 Nov): not a size or risk premium.
 
 # Peers [YF 27 Nov 2026; regression betas: weekly log returns 6 Dec 2021-23 Nov 2026 (n = 260) on each home index]. mcap, EV (incl. leases:
 # market cap + total debt incl. leases - cash) in NOKm at EUR 10.702, GBP 12.770. EV/EBIT = EV incl. leases / trailing IFRS 16 operating profit
@@ -567,11 +584,17 @@ PEER_MARGINS = {  # statutory EBIT margin, median of non-Covid fiscal years (FY2
     "Ryanair": (0.153, "FY15-FY26"), "easyJet": (0.076, "FY15-FY25"), "Wizz Air": (0.129, "FY15-FY26"), "Jet2": (0.062, "FY15-FY26"),
     "IAG": (0.119, "FY17-FY25"), "Lufthansa": (0.052, "FY15-FY25"), "Air France-KLM": (0.045, "FY15-FY25"), "Finnair": (0.052, "FY15-FY25"),
     "SAS (to 2023)": (0.050, "FY15-FY23")}
+PEER_MARGINS_IFRS16 = {  # review 30 Nov (F21): like-for-like IFRS 16 years only – Dec year-ends FY2019 and FY2022-25; March/Sept/Oct year-ends FY2023+
+    "Ryanair": (0.143, "FY23-FY26"), "easyJet": (0.063, "FY23-FY25"), "Wizz Air": (0.028, "FY23-FY26"), "Jet2": (0.065, "FY23-FY26"),
+    "IAG": (0.119, "FY19, FY22-25"), "Lufthansa": (0.051, "FY19, FY22-25"), "Air France-KLM": (0.047, "FY19, FY22-25"), "Finnair": (0.037, "FY19, FY22-25")}
+# (SAS FY2023 -6.4 %, one IFRS 16 year, left out.) The first edition's PEER_MARGINS above mix pre-IFRS 16 years (2015-2018/19: rent in opex, so EBIT
+# lower than on IFRS 16) with IFRS 16 years; kept for the record.
 TERMINAL_EVIDENCE = dict(
     own={y: EBIT_UND[y] / REV_REP[y] for y in EBIT_UND},
     ltm=(1926.0 + 733.0 - 444.0 - 95.0) / 38573.0,                    # LTM Q3 2026 underlying: EBIT 1 926 + ETS 733 - other gains ex ETS 444 - gain 95 (DERIVED)
-    peer_median=statistics.median([v[0] for v in PEER_MARGINS.values()]),
-    nordic=statistics.median([PEER_MARGINS[k][0] for k in ("Finnair", "SAS (to 2023)", "Lufthansa", "Air France-KLM")]))
+    peer_median=statistics.median([v[0] for v in PEER_MARGINS_IFRS16.values()]),
+    clean={2024: (2164.0 - 207.0) / 35317.0, 2025: (2465.0 - 485.0) / 37646.0},   # underlying less the compensation upper bound (5.5 % / 5.3 %)
+    nordic=statistics.median([PEER_MARGINS_IFRS16[k][0] for k in ("Finnair", "Lufthansa", "Air France-KLM")]))
 
 
 def _wacc(inp=None, peers=None):
@@ -584,6 +607,29 @@ def _wacc(inp=None, peers=None):
     return (1 - dv) * ke + dv * (w["rf"] + w["spread"]) * (1 - 0.22), ke, bu, bl
 
 
+PEER_LEASE_E = {"Ryanair": 1520 / 280690, "easyJet": 12706 / 65864, "Wizz Air": 75529 / 14755, "Jet2": 8960 / 28274, "IAG": 73919 / 245419,
+                "Lufthansa": 37018 / 112666, "Air France-KLM": 117819 / 38900, "Finnair": 8162 / 11301}   # lease liabilities / market cap [YF balance sheets]
+
+
+def _lease_beta():
+    """Review 30 Nov (F2), the advisor's fallback: keep leases as an operating cost but give Norwegian the beta its own lease intensity implies.
+    Peers unlevered INCLUDING lease liabilities (Blume-adjusted raw beta / (1 + 0.78 x (debt + leases) / equity)), median; relevered for Norwegian's
+    lease liabilities / equity (pro forma: 12 612 + NLTG's SEK 5 344m x 0.9533 over 1 353.7m shares x 13.235) to an ex-lease asset beta; then the
+    case's own D/V 20 % (financial debt). The difference to the template's ex-lease peer median enters as the 'specific' premium (a lease-intensity
+    adjustment, shown line by line in the report)."""
+    bu_incl = statistics.median([(0.67 * pz[10] + 0.33) / (1 + 0.78 * (pz[11] + PEER_LEASE_E[pz[0]])) for pz in PEERS])
+    le = (BS_Q3["leases"] + 5344.0 * SEKNOK) / (13.235 * (SHARES + 300.0))
+    bu_ex = bu_incl * (1 + 0.78 * le)
+    w = WACC_INPUTS
+    dv = w["target_dv"]
+    bl = bu_ex * (1 + 0.78 * dv / (1 - dv))
+    _, ke0, bu0, bl0 = _wacc(dict(w, specific=0.0))
+    ke = w["rf"] + bl * w["erp"]
+    return dict(bu_incl=bu_incl, le=le, bu_ex=bu_ex, bl=bl, ke=ke, ke_template=ke0, bu_template=bu0, specific=ke - ke0)
+
+
+LEASE_BETA = _lease_beta()
+WACC_INPUTS["specific"] = round(LEASE_BETA["specific"], 5)
 _W0 = _wacc()
 TERMINAL = dict(tg=0.020, ronic=round(_W0[0], 4), tax=0.22, exit=5.0)
 # g 2.0 % (PwC/NFF median; Norges Bank's target). RONIC = WACC: an airline earns no excess return on new capital in perpetuity – capacity is
@@ -640,7 +686,17 @@ Q4_BRIDGE = _q4_bridge()
 S2C = 1000.0
 PERS26 = -(G9["pers"]) + 2292.0 * 1.02          # 2026E personnel: 9M 6 813 + Q4E (Q4 2025 2 292 + 2 %) – the split of opex only
 NWC25 = 566.0 + 3129.0 + 758.0 - 5520.0 - HIST["ocl"][-1]
-SPECIAL_FC = [round(SPECIAL_9M26, 1)] + [0.0] * 7
+# Review 30 Nov (F5): two items the first edition left out of 2027E+ EPS, carried on the special-items line (P&L and net debt, not in FCFF):
+BOND = dict(sek=2500.0, coupon=0.065, deposit=0.035)   # planned ~SEK 2.5bn bond [Q3-26P p11]; coupon NOT known (EST 6.5 %: aircraft loans 5.9 % + a
+                                                       # senior-unsecured spread); deposit yield EST 3.5 % (NOK money market)
+BOND_CARRY = BOND["sek"] * SEKNOK * (BOND["coupon"] - BOND["deposit"]) + DEAL["nibd_add"] * (BOND["deposit"] - 0.005)
+# = the bond's coupon above the deposit yield on the cash it raises (SEK 2.5bn x 3pp) + the deposit interest the NOK 2.2bn net cash leg no longer earns
+#   beyond the 0.5 % the workbook already removes (net-cash rate below) – ~NOK 137m a year before tax (EST)
+NLTG_IFRS16_EXCESS = 200.0      # SEK m: under IFRS 16 NLTG's lease charge exceeds cash rent by ~SEK 200m a year [NLTG-P p29] – non-cash, EPS only
+SPECIAL_FC = [round(SPECIAL_9M26, 1)] + [round(-(BOND_CARRY + NLTG_IFRS16_EXCESS * SEKNOK), 1)] * 7
+SPECIAL_SA = [round(SPECIAL_9M26, 1)] + [0.0] * 7          # stand-alone: no bond, no NLTG
+# NB the workbook's net-debt roll treats special items as cash: the IFRS 16 part (NOK ~190m a year) is not – YE net debt is overstated by that much a
+# year (no effect on the DCF, which uses FCFF; small effect on interest).
 RCASH = 0.005                    # EST: net interest on net cash ex leases (cash ~4 % vs aircraft loans 5.9 % and the bond: gross yields offset)
 RDEBT = 0.060
 PAYOUT = 0.30                    # EST: no formal policy; NOK 0.80 for 2025 was 31 % of net profit [Q4-25 p11]
@@ -822,6 +878,7 @@ def _drv_full(name="base", deal=True, **kw):
     for k in ("volA", "priceA", "volB", "priceB", "priceC", "cogs", "pers_var", "oth_var", "lease", "da", "mcapex", "nwc", "tax", "lease_int"):
         out[k] = _r(d[k])
     out["entry"] = _build(name, deal=deal, **kw)["c"]["rev"][1]
+    out["special"] = list(SPECIAL_FC if deal else SPECIAL_SA)
     return out
 
 
@@ -880,18 +937,26 @@ def _solve_price(target, extra, lo=-0.30, hi=0.30):
     return round((lo + hi) / 2, 5)
 
 
-_BEAR_X = dict(cogs=0.02)          # fuel at today's price: the visible part of the bear story (+2pp of revenue; the story run has +3-5pp)
-_BULL_X = dict(cogs=-0.01)         # fuel along the curve faster (-1pp)
-_PX_BEAR = _solve_price(STORY_VALUE["bear"], _BEAR_X)
-_PX_BULL = _solve_price(STORY_VALUE["bull"], _BULL_X)
+def _solve_cogs(target, lo=-0.10, hi=0.10):
+    """The uniform cost adjustment (pp of revenue a year from 2027E) that gives the workbook the story's value. (A uniform unit-revenue adjustment
+    cannot do it here: the workbook holds every cost line as a share of revenue, so a price change scales costs with it.)"""
+    for _ in range(70):
+        mid = (lo + hi) / 2
+        v = _wb_value(BASE, adj=dict(cogs=mid))[0]
+        lo, hi = (lo, mid) if v < target else (mid, hi)
+    return round((lo + hi) / 2, 5)
+
+
+_CG_BEAR = _solve_cogs(STORY_VALUE["bear"])
+_CG_BULL = _solve_cogs(STORY_VALUE["bull"])
 SCENARIO_ADJ = [  # key, label, bear, base, bull, comment
     # The scenarios are stories (SCN, _build): fuel, unit revenue, capacity and the terminal margin. The switch applies uniform adjustments from 2027E;
     # the unit-revenue adjustment below is solved so that the switch gives the same DCF as the story run (what-if 'Bear story' / 'Bull story').
     ("vol", "Capacity (ASK) growth, all segments (pp p.a.)", 0.0, 0.0, 0.0, "0 on the switch; the bear story grows capacity ~5 % for three years"),
-    ("price", "Unit revenue growth, all segments (pp p.a.) – solved to the story value", _PX_BEAR, 0.0, _PX_BULL,
-     "Bear: jet at today's USD 1 127/t, 30 % pass-through, fares -1 % real; bull: jet falls faster than fares (uniform equivalent of the story runs)"),
+    ("price", "Unit revenue growth, all segments (pp p.a.)", 0.0, 0.0, 0.0, "0 on the switch: costs are shares of revenue in this workbook, so a price change scales them"),
     ("open", "Not used (segment mode)", 0, 0, 0, ""),
-    ("cogs", "Fuel in % of revenue (pp)", _BEAR_X["cogs"], 0.0, _BULL_X["cogs"], "Fuel at today's level / along the curve with the crack normalised by 2028"),
+    ("cogs", "Fuel and other costs in % of revenue (pp) – SOLVED to the story value", _CG_BEAR, 0.0, _CG_BULL,
+     "A plug, labelled as such: the uniform cost share that gives the switch the DCF of the story run (what-if 'Bear story' / 'Bull story')"),
     ("pers", "Personnel expenses (pp of revenue)", 0.0, 0.0, 0.0, "Wages are in the unit build in every scenario"),
     ("oth", "Other opex (pp of revenue)", 0.0, 0.0, 0.0, ""),
     ("capex", "Capex in % of revenue (pp)", 0.0, 0.0, 0.0, "The Boeing order is committed in every scenario"),
@@ -921,39 +986,39 @@ VARIANT = [  # topic, our view, consensus view, why we differ (evidence), what p
      "Q4 fuel hedged 55 % at USD 759/t against a market of ~USD 1 300/t; capacity +2 %; October RASK +2.4 % [TR 2026-10; Q3-26 p11]",
      "Q4 2026 report, 11 Feb 2027", "eps", 1),
     ("2027 earnings: fuel against fares",
-     f"2027E EPS NOK {PNL['eps'][1]:.2f} with NLTG on 1 354m shares (stand-alone {_SA_O['eps'][1]:.2f} on 1 054m): fuel per ASK +2 % in 2027 because "
-     f"three quarters of the year is unhedged at the curve (USD {JET_BASE[2027]:,.0f}/t), half of it passed on".replace(",", " "),
+     f"2027E EPS NOK {PNL['eps'][1]:.2f} with NLTG on 1 354m shares, after the bond's carry and NLTG's IFRS 16 charge (stand-alone "
+     f"{_SA_O['eps'][1]:.2f} on 1 054m): fuel per ASK +2 % because most of 2027 is unhedged at the curve (USD {JET_BASE[2027]:,.0f}/t)".replace(",", " "),
      "2027E EPS NOK 1.42 (0.92-2.08; down from 1.95 90 days ago) – basis (with or without NLTG) unknown",
      "Hedges: ~21 % of 2027 at USD 660/t; RASK flat in Q3 with 'some fare pressure' in winter; capacity +5 % [Q3-26 p11; TR 2026-10]",
      "Monthly traffic 4 Dec 2026-6 Apr 2027; Q4 report 11 Feb 2027 (2027 guidance, hedge ratio)", "eps", 2),
     ("What the price pays for",
-     "On our base case the price is about right for the group with NLTG; without the deal the airline alone is worth less than the price",
+     "The price needs a long-run airline margin of ~7-8 % (IFRS 16), above Norwegian's clean 5.3-5.5 % and the peers' IFRS 16 median of ~5.7 %",
      "Mean target NOK 14.25 (11.00-17.50): close to the price",
-     "Stand-alone the order book (NOK 43bn) absorbs the cash flow to 2031 and the terminal margin is ~6 % IFRS 16 EBIT, in line with history and peers",
-     "EU decision on NLTG (pending; closing targeted by 31 Dec 2026) and the 2027 guidance on 11 Feb 2027", "eps", 1),
+     "Rent and the Boeing order valued at a cost of capital that reflects Norwegian's lease intensity; NLTG at its LTM margin; the margin earned, not set",
+     "The 2027 guidance (11 Feb 2027) and NLTG's first quarters as part of the group (30 Apr 2027)", "rev", 2),
 ]
 SCENARIO_STORIES = {  # story, what has to happen, signpost to watch
-    "bear": ("Jet fuel stays near today's USD 1 100/t, fares pass through only 30 % of it and fall 1 % a year in real terms in 2027-28 as capacity grows 5 % "
-             "and SAS/Air France-KLM compete for corporate contracts; terminal airline EBIT margin 4 %",
+    "bear": ("Jet fuel stays near today's USD 1 127/t, fares pass on 30 % in the year and 80 % in the end, fall 1 % a year in real terms in 2027-28 as "
+             "capacity grows 5 % for three years and SAS/Air France-KLM compete for corporate contracts; unit costs +2.5 % for three years; NLTG at 3.5 %",
              "RASK negative y/y in Q4 2026 and Q1 2027 while jet stays above USD 1 000/t",
              "Monthly unit revenue and load factor; jet USGC; the hedge ratio on 11 Feb 2027"),
-    "base": ("Fuel follows the futures curve (crack normalising to ~USD 20/bbl by 2031), unit revenue flat in real terms with half of the fuel change passed on, "
-             "capacity +5 % in 2027, NLTG at a 6 % EBITA margin; airline EBIT margin ~6 % in the long run",
+    "base": ("Fuel follows the futures curve (crack normalising to ~USD 20/bbl by 2031), fares pass the fuel change on in full with a one-year lag and "
+             "are otherwise flat in real terms, capacity +5 % in 2027, NLTG at its LTM 4.5 % margin; the airline earns ~5.5 % EBIT in the long run",
              "2027 guidance: CASK ex fuel ≤ +2 %, capacity ~+5 %; NLTG closes by year-end",
              "Q4 report 11 Feb 2027; EU decision"),
-    "bull": ("Fuel falls along the curve faster than fares (crack normal by 2028, a quarter passed back), Program X keeps unit costs below inflation and NLTG "
-             "delivers the company's +2pp; airline EBIT margin 7.5 % in the long run",
+    "bull": ("Fuel falls along the curve faster than fares (a quarter of the fall kept), Program X keeps unit costs below inflation and NLTG delivers the "
+             "company's +2pp (6.5 %)",
              "RASK positive y/y in Q4 2026 and Q1 2027 with jet below USD 1 000/t",
              "Jet USGC; RASK; NLTG margin in the 2027 quarters"),
 }
 KILL = [  # KPI label, Model row key, kill if ('below'/'above'), threshold, watch buffer, format ('pct'/'mult')
     ("EBIT adj. margin (pre-IFRS 16)", "ebit_adj_m", "below", 0.015, 0.010, "pct"),
-    ("NIBD / EBITDAaL (excl. leases)", "lev", "above", 2.00, 0.50, "mult"),
+    ("Revenue per ASK growth, Norwegian (y/y)", "px_a", "below", -0.010, 0.010, "pct"),
 ]
 KILL_TEXT = [
-    "Norwegian's RASK negative y/y in BOTH Q4 2026 and Q1 2027 (reports 11 Feb and 30 Apr 2027; Q3 2026: 0 %, October 2026: +2.4 %)",
+    "Norwegian's RASK negative y/y in BOTH Q4 2026 and Q1 2027 (reports 11 Feb and 30 Apr 2027; Q3 2026: 0 %, October 2026: +2.7 %)",
     "Guided underlying CASK ex fuel for 2027 above +3 % (Q4 report, 11 Feb 2027; 2026: unchanged; our 2027E: about +1 % on the company's definition)",
-    "Fuel hedge cover for the rest of 2027 below 35 % in the Q4 report (11 Feb 2027) while jet USGC is above USD 1 100/t (24 Nov 2026: ~21 % covered, USD 1 127/t)",
+    "Jet USGC averages above USD 1 250/t in January 2027 (EIA) AND the hedge cover for the rest of 2027 is still below 35 % in the Q4 report (11 Feb 2027) – today USD 1 127/t and ~21 % covered, so neither leg is met at publication",
     "Norwegian's load factor below the prior year in three of the five winter months Nov 2026-Mar 2027 (traffic reports 4 Dec 2026-6 Apr 2027; Oct 2026: +2.0pp)",
     "Q4 2026 EBIT below NOK -600m (11 Feb 2027; our Q4E about NOK -110m, Q4 2025: +21m)",
     "NLTG not closed by 31 Mar 2027, or EU remedies that take out Sunclass Airlines (EU decision pending; closing targeted by 31 Dec 2026)",
@@ -993,8 +1058,10 @@ META = dict(
             "order is capex – the aircraft are financed with aircraft loans (ECA/bank, inside net debt), which is how the company funds owned deliveries. "
             "Incl. leases the company's NIBD/EBITDA was ~0.9x at 30 Sep 2026. A 30 % payout is an assumption (no policy); the kill list carries leverage incl. leases.",
         A13="Not applicable unless the expected return exceeds Ke + 15pp.",
-        A8="Terminal airline EBIT margin 6 % (IFRS 16) = ~4.5 % EBIT adj. for the group: below the 2023-2025 underlying average of Norwegian (7.2 %) and the "
-           "peer median of ten-year medians (6.2 %), above the 2022-LTM mean incl. the 2022 Omicron year (4.8 %).",
+        A8="Terminal airline EBIT margin 5.5 % (IFRS 16), earned by the build (one long-run unit-revenue drift set on the base and held fixed): Norwegian's "
+           "underlying 2024 / 2025 / LTM less the upper bound on the undisclosed compensation is 5.5 % / 5.3 % / 5.5 %; the peers' IFRS 16-year median is ~5.7 %.",
+        B21="'specific' (+1.3pp of Ke) is not a risk premium: it is the lease-intensity adjustment to beta (peers unlevered incl. leases, relevered for "
+            "Norwegian's lease liabilities of ~0.99x equity; arithmetic in the report). Size premium 0 % by the house table.",
     ),
 )
 
@@ -1066,10 +1133,16 @@ WHATIF_STORY["all_owned"] = _drv_full("base", owned_share=1.0, fix_rev=_B["n"]["
 WHATIF_STORY["all_slb"] = _drv_full("base", owned_share=0.0, fix_rev=_B["n"]["rev"])
 WHATIF_STORY["nltg_m_up"] = _drv_full("base", over=dict(nltg_m=[x + 0.01 for x in SCN["base"]["nltg_m"]]))
 WHATIF_STORY["nltg_m_dn"] = _drv_full("base", over=dict(nltg_m=[x - 0.01 for x in SCN["base"]["nltg_m"]]))
-WHATIF_STORY["term_up"] = _drv_full("base", over=dict(term_m=SCN["base"]["term_m"] + 0.01))
-WHATIF_STORY["term_dn"] = _drv_full("base", over=dict(term_m=SCN["base"]["term_m"] - 0.01))
-WHATIF_STORY["pass_full"] = _drv_full("base", over=dict(passthru=1.0))
-WHATIF_STORY["pass_none"] = _drv_full("base", over=dict(passthru=0.0))
+DRIFT_65, DRIFT_50 = _solve_drift(0.065), _solve_drift(0.050)
+WHATIF_STORY["term_up"] = _drv_full("base", over=dict(drift=DRIFT_65))      # long-run unit revenue set for a 6.5 % terminal airline margin
+WHATIF_STORY["term_dn"] = _drv_full("base", over=dict(drift=DRIFT_50))      # ... for 5.0 %
+WHATIF_STORY["pass_full"] = _drv_full("base", over=dict(passthru=1.0, lag=0.0))   # all of the change in the same year
+WHATIF_STORY["pass_none"] = _drv_full("base", over=dict(passthru=0.5, lag=0.0))   # half in the year, the other half never
+WHATIF_STORY["nltg_integr"] = _drv_full("base", over=dict(nltg_m=[0.045 - 170.0 / (NLTG["rev_ltm"] * 1.025)] + [0.045] * 6))   # SEK 170m (EST) in 2027
+WHATIF_STORY["nltg_2027dn"] = _drv_full("base", over=dict(nltg_m=[0.035] + [0.045] * 6))       # 2027 margin 1pp lower (Middle East / fuel lingers)
+WHATIF_STORY["jet10_2730"] = _drv_full("base", over=dict(jet={y: JET_BASE[y] * (1.10 if y <= 2030 else 1.0) for y in JET_BASE}))
+WHATIF_STORY["jet10_perm"] = _drv_full("base", over=dict(jet={y: JET_BASE[y] * 1.10 for y in JET_BASE}))
+WHATIF_STORY["jet_eu27"] = _drv_full("base", over=dict(jet={y: JET_BASE[y] + (90.0 if y == 2027 else 0.0) for y in JET_BASE}))
 WHATIF_EXPECT = {}
 for _k, _v in WHATIF_STORY.items():
     _mk_ = _mk(_k != "standalone")
@@ -1077,39 +1150,88 @@ for _k, _v in WHATIF_STORY.items():
     WHATIF_EXPECT[_k] = round(_wb_value(_v, _mk_, other_adj=_oa, entry=_v["entry"])[0], 2)
 
 
-PEER_LEASE_E = {"Ryanair": 1520 / 280690, "easyJet": 12706 / 65864, "Wizz Air": 75529 / 14755, "Jet2": 8960 / 28274, "IAG": 73919 / 245419,
-                "Lufthansa": 37018 / 112666, "Air France-KLM": 117819 / 38900, "Finnair": 8162 / 11301}   # lease liabilities / market cap [YF balance sheets]
 
 
-def _ifrs16_check():
-    """Lease treatment cross-check (Python only, EST): leases as debt. FCFF before lease payments = FCFF after leases + lease interest after tax
-    - the growth in the lease liability (new leases beyond the principal repaid); lease liabilities deducted; peer betas unlevered with debt INCL.
-    leases and relevered at a D/V incl. leases; cost of lease debt = the 6.9 % IBR. The point: the lease basis is not where the value comes from."""
-    o = _wb_forecast(BASE)
-    lease_liab = [BS_Q3["leases"] + NLTG["lease_cash"] * 3.24 * SEKNOK * (1 if i else 0) for i in range(8)]   # NLTG IFRS 16 leases SEK 5.34bn (NLTG-P p30, EST)
-    lease_liab = [lease_liab[0]] + [lease_liab[1] * o["lease"][i] / o["lease"][1] for i in range(1, 8)]
-    fc = [f + l * li * (1 - t) - (lease_liab[i] - (lease_liab[i - 1] if i else BS_Q3["leases"])) for i, (f, l, li, t)
-          in enumerate(zip(o["fcff"], o["lease"], BASE["lease_int"], BASE["tax"]))]
-    bu = statistics.median([(0.67 * pz[10] + 0.33) / (1 + 0.78 * (pz[11] + PEER_LEASE_E[pz[0]])) for pz in PEERS])
-    d = MARKET["debt_q"] + lease_liab[1] + 2500 * SEKNOK
-    e = MARKET["share_price"] * (SHARES + DEAL["shares"])
+
+def _annuity(r, n):
+    return (1 - (1 + r) ** -n) / r if n > 0 else 0.0
+
+
+IBR = 0.069                       # incremental borrowing rate on 2025's new leases [AR25 note 16 p148]
+
+
+def _capitalised(drv=None, deal=True, owned_share=OWNED_SHARE, b=None):
+    """Leases as debt, done consistently (review 30 Nov, F3; replaces the first edition's _ifrs16_check, which booked NLTG's acquired lease book as
+    2027 reinvestment AND deducted it in the bridge, and scaled new liabilities with rent).
+      FCF_cap = FCFF after rent + lease interest x (1 - t) - the change in lease liabilities (new leases are investment, repayments are financing)
+      Liabilities, cohort by cohort: the airline's existing book (12 612 at 30 Sep) runs off with its own rent; each sale-and-leaseback MAX adds
+      PV(12 years of its rent at the 6.9 % IBR) at delivery and amortises as an annuity; NLTG's book (SEK 5 344m, the company's estimate) is
+      ACQUIRED at closing – deducted in the bridge once, not invested – and then grows with NLTG's rent.
+      WACC: the peers' asset beta unlevered INCLUDING leases (median), relevered at Norwegian's D/V including leases; lease debt at the IBR.
+    Python only (EST); the workbook is on the operating basis."""
+    b = b or _build("base", deal=deal, owned_share=owned_share)
+    drv = drv or _drv_full("base", deal=deal, owned_share=owned_share)
+    mk = _mk(deal)
+    o = _wb_forecast(drv, mk, entry=drv["entry"])
+    fl = b["fleet"]
+    t = 0.22
+    rate = LEASE_RATE_MAX
+    # SLB cohorts (deliveries x (1 - owned share)); one of the two Q4 2026 deliveries is SLB
+    coh = {2026: 1.0}
+    for y in range(2027, 2032):
+        coh[y] = DELIV[y] * (1 - owned_share)
+    pv0 = rate * _annuity(IBR, 12)
+    yrs = list(range(2026, 2034))
+    slb_liab, slb_rent = [], []
+    for y in yrs:
+        liab = sum(n * rate * _annuity(IBR, 12 - (y - c) - 0.5) for c, n in coh.items() if c <= y and 12 - (y - c) - 0.5 > 0)
+        rent = sum(n * rate * (0.5 if c == y else 1.0) for c, n in coh.items() if c <= y)
+        slb_liab.append(liab)
+        slb_rent.append(rent)
+    a_rent = b["a_lease"]
+    base_rent = [max(1.0, a - r) for a, r in zip(a_rent, slb_rent)]
+    base_liab = [BS_Q3["leases"] * r / base_rent[0] for r in base_rent]           # the existing book runs off with its rent
+    n_book = 5344.0 * SEKNOK if deal else 0.0
+    n_liab = [0.0] + ([n_book * b["c"]["lease"][i] / b["c"]["lease"][1] for i in range(1, 8)] if deal else [0.0] * 7)
+    L = [x + y + z for x, y, z in zip(base_liab, slb_liab, n_liab)]
+    L_prev = [BS_Q3["leases"]] + [L[0]] + [L[i - 1] for i in range(2, 8)]
+    if deal:
+        L_prev[1] = L[0] + n_book                                                  # NLTG's book arrives at closing (bridge), not as investment
+    li = [l * s_ for l, s_ in zip(o["lease"], drv["lease_int"])]
+    fcf = [f + i_ * (1 - t) - (l - lp) for f, i_, l, lp in zip(o["fcff"], li, L, L_prev)]
+    # WACC on the capitalised basis
+    bu = LEASE_BETA["bu_incl"]
+    e = MARKET["share_price"] * (SHARES + mk["dilutive"])
+    d_fin = MARKET["debt_q"] + (BOND["sek"] * SEKNOK if deal else 0.0)
+    d = d_fin + BS_Q3["leases"] + n_book
     dv = d / (d + e)
-    ke = WACC_INPUTS["rf"] + bu * (1 + 0.78 * dv / (1 - dv)) * WACC_INPUTS["erp"]
-    wacc = (1 - dv) * ke + dv * 0.069 * 0.78
-    m_last = (o["ebit_adj"][-1] + o["lease"][-1] * BASE["lease_int"][-1]) / o["rev"][-1]
-    pv, pvtv = _pv(fc, m_last, o["rev"][-1], wacc, ronic=wacc)
-    eq = pv + pvtv - (MARKET["debt_q"] - MARKET["cash_q"]) - lease_liab[1] - MARKET["pension_q"] + MARKET["associates_q"] + MARKET["other_adj"]
-    return dict(wacc=round(wacc, 4), dv=round(dv, 3), beta_u=round(bu, 3), ps=round(eq / (SHARES + DEAL["shares"]), 2), note="EST cross-check; not the valuation")
+    ke = WACC_INPUTS["rf"] + bu * (1 + (1 - t) * d / e) * WACC_INPUTS["erp"]
+    kd = (d_fin * (WACC_INPUTS["rf"] + WACC_INPUTS["spread"]) + (BS_Q3["leases"] + n_book) * IBR) / d
+    wacc = (1 - dv) * ke + dv * kd * (1 - t)
+    m_last = (o["ebit_adj"][-1] + li[-1]) / o["rev"][-1]
+    pv, pvtv = _pv(fcf, m_last, o["rev"][-1], wacc, ronic=wacc)
+    oa = _other_adj(o["fcff"][0], deal)[0]
+    eq = pv + pvtv - (MARKET["debt_q"] - MARKET["cash_q"]) - BS_Q3["leases"] - n_book - MARKET["pension_q"] + MARKET["associates_q"] + oa
+    return dict(ps=eq / (SHARES + mk["dilutive"]), wacc=wacc, dv=dv, ke=ke, liab=L, slb_pv=pv0, pv=pv, pvtv=pvtv, fcf=fcf, note="EST cross-check")
+
+
+CAP = dict(base=_capitalised(), standalone=_capitalised(drv=STANDALONE, deal=False, b=_build("base", deal=False)),
+           owned=_capitalised(owned_share=1.0, drv=_drv_full("base", owned_share=1.0, fix_rev=_B["n"]["rev"]),
+                              b=_build("base", owned_share=1.0, fix_rev=_B["n"]["rev"])),
+           slb=_capitalised(owned_share=0.0, drv=_drv_full("base", owned_share=0.0, fix_rev=_B["n"]["rev"]),
+                            b=_build("base", owned_share=0.0, fix_rev=_B["n"]["rev"])))
 
 
 # ---- reverse DCF on the drivers: what the price implies for the airline's terminal margin and for unit revenue
 def _implied_term(price=13.235):
-    lo, hi = 0.0, 0.12
+    """The terminal airline EBIT margin the price implies: the long-run drift that values the share at the price, read as the 2033E margin."""
+    lo, hi = -0.03, 0.03
     for _ in range(50):
         mid = (lo + hi) / 2
-        v = _wb_value(_drv_full("base", over=dict(term_m=mid)), entry=_B["c"]["rev"][1])[0]
+        v = _wb_value(_drv_full("base", over=dict(drift=mid)), entry=_B["c"]["rev"][1])[0]
         lo, hi = (mid, hi) if v < price else (lo, mid)
-    return (lo + hi) / 2
+    b = _build("base", over=dict(drift=(lo + hi) / 2))
+    return b["a_ebit"][7] / b["a_rev"][7]
 
 
 IMPLIED = dict(term_m=_implied_term())
@@ -1127,3 +1249,32 @@ if __name__ == "__main__":
     print("VALUE", {k: round(v, 2) for k, v in VALUE.items()}, "STORY", {k: round(v, 2) for k, v in STORY_VALUE.items()})
     print("switch px", _PX_BEAR, _PX_BULL, "implied", IMPLIED, "whatif", WHATIF_EXPECT)
     print("EPS", [round(x, 2) for x in PNL["eps"]], "NIBD", [round(x) for x in PNL["nibd"]], "other_adj", MARKET["other_adj"])
+
+
+# ---- the deal, side by side (review 30 Nov, F1; advisor's decision 1): what the model puts on NLTG, what was paid, what tour operators trade at
+def _deal_table():
+    w = _wb_value(BASE)
+    sa = _wb_value(STANDALONE, _mk(False), other_adj=VALUE["standalone_oa"])
+    ev_nltg = w[1]["ev"] - sa[1]["ev"]                      # NLTG's value in the model (EV excl. leases, incl. the cross effects on tax and NWC)
+    ltm_ebita = NLTG["ebita"] * SEKNOK
+    e27 = _B["c"]["ebita"][1]
+    eq_sa = VALUE["standalone"] * SHARES
+    neutral = (eq_sa + DEAL["acq"] - DEAL["nibd_add"]) / (SHARES + DEAL["shares"])     # NLTG worth exactly the EV paid
+    np27 = e27 * (1 - NLTG["tax"])
+    tour = dict(TUI=dict(pe_fwd=5.1, pe_ttm=6.2, ev_ebitda=6.1), Jet2=dict(pe_fwd=7.8, pe_ttm=7.1, ev_ebitda=None),
+                OnTheBeach=dict(pe_fwd=9.0, pe_ttm=12.6, ev_ebitda=None))   # Yahoo Finance, 27 Nov 2026 close (TUI1.DE 6.84 EUR, JET2.L 1 260p, OTB.L 151p)
+    pe_med = statistics.median([v["pe_fwd"] for v in tour.values()])
+    at_peers_eq = pe_med * np27                             # NLTG equity at the tour operators' forward P/E (incl. its own net cash)
+    at_peers_ev = at_peers_eq - DEAL["net_cash_acq"]
+    at_peers_ps = (eq_sa + at_peers_ev - DEAL["nibd_add"]) / (SHARES + DEAL["shares"])
+    return dict(ev_model=ev_nltg, x_ltm_model=ev_nltg / ltm_ebita, x_27_model=ev_nltg / e27, ev_paid=DEAL["acq"], x_ltm_paid=DEAL["acq"] / ltm_ebita,
+                x_27_paid=DEAL["acq"] / e27, neutral_ps=neutral, with_ps=VALUE["with_deal"], sa_ps=VALUE["standalone"], tour=tour, pe_med=pe_med,
+                np27=np27, peers_ev=at_peers_ev, peers_ps=at_peers_ps, x_ltm_peers=at_peers_ev / ltm_ebita,
+                transfer_ps=neutral - VALUE["standalone"], nltg_excess_ps=VALUE["with_deal"] - neutral)
+
+
+DEAL_TABLE = _deal_table()
+NLTG_DTA = dict(sek=578.0, note="NLTG's deferred tax asset (SGAAP, Dec 2025) reduces cash tax [NLTG-P p24]; not in the base (SGAAP figure, utilisation "
+                                 "unknown, prospectus unread) – a what-if adds its PV")
+NLTG_DTA["pv"] = sum(min(NLTG_DTA["sek"] * SEKNOK - 0.206 * sum(_B["c"]["ebita"][1:i]), 0.206 * _B["c"]["ebita"][i]) / (1 + _W0[0]) ** (STUB + i - 0.5)
+                     for i in range(1, 4) if NLTG_DTA["sek"] * SEKNOK - 0.206 * sum(_B["c"]["ebita"][1:i]) > 0)
