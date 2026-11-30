@@ -115,8 +115,8 @@ try:
     run("Target D/V 30 % (the peers' median at market)", cells=[("WACC", "dv_target", 0.30)])
     run("Target D/V 55 % (closer to today's 64 %)", cells=[("WACC", "dv_target", 0.55)])
     story("Interest rate +1pp on the 2032-33 refinancing (EPS; FCFF and DCF unchanged)", E.WHATIF_REFI)
-    story("Bear story: Middle East disrupted, Mexico slow, open days at 120-126 (before the equity raise)", E.WHATIF_STORY["bear"], expect=X["bear"])
-    story("Bull story: Aramco awards, leading-edge rates to 150-160", E.WHATIF_STORY["bull"], expect=X["bull"])
+    story("Bear story: Middle East disrupted, Mexico slow, open-day rates -10 % (before the equity raise)", E.WHATIF_STORY["bear"], expect=X["bear"])
+    story("Bull story: Aramco awards, open-day rates +10 % (154k in 2029)", E.WHATIF_STORY["bull"], expect=X["bull"])
     run("100 % DCF (no peer weight)", cells=[("Inputs", "w_dcf", 1.0)])
     wb.Close(False)
 finally:

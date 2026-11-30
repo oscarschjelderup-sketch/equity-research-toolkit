@@ -249,3 +249,12 @@ URL pattern: https://newsweb.oslobors.no/message/<id>. Lists read through the Ne
 
 Removed after the check: the secondary Brent market brief (CMB News), the Wikipedia Hormuz chronology, the Westwood newbuild-cost range (2023, secondary) and the
 insider aggregators (Mitrade, EarningsWhispers) – see FORSTAAELSE.md, "Rettelser".
+
+## 8. Added after review 1 (30 Nov 2026)
+
+| Source | What it gives the case | Access, date | Primary? |
+|---|---|---|---|
+| Borr Q3 2026 interim report (6-K 18 Nov 2026), cash flow statement and note 5 | Amortisation of deferred (mobilisation/contract-preparation) costs 9M 37.5, Q3 15.4; credit-loss provisions 8.4 / 11.5 / 0.7; deferred costs roll-forward | read 30 Nov 2026 | yes |
+| Borr Q2 2026 earnings release (Ex 99.2 to 6-K 13 Aug 2026) | "the Odin, which incurred $22.5 million of costs during the quarter, an increase of $11.1 million" – the one-off removed from the opex reconciliation | read 30 Nov 2026 | yes |
+| Borr Q3 2026 interim report note 20 | Level-2 fair values of the debt: 2032 notes 1 034.1 (94.0 %), 2034 notes 869.6 (93.0 %), 2033 converts 265 – Kd and debt value on one basis | read 30 Nov 2026 | yes |
+| Yahoo Finance BORR daily closes (kilder/yahoo/BORR_daily_20261129.csv) | Equity volatility 56.4 % (252 daily log returns, 25 Nov 2025-27 Nov 2026) for the Merton cross-check | read 30 Nov 2026 | data vendor |

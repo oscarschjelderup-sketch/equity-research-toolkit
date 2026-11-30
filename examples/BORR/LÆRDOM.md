@@ -50,3 +50,16 @@ er uendret og grønne.
 2. Terminalmetode for endelig levetid (punkt 4) og NAV som valgfritt verdiben (punkt 13).
 3. Skatt i % av omsetning som egen driver (punkt 2).
 4. Automatiske etiketter for caser uten leie og uten lokasjoner (punkt 11).
+
+## 5. Etter gjennomgang 1 (30. november 2026)
+
+- **Kursmålet bygget på midtscenarioet, ikke forventningen.** For en 7x-belånt egenkapital (en opsjon på flåten) er forventningsverdien noe annet enn
+  verdien i midtscenarioet. Malen fikk to opt-in-felt (`MARKET['pw_uplift']`, `MARKET['peer_ext']`) slik at DCF-benet kan være sannsynlighetsvektet og
+  fagfellebenet beregnet utenfor Comps-arket; rapporten leser casets egne scenarioverdier (`SCENARIO_VALUES`). **Malen bør få:** sannsynlighetsvektet
+  DCF som valgbart mål-ben i selve arbeidsboken, og scenarioverdier fra rigg-/segmentbyggen i stedet for bryteren.
+- **Fagfellebenet på feil basis:** etterslepende multipler på et bunnår gir nær null for en belånt egenkapital. Regel: én basis (etterslepende på
+  etterslepende, eller fremtidig på fremtidig), undergrupper som faktisk ligner, og NAV som kryssjekk.
+- **Skatteskjold i WACC** når casen selv sier at renter ikke skjermer skatt: `WACC_INPUTS['tax_shield']=0`.
+- **Opex må avstemmes mot rapportene** kvartal for kvartal (refunderbare kostnader, kredittap, amortisert mobilisering, ledige og bareboat-rigger) før
+  et tall brukes – ledelsens tall uten oppgitt grunnlag er ikke en kilde for basen.
+- **Scenarier:** symmetriske på driverne, bjørnen skal jobbe færre dager enn basen hvert år, emisjoner prises til scenarioets egen verdi, oksen utvannes.

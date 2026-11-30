@@ -192,7 +192,8 @@ body { font: 10pt/1.38 Arial, Helvetica, sans-serif; color: #111; background: #f
 .hidden { position: absolute; left: -9999px; top: 0; font-size: 1pt; }
 h1 { font: 700 16pt/1.15 Arial, Helvetica, sans-serif; color: #003255; margin: 0 0 6px 0; padding-bottom: 4px; border-bottom: 1.5px solid #003255; }
 h1 .n { display: inline-block; min-width: 22px; color: #81B0C0; margin-right: 6px; }
-h2 { font: 700 11pt/1.2 Arial, Helvetica, sans-serif; color: #003255; margin: 10px 0 4px 0; }
+h2 { font: 700 11pt/1.2 Arial, Helvetica, sans-serif; color: #003255; margin: 10px 0 4px 0; break-after: avoid; }
+h2 + p.lead { break-after: avoid; }
 h3 { font: 700 9pt/1.2 Arial, Helvetica, sans-serif; color: #4F7FA0; margin: 8px 0 3px 0; }
 p { margin: 0 0 5px 0; text-align: left; }
 p.lead { font-size: 10.6pt; color: #003255; margin-bottom: 8px; }

@@ -1010,13 +1010,13 @@ _PX_BEAR = _solve_price(_story_value_noraise("bear"), _BEAR_X)
 _PX_BULL = _solve_price(_story_value_noraise("bull"), _BULL_X)
 
 SCENARIO_ADJ = [  # key, label, bear, base, bull, comment
-    # The scenarios are stories built rig by rig (SCN, _build): bear = Middle East disrupted, Mexico slow, open days at 120-126 or idle, equity raise;
-    # bull = Aramco awards and leading-edge rates towards the 2023 peak. The switch applies uniform adjustments from 2027E (2026E = 9M + Q4E in every
+    # The scenarios are stories built rig by rig (SCN, _build): bear = Middle East disrupted, Mexico slow, open-day rates -10 %, utilisation -5pp,
+    # an equity raise at its own value; bull = Aramco awards, rates +10 %, utilisation +5pp. The switch applies uniform adjustments from 2027E (2026E = 9M + Q4E in every
     # scenario); the price adjustment is solved so the switch gives the DCF of the story run before any equity raise (the story runs in the what-if
     # table write the full driver paths; the bear's USD 200m raise at -15 % is a separate run).
     ("vol", "Operating rig-days (pp p.a. from 2027E)", _BEAR_X["vol"], 0.0, _BULL_X["vol"], "Idle rigs and suspensions / Aramco awards and fuller use"),
     ("price", "Revenue per rig-day, all segments (pp p.a. from 2027E) – solved to the story value", _PX_BEAR, 0.0, _PX_BULL,
-     "Bear: open days at 120-126 / bull: leading-edge rates rise to 150-160 (uniform equivalent of the story runs)"),
+     "Bear: open-day rates -10 %, Middle East and Mexico / bull: +10 % and two Aramco awards (uniform equivalent of the story runs)"),
     ("open", "Net new locations (not used)", 0, 0, 0, "Not used – segment mode"),
     ("cogs", "Rig opex in % of revenue (pp)", 0.0, 0.0, 0.0, "Costs per rig-day are in the story runs"),
     ("pers", "Personnel expenses, variable part (pp)", 0.0, 0.0, 0.0, "Not disclosed separately"),
@@ -1356,7 +1356,7 @@ META = dict(
     conflicts=None,                   # author's holdings and other conflicts – to be filled by the author (VPFF Standard 3)
     disclosures=dict(
         author="Case author (private student case study)",
-        price_datetime="27 Nov 2026, close (NYSE half-day session; Oslo Børs [[NOK]] 40.42), Yahoo Finance – the last close before the model date 29 Nov 2026",
+        price_datetime="27 Nov 2026 NYSE close (Oslo [[NOK]] 40.42), Yahoo Finance",
         rating_definitions="BUY: 12-month expected total return above the cost of equity + 5pp; SELL: below Ke − 5pp; HOLD in between",
         valuation_summary="70% probability-weighted DCF (25/50/25; bear as option value, bull diluted; FCFF, finite-life run-off, RONIC = WACC) + 30% jack-up peers (trailing EV/EBITDA on LTM EBITDA), rolled forward 12 months at Ke; base DCF, Merton cross-check and NAV shown beside",
         update_frequency="After each quarterly report",

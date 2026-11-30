@@ -321,3 +321,24 @@ store as a second reference class (oslo-quant D47).
   values, the sensitivity heat maps and the implied-multiples grid in `rb_sections`).
 - **Not in the template yet (examples/BORR/LÆRDOM.md):** a debt and covenant sheet, a finite-life terminal method, NAV as an optional leg, tax as a
   share of revenue, automatic labels for cases without leases or locations, the what-if runs as data.
+
+## 2026-11-30 – Borr Drilling after review 1: the rating anchors on the expected value
+
+- **What the review found (examples/BORR, `review_1_redteam.md` in the analysis folder):** the history and debt terms were right (60 figures
+  checked); the rating construction was not. The first build (29 Nov: SELL, TP USD 2.5) anchored on the base-case DCF and used all eight drillers'
+  trailing EV/EBITDA on trough 2026E EBITDA (USD 0.30 a share) – the house rule rates on the *expected* return, and ANALYSE.md §3 values drilling on
+  probability-weighted scenarios.
+- **Decisions (advisor):** target = 70 % probability-weighted DCF + 30 % peer value, rolled at Ke; the bear valued as an option (Merton, EST) with 0
+  as the floor, the bull diluted (converts if-converted, options by the treasury method); scenarios symmetric on the levers (open-day rates ±10 %,
+  utilisation ±5pp); opex per working rig-day reconciled from the filings (73.7k, 9M 2026 incl. amortised mobilisation, ex the Odin preparation); no
+  debt tax shield in the WACC (interest shields no tax) and no specific premium (the risk sits in the bear weight – 1 % is a what-if); the WACC grid
+  re-values the run-off; kill criteria not breached by our own base.
+- **Rejected with reason:** the peer leg on 2028E EBITDA as the main basis – the peers' trailing multiples sit on their own trough EBITDA, so applying
+  them to Borr's recovered 2028E counts the recovery twice, and no forward peer consensus is public. The leg is the four jack-up contractors' trailing
+  median on Borr's trailing (LTM) EBITDA; the 2028E variant is shown with its bias. Capex 2027 stays at 100 (the guided ~90 excludes reactivation).
+- **Result:** base DCF USD 3.26, probability-weighted 3.83, Merton base 3.23, peer leg 3.85, TP USD 4.3 (+3 %), SELL by the rule – marginal (the SELL
+  line is Ke − 5pp = +7.0 %; a HOLD needs 4.46: ~0.8k/day lower opex or ~0.7 % higher open-day rates). Gate passed; first-build estimates kept so the
+  revisions section shows 29 → 30 Nov.
+- **Template changes (opt-in, backwards compatible):** `MARKET['pw_uplift']` / `['peer_ext']` add Inputs cells for the DCF leg (base + uplift) and an
+  external peer leg (`mb_inputs`, `mb_model`); `WACC_INPUTS['tax_shield']=0` (`mb_model`, `verify_dcf`); the report reads `SCENARIO_VALUES` (the case's
+  story runs) and the target legs (`rb_data`, `rb_sections`: `tp_leg_labels`, `valuation_ranges`, `football`); CSS keeps an h2 with its first lines.

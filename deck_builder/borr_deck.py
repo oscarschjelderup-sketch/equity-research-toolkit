@@ -89,6 +89,9 @@ _hold_tp = (1 + E.KE - 0.05) * E.PRICE_USD            # the TP at which the expe
 _ox = E.OPEX
 _age = sum(2026 - r[2] for r in E.FLEET) / E.N_RIGS
 _tp = E.TP
+_per_k = ((_wiv("Opex USD 65k") or 0) - (_wiv("Opex USD 80k") or 0)) / 15 or 1.0              # USD per share per USD 1k/day of opex
+_per_pct = ((_wiv("Day rate on open days +10") or 0) - (_wiv("Day rate on open days -10") or 0)) / 20 or 1.0
+_need = (_hold_tp / (1 + E.KE) - 0.3 * E.PEER_LEG) / 0.7 - E.PW                              # base-DCF increase that gives a HOLD target
 _ju = [pz[5][0] for pz in E.PEERS if pz[0] in E.PEER_JU]
 _ju_lo, _ju_hi = min(_ju), max(_ju)
 _first = dict(tp=2.5, rating="SELL", dcf=3.08, wacc=0.1056, opex=75.0)   # the first build, 29 Nov 2026 (estimates_2026-11-29.json)
@@ -126,6 +129,8 @@ CT["report"] = dict(
              ("Scenario paths – revenue and EBIT adj. by year", "Workbook scenario switch – revenue and EBIT adj. by year (a uniform equivalent, NOT the story builds – see deep dive 1)"),
              ("Income statement – estimates 2026–2033", "Income statement – estimates 2026–2033 (2033E D&A = economic depreciation of the run-off: 2033E EBIT, EPS and ROIC are not forecasts)"),
              ("NIBD / EBITDA (2025A)", "NIBD / EBITDA (2025A; LTM Q3 26: 7.4x)"),
+             ("Peer multiples by group (lease-adjusted;", "Peer multiples by group (no lease adjustment needed;"), ("Cash flow (lease-adjusted)", "Cash flow"),
+             ("Source: Source: Yahoo", "Source: Yahoo"),
              ("Q4 2026 preview – reported 31 Dec 2026", "Q4 2026 preview – quarter ending 31 Dec 2026"),
              ("Peer betas – raw, debt-to-equity and unlevered (Blume-adjusted median feeds the WACC)", "Peer betas – raw, D/E and unlevered from the raw betas (the WACC uses the Blume-adjusted median, 0.85)"),
              ("DCF value per share – WACC (columns) vs terminal growth (rows)", "Workbook grid – WACC vs terminal growth, terminal NOPAT held (perpetuity-equivalent; run-off grid in deep dive 8)")],
@@ -135,20 +140,18 @@ CT["report"] = dict(
               f"0 on the two 2026 fleet deals."),
     memo=[
         ("Why the distribution, not the middle case",
-         f"At 7.4x LTM EBITDA the equity is a call on the fleet: its value is the expected payoff, not the payoff of the central scenario. The target is 70 % of the "
-         f"probability-weighted DCF ({_u(_pw)}: bear {_u(_sv['bear']['value'])} as option value, base {_u(_V['ps'])}, bull {_u(_sv['bull']['value'])} diluted, 25/50/25) and 30 % of the "
-         f"jack-up peers ({_u(E.PEER_LEG)}), rolled at Ke. The scenarios are symmetric on the levers (open-day rates ±10 %, utilisation ±5pp); the convexity of the equity lifts the mean."),
+         f"At 7.4x LTM EBITDA the equity is a call on the fleet, so it is valued on the expected payoff: 70 % probability-weighted DCF ({_u(_pw)}: bear "
+         f"{_u(_sv['bear']['value'])} as option value, base {_u(_V['ps'])}, bull {_u(_sv['bull']['value'])} diluted; 25/50/25, symmetric ±10 % on rates) + 30 % jack-up peers ({_u(E.PEER_LEG)})."),
         ("(a) What the fleet earns, (b) whether it services the debt",
-         f"Rig by rig: 44.8 % of 2027 firm (52 % with priced options) at ~USD 137k. The contract evidence (2026 pace, 45 % of open days) gives 2027 EBITDA of USD "
-         f"{E.GUIDE['ebitda_evidence']:.0f}m; we take the guidance (USD {E.FY26['ebitda']:.0f}m). 2028E USD {_b['ebitda'][2]:.0f}m. Cash break-even 2027E: USD {_be['ops']:.0f}k covers "
-         f"operations, {_be['interest']:.0f}k interest, {_be['debt_service']:.0f}k amortisation – against ~{_be['avg_rate']:.0f}k earned; the Prospector 5 claim bridges 2027."),
+         f"44.8 % of 2027 firm (52 % with priced options, ~USD 137k). 2027E EBITDA = the guidance (USD {E.FY26['ebitda']:.0f}m; the contract evidence gives "
+         f"{E.GUIDE['ebitda_evidence']:.0f}m), 2028E {_b['ebitda'][2]:.0f}m. Break-even 2027E: {_be['ops']:.0f}k operations, {_be['interest']:.0f}k with interest, "
+         f"{_be['debt_service']:.0f}k with amortisation vs ~{_be['avg_rate']:.0f}k earned; the Prospector 5 claim bridges 2027."),
         ("(c) What the rigs are worth, (d) what the price implies",
          f"NAV 0 at the Fontis (57/rig) and Noble (72) deals, {_u(_nav[E.NAV_ANCHORS[2][0]]['ps'])} at book (104). The price implies USD {E.IMPLIED_PER_RIG:.0f}m per rig, or open-day "
          f"rates ~USD {E.IMPLIED['rate_shift']:.0f}k above our deck (WACC {_pc(E.IMPLIED_WACC)} on the run-off). ±10 % on EV is ±{_lev['up'] * 100:.0f} % on the equity."),
         ("The swing factor and what flips the rating",
          f"Opex per working rig-day: 73.7k (9M 2026, reconciled from the filings) gives this target; at 65k the base DCF is {_u(_wiv('Opex USD 65k') or 0)}, at 80k {_u(_wiv('Opex USD 80k') or 0)}. "
-         f"A HOLD needs a target of {_u(_hold_tp, 2)}: ~1 USD k/day lower opex, or ~3 % higher open-day rates, or 100 % weight on the probability-weighted DCF. "
-         f"Against consensus: 2027E revenue USD {_b['rev'][1]:,.0f}m vs 1 002m, target {_u(_tp, 1)} vs 4.36."),
+         f"A HOLD needs a target of {_u(_hold_tp, 2)}: ~USD {_need / _per_k:.1f}k a day lower opex, or ~{_need / _per_pct:.1f} % higher open-day rates (or a WACC 1pp lower)."),
     ],
     case_lead=(f"The thesis in one sentence: Borr's fleet covers its operating costs at today's day rates and needs ~USD {_be['debt_service']:.0f}k to service its debt in 2027; the market "
                f"price is close to the probability-weighted value of that levered bet ({_u(_pw)}) – the upside is in rates and opex, the downside in a 2032 refinancing."),
@@ -532,7 +535,8 @@ CT["report"] = dict(
     football=[("52-week trading range", 3.12, None, 6.61),
               ("Base DCF – WACC ±1pp (run-off)", _wiv("WACC +1pp") or 0, _V["ps"], _wiv("WACC -1pp") or 0),
               ("DCF – bear (option) / PW / bull (diluted)", _sv["bear"]["value"], _pw, _sv["bull"]["value"]),
-              ("Jack-up peers, trailing EV/EBITDA on LTM", _pvar[1][3], E.PEER_LEG, _pvar[3][3]),
+              ("Jack-up peers, trailing EV/EBITDA on LTM (low / median / high multiple)", max(0.0, (_ju_lo * E.LTM_EBITDA + _bridge) / _sh_dil), E.PEER_LEG,
+               (_ju_hi * E.LTM_EBITDA + _bridge) / _sh_dil),
               ("NAV – deals / book / newbuild floor", 0.0, _nav[E.NAV_ANCHORS[2][0]]["ps"], _nav[E.NAV_ANCHORS[4][0]]["ps"])],
     revision_notes=[f"First build 29 Nov 2026: SELL, TP USD {_first['tp']} (base-case anchor, eight-driller trailing multiple on 2026E, WACC {_first['wacc'] * 100:.2f} % with a tax shield and a 1 % "
                     f"premium, opex {_first['opex']:.0f}k). Reviewed 30 Nov 2026: probability-weighted anchor, jack-up peers on LTM, no tax shield or premium, opex 73.7k reconciled, "
