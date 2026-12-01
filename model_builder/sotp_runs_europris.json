@@ -1,0 +1,36 @@
+{
+ "case": "europris_data",
+ "price": 84.6,
+ "shares": 163.66,
+ "last_year": "2033E",
+ "steps": [
+  {
+   "tag": "Existing estate",
+   "kind": "total",
+   "seg": "estate",
+   "stores": 0.0,
+   "dcf": 85.52039212847195,
+   "ev": 14816.34537574572,
+   "eq": 13996.26737574572,
+   "rev_last": 17735.65478935767,
+   "ebit_m_last": 0.0869025235083093,
+   "loc_last": 383.0,
+   "lev_max": 0.537087200014843,
+   "status": "OK \u2013 2 WARNING(S)"
+  },
+  {
+   "tag": "Norway \u2013 net openings (3 a year from 2027E)",
+   "kind": "delta",
+   "seg": "a",
+   "stores": 23.0,
+   "dcf": 88.88743211185607,
+   "ev": 15367.395139426364,
+   "eq": 14547.317139426365,
+   "rev_last": 18570.735405205727,
+   "ebit_m_last": 0.08754831295633479,
+   "loc_last": 406.0,
+   "lev_max": 0.5419114446372152,
+   "status": "OK \u2013 2 WARNING(S)"
+  }
+ ]
+}

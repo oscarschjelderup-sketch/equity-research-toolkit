@@ -9,7 +9,7 @@ import datetime as dt
 import statistics
 
 from rb_charts import bars, heat_table, hbars, line, pie, price_fan, range_bars, waterfall
-from rb_core import (NA, box, cols, esc, est_header, exhibit, h2, h3, isnum, kv, md, mult, nok, num, p, pct, placeholder, pp,
+from rb_core import (PX_DEC, NA, box, cols, esc, est_header, exhibit, h2, h3, isnum, kv, md, mult, nok, num, p, pct, placeholder, pp,
                      section, table, ul)
 from rb_data import fmt_date
 
@@ -150,6 +150,8 @@ def front_page(r, prev):
               (f"NIBD / EBITDA after leases ({r.ylabel(y0)})", mult(lev, 2)),
               ("52-week high / low", f"{num(H['high52'], 2)} / {num(H['low52'], 2)}"),
               ("Free float", esc(r.market().get("free_float", NA)))])
+    if rep.get("cap_rows"):                                       # opt-in: the case states its capital structure (e.g. pre-deal and pro forma)
+        cap = kv([(esc(a), esc(b)) for a, b in rep["cap_rows"]])
     # ---- estimate changes
     if prev:
         ys = [y for y in r.years if r.is_est(y)][:3]
@@ -195,6 +197,11 @@ def contents(titles):
 
 
 # ====================================================================== 2. investment case
+def _leg(r, i):
+    """Names of the two target legs (MARKET['tp_leg_labels'] in a case that changes them; default DCF / peer multiples)."""
+    return (r.market().get("tp_leg_labels") or ("DCF", "peer multiples"))[i]
+
+
 def investment_case(r):
     H = r.head()
     sc = r.scenarios()
@@ -215,7 +222,7 @@ def investment_case(r):
     else:
         fan = placeholder("Price chart with the target fan not drawn", "no prices.json – build with --refresh-prices")
     meth = box("Target price methodology", ul([
-        f"Fair value today = {pct(H['w_dcf'], 0)} DCF ({nok(H['dcf_ps'], 1)}) + {pct(H['w_peers'], 0)} peer multiples ({nok(H['peer_val'], 1)}) = {nok(H['fair'], 1)}.",
+        f"Fair value today = {pct(H['w_dcf'], 0)} {_leg(r, 0)} ({nok(H['tp_dcf'], 1)}) + {pct(H['w_peers'], 0)} {_leg(r, 1)} ({nok(H['tp_peer'], 1)}) = {nok(H['fair'], 1)}.",
         f"Rolled forward twelve months at the cost of equity ({pct(H['ke'])}) less the dividend ({nok(H['tp_div'], 2)}), rounded: target {nok(H['tp'])}.",
         f"Bull {nok(sc['bull']['tp'])} / bear {nok(sc['bear']['tp'])} are the same calculation on the bull and bear forecasts (probabilities "
         f"{pct(sc['bull']['prob'], 0)} / {pct(sc['bear']['prob'], 0)}); probability-weighted value {nok(H['pw_dcf'], 1)}.",
@@ -373,6 +380,9 @@ def quarter_preview(r):
     q = r.quarters()
     rep = r.rep
     nxt = r.next_event()
+    if q and q.get("report_date"):                               # opt-in: the date of the report being previewed (when other events come first)
+        import datetime as _dt
+        nxt = (_dt.date.fromisoformat(q["report_date"]), "", "")
     lead = rep.get("quarter_lead")
     if not q:
         return section("quarter", "Quarter preview", lead, placeholder("Quarterly data not collected",
@@ -388,16 +398,30 @@ def quarter_preview(r):
     parts = []
     # seasonality: share of each quarter in the full year, averaged over the full years available
     full_years = sorted({int(l_.split()[1]) for l_ in labels if all(f"Q{i} {l_.split()[1]}" in q["rows"] for i in (1, 2, 3, 4))})
-    lines = [("Revenue", "rev", "n"), ("EBITDA reported", "ebitda", "n"), ("EBITDA after leases", "ebitdaal", "n"), ("EBIT adj.", "ebit_adj", "n"),
-             ("Net profit", "np", "n"), ("EPS (NOK)", "eps", "n2")]
+    lines = q.get("preview_lines") or [("Revenue", "rev", "n"), ("EBITDA reported", "ebitda", "n"), ("EBITDA after leases", "ebitdaal", "n"),
+                                       ("EBIT adj.", "ebit_adj", "n"), ("Net profit", "np", "n"), ("EPS (NOK)", "eps", "n2")]
+    # opt-in (QUARTERS['q4_residual']): when the quarter to preview closes a year whose first three quarters are reported, our quarter is the
+    # full-year model less those quarters – the same Q4 as the model and the text, instead of a seasonality split
+    resid = bool(q.get("q4_residual")) and nq == 4 and all(f"Q{i} {ny}" in q["rows"] for i in (1, 2, 3))
     ya = f"Q{nq} {ny - 1}"
     cons = (r.consensus().get("quarter") or {})
     rows = []
     est_note = ""
+    ytd = getattr(r.mod, "YTD", None) or {}
+    ytd_mode = bool(ytd) and nq > 1 and all(f"Q{i} {ny}" in q["rows"] for i in range(1, nq))
     if len(full_years) >= 1 and ny in r.col:
         yrs_used = full_years[-2:]
         est_note = (f"Our quarter EST = the full-year forecast for {ny}E × the average share of Q{nq} in the full year over {', '.join(map(str, yrs_used))} "
                     f"(a seasonality split of the annual model, not a separate quarterly forecast).")
+        # two opt-ins for the same idea (integration 2026-11-30): a YTD block in the data module (Elkem; any quarter, EPS from YTD np_sh)
+        # takes precedence; QUARTERS['q4_residual'] (Europris, Borr, NAS; Q4 only) applies when there is no YTD block
+        if ytd_mode:
+            est_note = (f"Our quarter EST = the full-year forecast for {ny}E less the reported Q1–Q{nq - 1} {ny} ({ytd.get('period', 'year to date')}): "
+                        f"the model year is built as reported quarters plus one forecast quarter, so the preview and the model carry the same number. "
+                        f"EPS = net profit to shareholders for the quarter / shares.")
+        elif resid:
+            est_note = (f"Our quarter EST = the full-year forecast for {ny}E less the reported Q1-Q3 {ny} (the explicit Q4 that closes the model's "
+                        f"first forecast year).")
         for lab, key, kind in lines:
             fy = r.val(key, ny)
             shares = []
@@ -407,6 +431,14 @@ def quarter_preview(r):
                 if tot and qv is not None and key != "eps":
                     shares.append(qv / tot)
             est = fy * statistics.mean(shares) if (shares and isnum(fy)) else None
+            if ytd_mode and isnum(fy) and key != "eps":   # the year is partly reported: the quarter is the full year less what is booked
+                done = [(q["rows"].get(f"Q{i} {ny}") or {}).get(key) for i in range(1, nq)]
+                est = fy - sum(done) if all(isnum(x) for x in done) else None
+            if ytd_mode and key == "eps" and isnum(ytd.get("np_sh")) and isnum(r.val("np_sh", ny)) and isnum(r.val("shares", ny)):
+                est = (r.val("np_sh", ny) - ytd["np_sh"]) / r.val("shares", ny)
+            if resid and not ytd_mode:
+                part = [q["rows"][f"Q{i} {ny}"].get(key) for i in (1, 2, 3)]
+                est = fy - sum(part) if (isnum(fy) and all(isnum(x) for x in part)) else None
             if key == "eps" and est is None:
                 np_est = None
                 for rr in rows:
@@ -505,10 +537,15 @@ def deep_dives(r):
             parts.append(p(f"*{d['question']}*", "lead"))
         for t in d.get("text", []):
             parts.append(p(t))
-        exs = [_exhibit_from_spec(e) for e in d.get("exhibits", [])]
-        for j in range(0, len(exs), 2):
-            pair = exs[j:j + 2]
-            parts.append(cols(*pair) if len(pair) == 2 else pair[0])
+        exs = [(_exhibit_from_spec(e), bool(e.get("wide"))) for e in d.get("exhibits", [])]
+        buf = []                                   # narrow exhibits go two by two; an exhibit marked wide takes the full width
+        for ex_, wide in exs + [(None, True)]:
+            if wide or len(buf) == 2:
+                if buf:
+                    parts.append(cols(*buf) if len(buf) == 2 else buf[0])
+                buf = []
+            if ex_ is not None:
+                (parts.append(ex_) if wide else buf.append(ex_))
         im = d.get("into_model")
         if im:
             parts.append(box("Into the model", table(["Driver", "Value used", "Where in the model"], [[md(a), md(b), esc(c)] for a, b, c in im],
@@ -598,7 +635,7 @@ def revisions(r, prev):
 # ====================================================================== 9. valuation
 def _implied_grid(r, H):
     tp = H["tp"]
-    prices = [round(tp * f) for f in (0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5)]
+    prices = [round(tp * f) if not PX_DEC[0] else round(tp * f, PX_DEC[0]) for f in (0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5)]
     bridge = H["ev"] - H["mcap"]
     sh = H["shares_dil"]
     y0, y1, y2 = r.last_act, r.first_fc, r.first_fc + 1
@@ -629,19 +666,29 @@ def _peer_group_ranges(r, H):
     bridge = H["ev"] - H["mcap"]
     sh = H["shares_dil"]
     rows, trows = [], []
+    by = r.market().get("peer_year_by")                       # opt-in: the multiple column and metric year per multiple, as on the Comps sheet
     for g, members in groups.items():
         sel = [pz for pz in peers if pz[0] in members]
         if not sel:
             continue
         for lab, idx, metric, per_share in (("EV/EBITDA", 5, ebitdaal, False), ("EV/EBIT", 6, ebit, False), ("P/E", 7, eps, True)):
-            vals = [pz[idx][1] for pz in sel if isnum(pz[idx][1])]
+            col, br = 1, bridge
+            if by is not None:
+                ky = {"EV/EBITDA": "evebitda", "EV/EBIT": "evebit", "P/E": "pe"}[lab]
+                col = int(by.get(ky, r.c("Inputs", "peer_year", 2))) - 1
+                metric = r.val({"EV/EBITDA": "pm_ebitda", "EV/EBIT": "pm_ebit", "P/E": "eps"}[lab], r.first_fc + col, "Analysis")
+                if lab != "P/E":
+                    br = -r.c("Comps", "bridge")                      # the Comps sheet's bridge on the peer lease basis
+            vals = [pz[idx][col] for pz in sel if isnum(pz[idx][col])]
             if len(vals) < 2 or not isnum(metric):
-                rows.append((f"{g} – {lab} {r.ylabel(yr)}", None, None, None))
+                if by is None:
+                    rows.append((f"{g} – {lab} {r.ylabel(yr)}", None, None, None))
                 continue
             lo, mdn, hi = min(vals), statistics.median(vals), max(vals)
-            conv = (lambda m: m * metric) if per_share else (lambda m: (m * metric - bridge) / sh)
-            rows.append((f"{g} – {lab} {r.ylabel(yr)}", conv(lo), conv(mdn), conv(hi)))
+            conv = (lambda m: m * metric) if per_share else (lambda m, br=br: (m * metric - br) / sh)
+            rows.append((f"{g} – {lab} {r.ylabel(r.first_fc + col) if by is not None else r.ylabel(yr)}", conv(lo), conv(mdn), conv(hi)))
             trows.append([esc(g), esc(lab), str(len(vals)), mult(lo), mult(mdn), mult(hi), nok(conv(lo)), nok(conv(mdn)), nok(conv(hi))])
+    rows += [tuple(x) for x in (r.rep.get("valuation_extra_rows") or [])]       # opt-in rows from the case text (e.g. own trading history)
     sc = r.scenarios()
     rows.append(("DCF – bear to bull", sc["bear"]["value"], sc["base"]["value"], sc["bull"]["value"]))
     waccs, gs, grid = r.sens1()
@@ -657,15 +704,25 @@ def valuation(r):
     rev_ = r.reverse()
     parts = []
     # summary
-    fv = kv([("DCF value per share", nok(H["dcf_ps"], 1)), ("Peer multiples value per share (median)", nok(H["peer_val"], 1)),
+    fv = kv(([("DCF value per share", nok(H["dcf_ps"], 1)), ("Peer multiples value per share (median)", nok(H["peer_val"], 1))]
+             if not r.market().get("tp_leg_labels") else
+             [("Base-case DCF per share", nok(H["dcf_ps"], 1)), (f"{_leg(r, 0)[:1].upper()}{_leg(r, 0)[1:]}", nok(H["tp_dcf"], 1)),
+              (f"{_leg(r, 1)[:1].upper()}{_leg(r, 1)[1:]}", nok(H["tp_peer"], 1))]) + [
+            
              (f"Blended fair value today ({pct(H['w_dcf'], 0)} / {pct(H['w_peers'], 0)})", nok(H["fair"], 1)),
              ("Rolled forward 12m at Ke less dividend", f"× (1 + {pct(H['ke'])}) − {nok(H['tp_div'], 2)}"), ("12-month target price", f"<b>{nok(H['tp'])}</b>"),
              ("Upside / expected total return", f"{pct(H['tp_up'], 0)} / {pct(H['tp_tr'], 0)}"), ("Rating", _tag(r.rating, _rating_cls(r.rating)))])
     rows, trows, yr = _peer_group_ranges(r, H)
+    if r.rep.get("valuation_ranges"):           # opt-in: the case's own method ranges (label, low, mid, high)
+        rows = list(r.rep["valuation_ranges"])
     chart = exhibit("Valuation summary – value per share by method (range and median; lines = price and target)",
                     range_bars(rows, H["price"], H["tp"], size=(4.6, 2.9)), "Case model (DCF, sensitivity, scenarios); peer multiples from the data module (Yahoo Finance)",
                     _src_date(r))
     parts.append(cols(box("From value to target", fv), chart, widths=["36%", "64%"]))
+    # case exhibits for the valuation (e.g. a sum of the parts with and without each non-operating item) – optional
+    vex = [_exhibit_from_spec(e) for e in (r.rep.get("valuation_exhibits") or [])]
+    for e in vex:
+        parts.append(e)
     # reverse DCF
     rd_rows = [["Final-year EBIT adj. margin", pct(rev_["m_last"]), pct(rev_["m_last_ours"]), pp(rev_["m_last_ours"] - rev_["m_last"]) if isnum(rev_["m_last"]) else "–", pct(rev_["m_ref"])],
                ["Revenue CAGR to the final year", pct(rev_["cagr"]), pct(rev_["cagr_ours"]), pp(rev_["cagr_ours"] - rev_["cagr"]) if isnum(rev_["cagr"]) else "–", pct(rev_["cagr_ref"])],
@@ -700,11 +757,11 @@ def valuation(r):
     # sensitivities
     waccs, gs, grid = r.sens1()
     s1 = exhibit("DCF value per share – WACC (columns) vs terminal growth (rows)",
-                 heat_table([pct(g, 2) for g in gs], [pct(w, 2) for w in waccs], grid, center=(2, 3), size=(3.4, 1.8), title_c="WACC", title_r="g"),
+                 heat_table([pct(g, 2) for g in gs], [pct(w, 2) for w in waccs], grid, center=(2, 3), size=(3.4, 1.8), title_c="WACC", title_r="g", fmt="{:.%df}" % PX_DEC[0]),
                  "Case model (Sensitivity table 1)", _src_date(r))
     ms, gs3, grid3 = r.sens3()
     s3 = exhibit("DCF value per share – growth shift (rows) vs margin shift (columns), pp a year",
-                 heat_table([pp(g, 0) for g in gs3], [pp(m, 0) for m in ms], grid3, center=(2, 2), size=(3.0, 1.8), title_c="EBITDA margin", title_r="growth"),
+                 heat_table([pp(g, 0) for g in gs3], [pp(m, 0) for m in ms], grid3, center=(2, 2), size=(3.0, 1.8), title_c="EBITDA margin", title_r="growth", fmt="{:.%df}" % PX_DEC[0]),
                  "Case model (Sensitivity table 3)", _src_date(r))
     parts.append(cols(s1, s3))
     # SOTP
@@ -737,7 +794,8 @@ def valuation(r):
                              table([esc(h) for h in hdr], prow, widths=["20%", "4%", "9%"] + ["8.4%"] * 8),
                              r.market().get("cons_note", "Yahoo Finance"), _src_date(r)))
         if trows:
-            parts.append(exhibit(f"Implied value per share by peer group – {r.ylabel(yr)} metrics on the group's NTM multiples",
+            parts.append(exhibit((f"Implied value per share by peer group – multiples and metric years as on the Comps sheet" if r.market().get("peer_year_by") is not None
+                                  else f"Implied value per share by peer group – {r.ylabel(yr)} metrics on the group's NTM multiples"),
                                  table(["Group", "Multiple", "n", "Min", "Median", "Max", "Value @ min", "Value @ median", "Value @ max"], trows, left=(1,)),
                                  "Case model; peer multiples from Yahoo Finance (data module)", _src_date(r)))
     if peers:
@@ -745,9 +803,10 @@ def valuation(r):
         for pz in peers:
             name, ctry, mcap, ev, evs, evebitda, evebit, pe, margin, growth, beta, de, tax = pz[:13]
             bu = beta / (1 + (1 - tax) * de) if all(isnum(v) for v in (beta, de, tax)) else None
-            brows.append([esc(name), esc(ctry), num(beta, 2), pct(de, 0), pct(tax, 0), num(bu, 2)])
+            brows.append([esc(name), esc(ctry), num(beta, 2), pct(de, 0), pct(tax, 0), num(bu, 2)]
+                         + ([num((0.67 * beta + 0.33) / (1 + (1 - tax) * de), 2) if bu is not None else "–"] if r.market().get("beta_blume_column") else []))
         parts.append(exhibit("Peer betas – raw, debt-to-equity and unlevered (Blume-adjusted median feeds the WACC)",
-                             table(["Peer", "Ctry", "Raw beta (5y monthly)", "D/E", "Tax", "Unlevered beta"], brows), r.market().get("beta_note", "Yahoo Finance"), _src_date(r)))
+                             table(["Peer", "Ctry", "Raw beta (5y monthly)", "D/E", "Tax", "Unlevered beta"] + (["Unlevered, Blume-adjusted (feeds the WACC)"] if r.market().get("beta_blume_column") else []), brows), r.market().get("beta_note", "Yahoo Finance"), _src_date(r)))
     # own history multiples
     hy = _hist_years(r) or _yrs(r, r.years[0], r.last_act)
     px_ye = r.row("price_ye", hy, "Hist")
@@ -779,7 +838,7 @@ def valuation(r):
                          "Company reports; Yahoo Finance (year-end prices)", _src_date(r)))
     parts.append(_implied_grid(r, H))
     # football
-    fb = r.football()
+    fb = r.rep.get("football") or r.football()      # opt-in: the case's own football field (label, low, mid, high)
     if fb:
         frows = [[esc(lab), nok(lo, 1), nok(mid, 1), nok(hi, 1)] for lab, lo, mid, hi in fb]
         parts.append(exhibit("Football field – ranges in value per share today", table(["Method", "Low", "Mid", "High"], frows), "Case model (Football sheet)", _src_date(r)))
@@ -814,7 +873,8 @@ def financials(r):
           ("Capex", "cf_capex", "n"), ("Free cash flow to equity", "fcfe", "n", "b"), ("Acquisitions", "cf_acq", "n"), ("Dividends", "cf_div", "n"), ("Buybacks", "cf_bb", "n"),
           ("Other financing", "cf_other", "n"), ("Change in net debt", "d_nibd", "n", "b"), ("Free cash flow to the firm", "fcff", "n", "b")]
     two("Cash flow (lease-adjusted)", cf, "Output", _src_model(r))
-    kr = [("Revenue growth", "g_rev", "p"), ("– of which new locations", "g_new", "p"), ("– of which like-for-like volume", "g_lfl", "p"), ("– of which price/mix", "g_px", "p"),
+    _gl = r.rep.get("growth_labels") or ("– of which new locations", "– of which like-for-like volume", "– of which price/mix")   # opt-in case labels
+    kr = [("Revenue growth", "g_rev", "p"), (_gl[0], "g_new", "p"), (_gl[1], "g_lfl", "p"), (_gl[2], "g_px", "p"),
           ("EBITDA margin (reported)", "ebitda_m", "p"), ("EBITDA after leases margin", "ebitdaal_m", "p"), ("EBIT adj. margin", "ebit_adj_m", "p"), ("Net margin", "np_m", "p"),
           ("Effective tax rate", "tax_eff", "p"), ("ROIC", "roic", "p"), ("ROE", "roe", "p"), ("Cash conversion (FCFF / EBITDA after leases)", "cconv", "p"),
           ("Capex / sales", "capex_s", "p"), ("NWC / sales", "nwc_s", "p"), ("NIBD / EBITDA after leases (x)", "lev", "x"), ("Interest cover (x)", "int_cov", "x"),
@@ -828,6 +888,8 @@ def financials(r):
           ("Net new locations – " + names[0], "net_a", "n"), ("Net new locations – " + names[1], "net_b", "n"), ("Net new locations – " + names[2], "net_c", "n"),
           ("Fixed-cost inflation", "cpi", "p"), ("Maintenance capex / sales", "mcapex", "p"), ("Capex per new location (NOKm)", "capex_loc", "n1"), ("NWC / sales", "nwc", "p"),
           ("Tax rate", "tax", "p"), ("Payout ratio", "payout", "p")]
+    if r.rep.get("driver_rows"):                                  # opt-in: the case names the driver rows (e.g. segment mode: volume, not locations)
+        dr = [(lab.replace("{a}", names[0]).replace("{b}", names[1]).replace("{c}", names[2]), key, kind) for lab, key, kind in r.rep["driver_rows"]]
     fy = fc
     rows, bold, rules = _rows(r, dr, fy, "Drivers")
     parts.append(exhibit("Forecast drivers (base case)", table(_hdr(r, fy), rows), "Case data module (BASE)", _src_date(r)))
@@ -884,7 +946,7 @@ def unknowns(r, gate):
     wi, wpath = r.whatif()
     if wi:
         base = wi.get("Base case") or next(iter(wi.values()))
-        items = [(k, v) for k, v in wi.items() if k != "Base case"]
+        items = [(k, v) for k, v in wi.items() if k != "Base case" and not k.startswith("_")]
         items.sort(key=lambda kv_: -abs((kv_[1].get("dcf") or 0) - (base.get("dcf") or 0)))
         wrows = [[md(k), nok(v.get("dcf"), 1), nok(v.get("dcf", 0) - base.get("dcf", 0), 1), nok(v.get("tp")), _tag(v.get("rating", ""), _rating_cls(v.get("rating", "")))]
                  for k, v in items]

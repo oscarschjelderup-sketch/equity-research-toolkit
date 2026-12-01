@@ -266,3 +266,203 @@ the exhibit says the case must explain why, and the build gate marks the line `[
 the case may be the exception, and the report is where it says so. SATS (2 Nov estimates): +5.7 % a year, real
 +3.6 %, 59 % of companies did at least as much – no flag. The dashboard runs the same check against the Oslo Børs
 store as a second reference class (oslo-quant D47).
+
+## 2026-11-27 – Elkem second edition: the first edition rebuilt after review, and five template changes so it cannot happen again
+
+Three reviews of the first Elkem edition (sell-side, corporate finance, facts since 3 Nov; private working files) found three fatal errors – 2026E
+contradicted the nine months already reported, the forecast balance sheet still held Silicones, the scenarios moved costs with revenue – plus a
+what-if file carried over from SATS and a kill criterion breached before publication. The advisor's decisions were implemented on branch
+`case-elkem-2`; where a reviewer and the source disagreed the source was used (examples/ELKEM/LÆRDOM.md §4).
+
+- **Result.** Price NOK 31.32 (27 Nov 2026 close), DCF NOK 47.0 → **25.8**, target 48 → **28**, BUY → **SELL** (expected total return −11 %
+  against Ke 10.1 %). The bridge is a model run per change (verify_dcf.py replica, cumulative, reconciling to the Excel DCF): leases +2.8, 2026E as
+  9M + Q4E +3.9, costs per tonne −1.0, Silicon price −1.3, Silicon volume −3.8, unit costs −2.5, FA/Carbon −0.8, D&A/capex/NWC −1.9, CO2
+  compensation 50 % after 2030 −7.6, WACC 8.5 % −2.7, non-operating items −6.8, dates/market +0.5 (price 27 Nov). Scenarios 5.7 / 25.8 / 50.7 (30/45/25 %).
+- **The case gate.** At the 26 Nov close (30.20) the case gate failed: the final-year margin gap to the market was 0.94pp (rule ≥ 1pp). Nothing in
+  the model was changed for it. The session was interrupted and finished on Sun 29 Nov; the report (model date 29 Nov) uses the last close,
+  27 Nov (31.32), by the same convention as the first edition, and the gate PASSED (margin gap −1.2pp, DCF −18 % vs price; verify, audit, what-if check C3 and stress all ok – gate.json, 29 Nov 2026). The margin variant is thin either way and the report says so: the view that remains is about the discount rate, the balance sheet and
+  the CO2 compensation after 2030.
+- **Template changes, all backwards compatible (zero/one defaults; SATS and the example rebuilt with identical DCF and target: 54.42/58 and
+  139.11/146):** (1) Inputs 7 first-forecast-year items – `netfin_fc1`, `special_fc1`, `eq_other_fc1`, `other_cf_fc1`, `ncl_chg_fc1` – with
+  other non-current assets absorbing the balance and the cash flow showing the outside-FCFF cash under acquisitions/disposals; (2) COGS basis 2:
+  cost per unit per segment (last actual COGS split by `ENGINE['cogs_split']`) × volume with a unit-cost inflation driver, and a `grant` driver row
+  credited to COGS; (3) `SCENARIO_PATHS` – Drivers section G with per-year bear/bull paths that replace the base path for any driver (applied before
+  the fix_real branch); (4) `WACC_INPUTS['beta_peers']` – a subset of peers for the beta median, the others shown as excl.; (5) a 7th element on
+  KILL rows with a dated latest observation; `MARKET['w_dcf']`; deep-dive exhibits marked `wide`; `valuation_exhibits` in the report; the quarter
+  preview = full year less the reported quarters when the case has a `YTD` block.
+- **Process checks (the three fatal errors as checks):** audit C1 (first forecast year vs year to date), C2 (forecast equity vs the last reported
+  equity), C4 (kill criteria breached at publication, or a 0 that is probably missing) – FLAG when wrong, WARN when the input is missing and the
+  balance sheet is inside the first forecast year (SATS now shows two WARNs: it has no YTD block and no `equity_q`), N/A otherwise; and gate item
+  C3 – the what-if file carries `_meta.case`; a file from another case, or a run the text cites (`whatif_cited`) that is missing, fails the gate;
+  runs that change nothing are flagged. `whatif_runs.py` reads `WHATIF_RUNS` from the data module (a small operation language) and keeps the
+  built-in SATS list otherwise. `stress_test.py` #4 uses `META['margin_hist_ebit_adj']` when the workbook has fewer than three history years.
+  Tests: `tests/test_review_checks.py` (7), the audit test now expects 33 checks.
+- **Judgement calls left to Oscar** (andre_utgave.md): the held-for-sale haircut, the CO2 compensation after 2030, the kill thresholds, whether to
+  log a new view. Nothing was written to the judgement log or the research book; the build was run with `--no-publish`.
+
+## 2026-11-27 – Europris: two segments with opposite economics (examples/EPR)
+
+- **The case question decides the structure.** At NOK 84.60 the market pays ~10x Norway's EBIT and nothing for ÖoB, so the report answers in
+  that order: what Norway is worth, what ÖoB is worth in each outcome, what the price implies – with a sum of the parts (Norway estate /
+  Norway openings / pure play / ÖoB / net debt) per scenario that adds up to the DCF.
+- **A segment build drives the workbook.** The workbook has one COGS share and one cost base; `europris_data._build()` models Norway and ÖoB
+  separately (revenue, gross margin, opex, rent, D&A, capex, cash tax) and hands the workbook the group drivers they imply (price/mix per segment,
+  COGS from the mix, variable cost shares and rent inflation solved). A Python copy of the Model sheet checks that the workbook reproduces the build;
+  the same build values the parts and the bear/bull story runs. Segments: A = Europris chain, B = ÖoB, C = Norway's pure plays (A + C = the company's
+  segment Norway). The perimeter breaks in 2024 (ÖoB 20 % associate from June 2018, settled in shares on 13 Dec 2019, consolidated from 2 May 2024).
+- **Base case deliberately below the company's targets:** Norway like-for-like 2.5 % (market growth, not 'above market'), three net openings a year
+  (delivered 2024-26) instead of five, opex growing with 4 % wages, gross margin back to the 2020-2025 mean after the 2027 FX tailwind; ÖoB on the
+  remodelling arithmetic (+12.5 % sales, +2.5pp gross margin) with costs rising with Swedish wages and CPI, which lands at ~1 % EBIT from 2029 – not
+  the ~3 % of the advisor's framing (that needs costs flat in real terms; 2026 showed opex +6 % in SEK). Flagged for Oscar.
+- **Elkem-review lessons applied:** 2026E = 9M reported + an explicit Q4E (same Q4 in model, text and preview); the net-debt roll from 30 Sep 2026 is
+  shown as a bridge, and the Q4 cash flow the stub misses is in the EV bridge (EST, NOK 628m; a what-if removes it); the what-if file is written for
+  this case (`whatif_europris.py`); kill criteria are dated and exported (`KILL_TEXT`); historical multiples on each year's own share count.
+- **Result:** DCF NOK 100.1 (WACC 7.8 %, g 2 %, RONIC 12 %), peer value 106.5, target NOK 107, BUY by the house rule (expected total return 30 % vs
+  Ke 8.2 %); bear / base / bull 60 / 100 / 140 (25 / 55 / 20 %). The price implies a WACC of 8.9 % or ~1.6 % Norway like-for-like. Gate passed;
+  36 pages. The rating rests on the discount rate: WACC +1pp still BUY (NOK 85), 10 % HOLD.
+- **Template changes, minimal and backwards compatible:** (1) `rb_sections.quarter_preview`: opt-in `QUARTERS['q4_residual']` (Q4 = year less
+  reported Q1-Q3) and `QUARTERS['preview_lines']`; (2) `mb_inputs`/`mb_model`: segment growth rows return blank instead of #DIV/0! when the
+  previous year is zero (segments that start later). SATS and the example are unchanged; tests green.
+- **Not in the template yet (examples/EPR/LÆRDOM.md):** segment EBITDA rows, a 'cash flow after the balance-sheet date' input, scenario adjustments
+  per segment with an exit-cost line, a data-driven what-if runner, Comps sized to the peer list, line-wrapping key-value tables.
+
+## 2026-11-29 – Europris after the committee review: the case gate refuses the reviewed edition
+
+- **Review (`review_1_redteam.md`, 0 fatal, 9 major, 17 minor) implemented, with the advisor's decisions:** beta from the four Nordic peers regressed on
+  their home indices (median Blume-unlevered 0.855; Europris's own 0.62/0.42 shown, international discounters as memo), rf spot 4.165 % with the
+  3-month average 4.46 % as a sensitivity, size premium 0 % per ANALYSE.md 1.2 with the 0.75 %/1.0 % flips shown, RONIC 10 %, peer value on EV/EBIT +
+  forward P/E × 2027E on the Nordic set (Clas Ohlson's EV rebuilt with leases), like-for-like/gross-margin/opex what-ifs on the segment build, the
+  scenario switch from 2027E solved to the story runs (one bear and one bull target), ÖoB's own opex growth (+5.6 % in SEK), new ÖoB kill lines,
+  weighted-average EPS in the history, the stock's own trading multiples and the DCF over the WACC choices in the valuation summary, facts and citations.
+- **Result:** WACC 7.81 % → 8.35 %, DCF 100.1 → 88.9, peer value 106.5 → 98.0, target 107 → 96 (a marginal BUY on the target rule); bear/bull 53/124.
+- **The case gate fails and the report is not built:** DCF +5.1 % from the price; final-year margin +0.39pp and growth +0.20pp from what the price
+  implies (rule: ≥ 10 % and ≥ 1pp). No threshold or assumption was changed to pass it; the decision is the author's (case.md). The committed first-build
+  PDF (27 Nov) stays in the repository as the superseded first build.
+- **Template changes in this pass (opt-in, SATS/Elkem outputs unchanged):** `ENGINE['scenario_from_year2']` (mb_inputs), `MARKET['peer_year_by']` (mb_val
+  Comps and the report's peer ranges), `report['valuation_extra_rows']`, `MARKET['beta_blume_column']`, `[text](url)` links in `md()`, `EQR_PREV_ESTIMATES`;
+  and one generic fix: Excel's locale decimal comma in the variant 'in numbers' line.
+
+## 2026-11-29 – Borr Drilling: the first oil-service case and the first USD case (examples/BORR)
+
+- **The case question decides the structure.** Borr's equity (~USD 1.3bn) sits under ~USD 2.3bn of net debt at 7.4x LTM EBITDA, so the report
+  answers in order: (a) what the fleet earns in 2027-28 rig by rig (the fleet status report of 18 Nov 2026, an EST rate per contract with its
+  evidence, open days at a stated utilisation and deck), (b) whether that services the debt (cash break-even day rate in three steps, the debt
+  schedule instrument by instrument, the covenants as they are tested – the leverage test is springing, interest cover binds), (c) what the rigs
+  are worth on dated transactions (NAV per anchor; broker values not available), (d) what the price implies (USD ~125m per rig, open-day rates
+  ~USD 5k above our deck). Page 1 carries the leverage arithmetic (±10 % on EV = ±27 % on the equity).
+- **Judgement calls, all flagged for Oscar:** 2027E = the guidance ("broadly in line with 2026", USD 290m) because the evidence-based build was
+  ~USD 21m above it; opex USD 75k per working rig-day (reported opex, not management's 55-60k); a finite-life run-off at 35 years as the primary
+  terminal value (RONIC = WACC; replacement at the last newbuild price as the cross-check); WACC 10.6 % with a 1 % specific premium (flip shown);
+  the Prospector 5 claim at an expected USD 165.5m (EST); scenario probabilities 25/50/25.
+- **Result:** DCF USD 3.08 (WACC 10.6 %, run-off), peer value USD ~0.3 (median EV/EBITDA 7.9x on trough EBITDA), target USD 2.5, SELL by the
+  house rule (expected return -40 % vs Ke 12.6 %); bear / base / bull DCF 0 / 3.08 / 10.31; NAV 0 at the 2026 fleet deals, 2.25 at book, 7.21 at
+  newbuild parity. Robust to the discount rate (WACC -1pp still SELL); the open-day rate decides it (+10 % gives ~6). The probability-weighted
+  DCF (~4.1) is close to the price: the market prices the bull tail. At the 2023-25 mean margin (stress #4) the DCF is ~5.0 (HOLD) – the bull side.
+- **Template changes, minimal, generic and backwards compatible (SATS, EPR and the example unchanged; tests green):** (1) `mb_core.put()`/`band()`
+  write labels in `MARKET['currency']` (one parameter instead of ~400 edits); (2) `rb_core.last_pass()` does the same for the report, with
+  `[[NOK]]` for real kroner and an opt-in `report['relabel']` list; (3) `ENGINE['tax_base']='ebit'` (tax on operating profit, no interest tax
+  shield in the net-debt roll; `mb_model`, `mb_fin`); (4) `ENGINE['scen_from']` (scenario switch from the second forecast year; `mb_inputs`);
+  (5) `DCF!dcf_ps`, the sensitivity formula and verify_dcf floor the equity at zero (limited liability); (6) `BASE['special']` fills the forecast
+  special-item cells; (7) `MARKET['round_to']`, `MARKET['norm_tax']`, `WACC_INPUTS['rf_label'/'rf_note'/'erp_note']`; (8) `audit.py` converts
+  the equity value to NOK at `META['fx']['nok_per_unit']` before the size-premium table; (9) `verify_dcf.py` handles segments without volume or
+  locations, and the Checks row 'Utilisation … (location mode)' returns 0 instead of #DIV/0! for such segments (`mb_out`), so the stress test's
+  location-mode switch does not error; (10) `rb_core.PX_DEC` / `MARKET['px_decimals']` for per-share decimals in the report (front page, scenario
+  values, the sensitivity heat maps and the implied-multiples grid in `rb_sections`).
+- **Not in the template yet (examples/BORR/LÆRDOM.md):** a debt and covenant sheet, a finite-life terminal method, NAV as an optional leg, tax as a
+  share of revenue, automatic labels for cases without leases or locations, the what-if runs as data.
+
+## 2026-11-29 – Norwegian Air Shuttle: the first airline, a deal fork and a gate that says no (examples/NAS)
+
+- **The case question decides the structure:** what the group earns on a normal year once the one-offs are stripped (underlying EBIT 6.1 % / 6.5 % /
+  5.5 % for 2024 / 2025 / LTM; the undisclosed delay compensation shown as a DERIVED upper bound), what NLTG adds per share, what fuel does to 2027,
+  what the price implies.
+- **A unit build drives the workbook (segment mode):** Norwegian and Widerøe as ASK × revenue per ASK; fuel = ASK × burn per ASK (MAX share) × (hedged +
+  unhedged jet price) × USD/NOK + a calibrated add-on per tonne; non-aircraft unit cost per ASK; the fleet cost from a fleet model (the Boeing order at
+  50 % owned / 50 % sale-and-leaseback, leased 737-800s redelivered); NLTG from 2027E as revenue × EBITA margin from the company-published LTM (SGAAP).
+  The workbook receives the cost lines as shares of revenue; a Python replica reproduces it to 1e-11.
+- **The jet price is anchored on the dated futures curve** (NYMEX Brent and NY Harbor ULSD settlements of 27 Nov 2026 via Yahoo): Brent strip + a jet crack
+  that starts at today's level (EIA Gulf Coast, 24 Nov) and moves with the ULSD futures crack to ~USD 20/bbl by 2031. Spot, curve, EIA and our paths in one exhibit.
+- **One lease basis** (operating cost) stated on the valuation page; leases-as-debt is an EST cross-check (NOK 9.1 vs 13.9) – the basis is not neutral when
+  rent is cheaper than the WACC; fleet financing (all owned 6.5 / all SLB 21.3) is the largest single judgement after fuel.
+- **Cost of capital:** eight peers regressed weekly on their home indices (n = 260), asset beta median 0.91 (debt excl. leases); Norwegian's own beta 0.38
+  (R² 1 %) shown and not used; rf 4.165 % (3-month average 4.46 % as a sensitivity); size premium 0 % by the table; WACC 8.65 %; RONIC = WACC; terminal
+  airline EBIT margin 6.0 % argued against Norwegian's post-reconstruction margins and the peers' ten-year medians (collected from their annual reports).
+- **Result:** DCF NOK 13.9 with the deal (1 353.7m shares), 9.5 stand-alone – the deal is worth +4.3 a share; target NOK 14, HOLD; bear / base / bull
+  2.7 / 13.9 / 21.8 (30 / 50 / 20 %). **The build gate failed** on the case gate (DCF +4.9 % vs the price, no driver ≥1pp from the market's). Nothing was
+  tuned; the report was built as a labelled draft with a new `--draft` flag. The stress test also reports an ERROR on one switch – revenue mode 2
+  (the location engine, which this segment-mode case does not use: the utilisation check of ASK per aircraft against the historical peak) – reported, not suppressed.
+- **Template changes, all opt-in and backwards compatible** (SATS, Elkem, Europris and the example unchanged; tests green): Inputs `acq_fc1`,
+  `shares_issue_ye1`, `seg_entry_<s>` (from MARKET keys) with the matching Model/Output formulas; `BASE['special']` for forecast special items;
+  `ENGINE['adj_from']` so the scenario switch can start in the second forecast year; `verify_dcf.py` handles a segment with no volume and one that
+  enters later; `build_report.py --draft`; `rb_sections`: `QUARTERS['report_date']`, `report['growth_labels']`, `report['driver_rows']`.
+- **Corrections to the research pack:** the state sold all its NAS shares on 4 Jun 2025 (NewsWeb 648311); Avinor's 2027 charges, the 2027 CO2 tax and the
+  2027 PSO budget could not be verified on a primary source and are left out; the price is 13.235, not 13.31.
+
+## 2026-11-30 – Borr Drilling after review 1: the rating anchors on the expected value
+
+- **What the review found (examples/BORR, `review_1_redteam.md` in the analysis folder):** the history and debt terms were right (60 figures
+  checked); the rating construction was not. The first build (29 Nov: SELL, TP USD 2.5) anchored on the base-case DCF and used all eight drillers'
+  trailing EV/EBITDA on trough 2026E EBITDA (USD 0.30 a share) – the house rule rates on the *expected* return, and ANALYSE.md §3 values drilling on
+  probability-weighted scenarios.
+- **Decisions (advisor):** target = 70 % probability-weighted DCF + 30 % peer value, rolled at Ke; the bear valued as an option (Merton, EST) with 0
+  as the floor, the bull diluted (converts if-converted, options by the treasury method); scenarios symmetric on the levers (open-day rates ±10 %,
+  utilisation ±5pp); opex per working rig-day reconciled from the filings (73.7k, 9M 2026 incl. amortised mobilisation, ex the Odin preparation); no
+  debt tax shield in the WACC (interest shields no tax) and no specific premium (the risk sits in the bear weight – 1 % is a what-if); the WACC grid
+  re-values the run-off; kill criteria not breached by our own base.
+- **Rejected with reason:** the peer leg on 2028E EBITDA as the main basis – the peers' trailing multiples sit on their own trough EBITDA, so applying
+  them to Borr's recovered 2028E counts the recovery twice, and no forward peer consensus is public. The leg is the four jack-up contractors' trailing
+  median on Borr's trailing (LTM) EBITDA; the 2028E variant is shown with its bias. Capex 2027 stays at 100 (the guided ~90 excludes reactivation).
+- **Result:** base DCF USD 3.26, probability-weighted 3.83, Merton base 3.23, peer leg 3.85, TP USD 4.3 (+3 %), SELL by the rule – marginal (the SELL
+  line is Ke − 5pp = +7.0 %; a HOLD needs 4.46: ~0.8k/day lower opex or ~0.7 % higher open-day rates). Gate passed; first-build estimates kept so the
+  revisions section shows 29 → 30 Nov.
+- **Template changes (opt-in, backwards compatible):** `MARKET['pw_uplift']` / `['peer_ext']` add Inputs cells for the DCF leg (base + uplift) and an
+  external peer leg (`mb_inputs`, `mb_model`); `WACC_INPUTS['tax_shield']=0` (`mb_model`, `verify_dcf`); the report reads `SCENARIO_VALUES` (the case's
+  story runs) and the target legs (`rb_data`, `rb_sections`: `tp_leg_labels`, `valuation_ranges`, `football`); CSS keeps an h2 with its first lines.
+
+## 2026-11-30 – Norwegian after the red-team review: NLTG at its own margin, a lease-consistent cost of capital, an earned terminal margin
+
+The review (2 fatal, 8 major, 13 minor; 38 company figures checked, one mismatch – October RASK +2.7 %, not 2.4 %) was verified point by point; the
+advisor's decisions were implemented:
+- **NLTG at its LTM margin held flat (4.5 %)**; the company's +2pp is the bull case; the Middle East hit and integration costs have no company figure
+  ("not available", what-ifs). The valuation shows side by side: our NLTG value (NOK 7.4bn, 10.1x LTM EBITA), the price paid (6.2bn, 8.4x), the
+  tour operators (TUI/Jet2/On the Beach forward P/E median 7.8x → ~3.5bn) and the deal-neutral value per share (6.2). The deal adds +2.9 a share, of
+  which +2.0 is the transfer from issuing shares above our stand-alone value.
+- **Leases:** the base stays on the template's operating basis, but the WACC uses a beta for Norwegian's own lease intensity (peers unlevered incl.
+  leases, relevered for lease liabilities of 0.99x equity): 9.70 % (8.65 % before). The capitalised valuation (cohort roll-forward, NLTG's book acquired
+  once) replaces the first edition's `_ifrs16_check` and is the cross-check (5.1). Owned vs leased: 4.7 / 5.5 capitalised (narrow), 1.6 / 12.6 on the
+  operating basis (the artefact of discounting debt-like rent at the WACC – explained in the report). One economic life for owned aircraft (25 years,
+  15 % residual); the SLB half of the 2032-33 replacements now pays rent.
+- **Terminal margin earned, not forced:** the 2031-33 convergence is removed; fuel passes through in full with a one-year lag (bear 80 %, bull 75 % of
+  falls); one long-run real unit-revenue drift is set on the base to the central 5.5 % (the clean 2024-LTM record) and held fixed everywhere.
+- **EPS:** the planned bond's carry (EST coupon 6.5 %) and NLTG's IFRS 16 front-loading are on the special-items line from 2027E (2027E EPS 1.03).
+- **Result:** DCF 7.1 with the deal (13.9 before), 4.2 stand-alone (9.5), target 8 (8.0 unrounded; SELL line 13.8), **SELL**; probability-weighted
+  7.6 (bear floored at zero) also SELL. Bridge in case.md.
+- **Template changes (opt-in / generic):** `mb_out.py` utilisation check wrapped in IFERROR (identical to the Borr branch's line, so the two merge);
+  `rb_sections`: optional `report['cap_rows']` for the page-1 capital structure.
+- **Gate (30 Nov build):** Checks OK (4 warnings), verify_dcf Python = Excel (7.125; 2 round trips, 2 drivers not solvable), audit no FAIL/FLAG,
+  stress test no ERROR – **case gate FAILED**: the reverse DCF's revenue-growth driver is outside Sensitivity table 5's range (the price would need more
+  growth than the grid covers), and `case_gate.py` requires both margin and growth. The margin IS solved (implied 5.0 % vs ours 3.5 % EBIT adj.,
+  +1.5pp) and the DCF is 46 % below the price, so the substance of the gate is met; the gate code was not changed. Report built as a labelled draft.
+  Two script fixes for an unsolvable driver: `verify_dcf.py` prints it as not solvable (as it already did for terminal growth), `stress_test.py` skips
+  its round trip instead of crashing.
+- **Not changed:** the decimal comma in the variant table's "In numbers" text (Excel's FIXED in a Norwegian-locale Office – a template issue for every
+  case); the WACC × g table (identical rows when RONIC = WACC – template).
+
+## 2026-11-30 – Four cases on one branch (cases-2026-11-30)
+
+The four case branches of 27–30 November were merged in the order Elkem (second edition) → Europris → Borr Drilling →
+Norwegian, as merge commits so each case keeps its history. Every template switch the cases added is opt-in and
+documented in the entries above; the test suite (66 tests: the three earlier cases, the review checks C1–C4 and one
+file per new case) passes on the merged branch.
+
+- **Not done.** The workbooks and reports were not rebuilt through Excel on the merged branch: the machine that held
+  the work was lost before that step, and the branches were recovered from a file copy. The committed workbooks and
+  reports are the ones each case built on its own branch. The Python replicas, which the tests pin, agree with them.
+  The next build of any case on this branch is the check that the merged template still reproduces it in Excel.
+- **Europris.** The first build's report (27 November, BUY at NOK 107) is removed from the examples: the review
+  showed its rating rested on the discount rate, and the case gate refuses the reviewed edition. The reviewed draft
+  takes its place, labelled as a draft.
+- **Three switches for one idea, now one.** `scenario_from_year2` (Europris), `ENGINE['scen_from']` (Borr) and
+  `ENGINE['adj_from']` (Norwegian) all keep the first forecast year at nine months reported plus Q4E in every
+  scenario. The merge put them behind `mb_inputs.scen_from()`: `ENGINE['scen_from']` is the name to use, the other
+  two are aliases so the three cases build unchanged.

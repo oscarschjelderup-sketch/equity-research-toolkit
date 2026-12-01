@@ -78,7 +78,7 @@ def _sens_value_formula(w, g, method="gordon"):
         tv = f"{S('Inputs', 'w_gordon')}*{pv_g}+{S('Inputs', 'w_exit')}*{pv_exit_std}"
     else:
         tv = f"{S10}*{g}*(1+{w})^(-({stub}+{nS}-1))"
-    return f"=({pv}+{tv}+{bridge})/{shares}"
+    return f"=MAX(0,{pv}+{tv}+{bridge})/{shares}"          # limited liability, as DCF!dcf_ps
 
 
 def write_sens(wb):
@@ -342,9 +342,11 @@ def write_comps(wb):
             ("evebitda", "EV / EBITDA", "pm_ebitda", "IJ", 1, F_MULT),
             ("evebit", "EV / EBIT", "pm_ebit", "LM", 1, F_MULT),
             ("pe", "P / E", "pm_eps", "OP", 1, F_MULT)]
+    by = ex.MARKET.get("peer_year_by") or {}                  # opt-in: a forecast year per multiple (e.g. forward P/E on the second year)
     for key, lab, mkey, cols, inc, fmt in rows:
         r = CR[key]
-        put(ws, f"B{r}", lab, kind="label", bold=True)
+        yr = str(by[key]) if key in by else f"$C${CR['yr']}"
+        put(ws, f"B{r}", lab + (f" (year {by[key]})" if key in by else ""), kind="label", bold=True)
         msheet, mrow = MROW(mkey)
         put(ws, f"C{r}", f"=INDEX({msheet}!${FC[0]}${mrow}:${FC[1]}${mrow},1,{yr})", fmt=F_NOK if key == "pe" else F_NUM)
         for c, st in zip("DEF", ["q1", "median", "q3"]):

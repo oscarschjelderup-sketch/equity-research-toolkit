@@ -324,8 +324,10 @@ def audit(case: Case, price_now: float | None = None, today: datetime | None = N
 
     erp, size, spec = case.c("WACC|erp"), case.c("WACC|size") or 0, case.c("WACC|specific") or 0
     mcap_bn = price * case.c("Inputs|shares") / 1000
-    size_ref = next(p for lo, p in SIZE_PREMIUM if mcap_bn >= lo)
     cur = case.c("Inputs|currency")
+    if cur and cur != "NOK" and (m.get("fx") or {}).get("nok_per_unit"):      # the size table is in NOK: convert at the dated rate
+        mcap_bn *= m["fx"]["nok_per_unit"]
+    size_ref = next(p for lo, p in SIZE_PREMIUM if mcap_bn >= lo)
     rcur = m.get("reporting_currency")
     probs_ = []
     if not ERP_BAND[0] <= erp <= ERP_BAND[1]:
@@ -414,7 +416,102 @@ def audit(case: Case, price_now: float | None = None, today: datetime | None = N
     missing = [k for k in need if not disc.get(k)]
     add(Result("B30", "MAR / 2016/958 disclosures", PASS if not missing else MISSING,
                "all disclosure fields present" if not missing else "missing: " + ", ".join(missing), "03 #30; 04 R37-R40"))
+    R.extend(process_checks(case))
     return R
+
+
+# ---------------------------------------------------------------- C. process checks (Elkem review, 27 Nov 2026; DECISIONS.md)
+YTD_TOL = {"rev": 0.25, "ebitda": 0.40, "np": 0.60}       # implied rest-of-year vs the year-to-date run-rate
+
+
+def process_checks(case: Case) -> list[Result]:
+    """Three errors the review of the first Elkem edition found, as checks that warn or flag (never break an older case):
+    C1 the first forecast year against what is already reported for the year; C2 forecast book equity against the last
+    reported equity; C4 a kill criterion that is already breached when the case is published. (C3 – a what-if file from
+    another case – needs the file and runs in the report gate, deck_builder/report/rb_gate.py.)"""
+    out: list[Result] = []
+    data = case.data
+    mk = dict(getattr(data, "MARKET", {}) or {}) if data else {}
+    ytd = getattr(data, "YTD", None) if data else None
+    fy1 = case.c("Inputs|first_fc") if case.has("Inputs|first_fc") else None
+    bs = case.c("Inputs|bs_date") if case.has("Inputs|bs_date") else None
+    partly = isinstance(bs, datetime) and isinstance(fy1, (int, float)) and bs.year == int(fy1)
+    v1 = lambda key: case.row(key, [FC[0]])[0] if case.has(key) else None  # noqa: E731
+    # C1
+    name = "First forecast year vs the year to date"
+    if ytd:
+        months = float(ytd["months"])
+        probs, parts = [], []
+        for k, row in (("rev", "Model|is_rev"), ("ebitda", "Model|ebitda"), ("np", "Model|np")):
+            y, fy = ytd.get(k), v1(row)
+            if not (_num(y) and _num(fy)):
+                continue
+            rest = fy - y
+            exp_ = y / months * (12 - months)
+            parts.append(f"{k} {fy:,.0f} = {ytd['period']} {y:,.0f} + rest of year {rest:,.0f} (run-rate {exp_:,.0f})")
+            if y > 0 and rest < 0:
+                probs.append(f"{k}: the forecast year is below what is already reported (implied rest of year {rest:,.0f})")
+            elif exp_ > 0 and abs(rest / exp_ - 1) > YTD_TOL[k]:
+                probs.append(f"{k}: implied rest of year {rest / exp_ - 1:+.0%} vs the year-to-date run-rate")
+        d = "; ".join(parts) or "no comparable lines"
+        out.append(_flag(case, "C1", name, d + " – " + "; ".join(probs), "Elkem review 27 Nov 2026 (F1)") if probs
+                   else Result("C1", name, PASS, d, "Elkem review 27 Nov 2026 (F1)"))
+    elif partly:
+        out.append(Result("C1", name, WARN, f"the balance sheet ({bs:%d %b %Y}) is inside the first forecast year {fy1:.0f}: add a YTD block "
+                          "(period, months, rev, ebitda, np) so the forecast year can be checked against what is already reported",
+                          "Elkem review 27 Nov 2026 (F1)"))
+    else:
+        out.append(Result("C1", name, NA, "the first forecast year has not started on the balance-sheet date", "Elkem review 27 Nov 2026 (F1)"))
+    # C2
+    name = "Forecast equity vs the last reported equity"
+    eq_q, eq1 = mk.get("equity_q"), v1("Model|equity")
+    if _num(eq_q) and _num(eq1):
+        rest = 0.0
+        if ytd and _num(ytd.get("np_sh")) and _num(v1("Model|np_sh")):
+            rest = v1("Model|np_sh") - ytd["np_sh"]
+        exp_ = eq_q + rest
+        dev = eq1 / exp_ - 1 if exp_ else 0.0
+        d = f"model {fy1:.0f}E equity {eq1:,.0f} vs reported {eq_q:,.0f} + rest-of-year profit {rest:,.0f} = {exp_:,.0f} ({dev:+.0%})"
+        out.append(_flag(case, "C2", name, d + ": the forecast balance sheet does not start from the reported one", "Elkem review 27 Nov 2026 (F2)")
+                   if abs(dev) > 0.15 else Result("C2", name, PASS, d, "Elkem review 27 Nov 2026 (F2)"))
+    elif partly:
+        out.append(Result("C2", name, WARN, "MARKET['equity_q'] (equity to owners on the balance-sheet date) is missing, so the forecast "
+                          "equity cannot be checked against the reported one", "Elkem review 27 Nov 2026 (F2)"))
+    else:
+        out.append(Result("C2", name, NA, "no balance sheet after the last actual year-end", "Elkem review 27 Nov 2026 (F2)"))
+    # C4
+    name = "Kill criteria not already breached at publication"
+    probs, warns, n_rows = [], [], 0
+    kill = list(getattr(data, "KILL", []) or []) if data else []
+    for i in range(1, len(kill) + 1):
+        if not case.has(f"Thesis|kc{i}_status"):
+            continue
+        n_rows += 1
+        st, latest = str(case.c(f"Thesis|kc{i}_status") or ""), case.c(f"Thesis|kc{i}_latest")
+        lab = kill[i - 1][0]
+        if "BROKEN" in st.upper():
+            probs.append(f"{lab}: breached on the latest actual ({latest})")
+        has_ovr = len(kill[i - 1]) > 6 and isinstance(kill[i - 1][6], dict) and "latest" in kill[i - 1][6]
+        if not has_ovr and latest == 0 and len(case.hist("Model|is_rev")) < 2:
+            warns.append(f"{lab}: latest actual is exactly 0 with one history year – probably a missing value")
+    for k in (getattr(data, "KILL_OBS", []) or []) if data else []:
+        obs = [v for _p_, v in k.get("obs", []) if _num(v)]
+        n = int(k.get("n", 1))
+        if len(obs) >= n:
+            last = obs[-n:]
+            hit = all(v < k["threshold"] for v in last) if k.get("op", "below") == "below" else all(v > k["threshold"] for v in last)
+            if hit:
+                probs.append(f"{k['label']}: the last {n} observation(s) {last} already breach {k['threshold']}")
+        n_rows += 1
+    d = f"{n_rows} criteria checked against the latest observations"
+    if probs:
+        out.append(_flag(case, "C4", name, d + " – " + "; ".join(probs) + ": re-set the threshold or date it from the next report",
+                         "Elkem review 27 Nov 2026 (M7)"))
+    elif warns:
+        out.append(Result("C4", name, WARN, d + " – " + "; ".join(warns), "Elkem review 27 Nov 2026 (E10)"))
+    else:
+        out.append(Result("C4", name, PASS if n_rows else NA, d, "Elkem review 27 Nov 2026 (M7)"))
+    return out
 
 
 def summary(results: list[Result]) -> dict:

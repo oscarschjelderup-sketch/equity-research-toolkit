@@ -5,6 +5,8 @@ that no exhibit is without one. Estimates are marked EST in column headers throu
 """
 from __future__ import annotations
 
+import re
+
 import html
 import math
 
@@ -52,10 +54,25 @@ def mult(x, d=1):
     return f"{x:.{d}f}x"
 
 
-def nok(x, d=0):
+PX_DEC = [0]      # decimals of a per-share amount when the caller gives none; build_report sets it from MARKET['px_decimals'] (a USD 4 share needs 2)
+
+
+def nok(x, d=None):
     if not isnum(x):
         return "–"
-    return f"NOK {num(x, d, paren=False)}"
+    return f"NOK {num(x, PX_DEC[0] if d is None else d, paren=False)}"
+
+
+def last_pass(text, currency="NOK", relabel=()):
+    """The last pass over the rendered sections. A case that reports in another currency (Inputs currency, e.g. USD) gets the
+    template's 'NOK' labels in its own currency; a case text that means Norwegian kroner writes [[NOK]]. `relabel` = the case's
+    (old, new) pairs for template labels that do not fit its business (report key 'relabel', e.g. 'EBITDA after leases' for a
+    company without leases). NOK cases without the key are unchanged."""
+    for old, new in relabel or ():
+        text = text.replace(old, new)
+    if currency and currency != "NOK":
+        text = text.replace("[[NOK]]", "\x00").replace("NOK", currency).replace("\x00", "NOK")
+    return text.replace("[[NOK]]", "NOK")
 
 
 def esc(s) -> str:
@@ -65,6 +82,7 @@ def esc(s) -> str:
 def md(s) -> str:
     """Minimal inline markup: **bold** only (the case text files use it)."""
     s = esc(s)
+    s = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r"<a href='\2'>\1</a>", s)   # [text](url) links, opt-in by use
     out, bold = [], False
     for part in s.split("**"):
         out.append(f"<b>{part}</b>" if bold else part)
@@ -177,7 +195,8 @@ body { font: 10pt/1.38 Arial, Helvetica, sans-serif; color: #111; background: #f
 .hidden { position: absolute; left: -9999px; top: 0; font-size: 1pt; }
 h1 { font: 700 16pt/1.15 Arial, Helvetica, sans-serif; color: #003255; margin: 0 0 6px 0; padding-bottom: 4px; border-bottom: 1.5px solid #003255; }
 h1 .n { display: inline-block; min-width: 22px; color: #81B0C0; margin-right: 6px; }
-h2 { font: 700 11pt/1.2 Arial, Helvetica, sans-serif; color: #003255; margin: 10px 0 4px 0; }
+h2 { font: 700 11pt/1.2 Arial, Helvetica, sans-serif; color: #003255; margin: 10px 0 4px 0; break-after: avoid; }
+h2 + p.lead { break-after: avoid; }
 h3 { font: 700 9pt/1.2 Arial, Helvetica, sans-serif; color: #4F7FA0; margin: 8px 0 3px 0; }
 p { margin: 0 0 5px 0; text-align: left; }
 p.lead { font-size: 10.6pt; color: #003255; margin-bottom: 8px; }

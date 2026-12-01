@@ -47,6 +47,9 @@ try:
              ("growth shift -> growth override", "Sensitivity", "ovr_growth", rd.Range(C("Reverse_DCF", "rd_dg")).Value),
              ("WACC -> WACC override", "WACC", "wacc_ovr", rd.Range(C("Reverse_DCF", "rd_wacc")).Value)]
     for tag, sheet, key, v in trips:
+        if not isinstance(v, (int, float)):                   # a driver the reverse DCF cannot solve (e.g. outside the Sensitivity grid): nothing to put back
+            print(f"Round trip: {tag:40s} not solvable ({v!r}) – skipped")
+            continue
         cell = wb.Worksheets(sheet).Range(C(sheet, key))
         cell.Value = v
         xl.CalculateFull()
@@ -115,6 +118,8 @@ try:
     rr = lambda key: reg["rows"][key]  # noqa: E731
     hist_m = [model.Range(f"{c}{rr('Model|ebit_adj_m')}").Value for c in "EFGHIJK"]
     hist_m = [v for v in hist_m if isinstance(v, (int, float))]
+    if len(hist_m) < 3 and meta.get("margin_hist_ebit_adj"):     # short accounting history: the case's own through-cycle series (stated in META)
+        hist_m = list(meta["margin_hist_ebit_adj"])
     last_m = model.Range(f"S{rr('Model|ebit_adj_m')}").Value
     nwc_last = hist.Range(f"K{rr('Hist|nwc_pct')}").Value
     stresses = [

@@ -21,7 +21,7 @@ sys.path.insert(0, str(HERE.parent / "model_builder"))
 import rb_gate  # noqa: E402
 import rb_pdf  # noqa: E402
 import rb_sections as S  # noqa: E402
-from rb_core import css, esc  # noqa: E402
+from rb_core import css, esc, last_pass  # noqa: E402
 from rb_data import Report, fmt_date  # noqa: E402
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -34,6 +34,8 @@ ap.add_argument("--date", default=None, help="publication date YYYY-MM-DD (defau
 ap.add_argument("--html-only", action="store_true", help="do not print to PDF")
 ap.add_argument("--skip-gate", action="store_true", help="skip verify_dcf.py and stress_test.py (CI / layout work only)")
 ap.add_argument("--skip-stress", action="store_true", help="skip stress_test.py only (no Excel)")
+ap.add_argument("--draft", action="store_true", help="build even if the gate fails, with a 'gate failed - draft, not a report' banner on page 1 "
+                                                      "(for review of a case the gate rejects; the gate result is written to gate.json as usual)")
 ap.add_argument("--refresh-prices", action="store_true", help="fetch the share and index prices from Yahoo Finance into prices.json")
 ap.add_argument("--no-store", action="store_true", help="do not write the estimates snapshot (dry run)")
 ap.add_argument("--no-publish", action="store_true", help="do not copy the PDF and estimates to the oslo-quant home (cases/reports_pdf/<TICKER>/)")
@@ -49,6 +51,8 @@ if not tmp_out:
         (HERE / "_tmp_report").rmdir()
     except OSError:
         pass
+import rb_core  # noqa: E402
+rb_core.PX_DEC[0] = int(r.market().get("px_decimals", 0) or 0)
 if a.refresh_prices:
     px = r.fetch_prices()
     print(f"prices: {len(px['dates'])} days for {px['symbol']} and {px['index']} -> {r.out / 'prices.json'}")
@@ -56,7 +60,7 @@ if a.refresh_prices:
 # ---- gate
 gate = rb_gate.evaluate(r, skip_stress=a.skip_stress or a.skip_gate, skip_verify=a.skip_gate)
 print(rb_gate.render_text(gate))
-if not gate["ok"]:
+if not gate["ok"] and not a.draft:
     print("\nThe report is NOT built: fix the model first.", file=sys.stderr)
     sys.exit(2)
 
@@ -66,14 +70,19 @@ titles = [(1, "Investment case overview"), (2, "Company overview"), (3, "Quarter
           (5, "Competition per market"), (6, "Macro – the drivers that reach the P&L"), (7, "Estimate revisions"), (8, "Valuation"),
           (9, "Financial statements"), (10, "What we do not know"), (11, "Disclosures, sources and checks")]
 banner = ""
-if a.skip_gate:
+if a.draft and not gate["ok"]:
+    _failed = "; ".join(f"{esc(i['name'])}: {esc(str(i['detail']))}" for i in gate["items"] if i["ok"] is False)
+    banner = ("<div class='gap'><b>Build gate FAILED - draft for review, not a publishable report.</b> Built with --draft. Failed: " + _failed + "</div>")
+elif a.skip_gate:
     banner = "<div class='gap'><b>Build gate skipped</b> – this file was built with --skip-gate for layout or CI purposes; it is not a verified report.</div>"
 body = [S.front_page(r, prev), S.investment_case(r).replace("<section id='case' class='sec'>", "<section id='case' class='sec'>" + S.contents(titles) + banner, 1),
         S.company_overview(r), S.quarter_preview(r), S.deep_dives(r), S.competition(r), S.macro(r), S.revisions(r, prev), S.valuation(r),
         S.financials(r), S.unknowns(r, gate), S.disclosures(r, gate)]
+if a.draft and not gate["ok"]:                                  # the draft banner also on page 1
+    body[0] = body[0].replace("<div class='brand'>", banner + "<div class='brand'>", 1)
 title = f"{r.company} – research report – {today.isoformat()}"
 html = (f"<!doctype html><html lang='en'><head><meta charset='utf-8'><title>{esc(title)}</title><style>{css(f'Equity Research Toolkit | {r.company} ({r.ticker})', fmt_date(today))}</style></head>"
-        f"<body>{''.join(body)}</body></html>")
+        f"<body>{last_pass(''.join(body), r.currency, r.rep.get('relabel'))}</body></html>")
 stem = a.name or f"{r.ticker}_Research_Report_{today.isoformat()}"
 html_path = r.out / f"{stem}.html"
 html_path.write_text(html, encoding="utf-8")

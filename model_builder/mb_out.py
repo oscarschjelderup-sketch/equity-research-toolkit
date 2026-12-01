@@ -78,7 +78,7 @@ def check_list():
          "Drivers, section F"),
         ("Utilisation: volume per mature location vs. the historical peak (location mode)",
          f"=IF({I('rev_mode')}=2,MAX(" + ",".join(
-             f"MAX(Model!L{mr(f'mpl_{x}')}:S{mr(f'mpl_{x}')})/MAX(Model!E{mr(f'mpl_{x}')}:K{mr(f'mpl_{x}')})" for x in "abc")
+             f"IFERROR(MAX(Model!L{mr(f'mpl_{x}')}:S{mr(f'mpl_{x}')})/MAX(Model!E{mr(f'mpl_{x}')}:K{mr(f'mpl_{x}')}),0)" for x in "abc")   # a segment without locations has no peak
          + ")-1,0)", f"x<={I('util_tol')}", "Warning", F_PCT,
          "Like-for-like growth fills locations far beyond anything seen historically – add openings or lower like-for-like growth"),
         ("Reverse DCF solved for all market-implied drivers",

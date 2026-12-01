@@ -41,7 +41,7 @@ def forecast(mode, dm=0.0, dg=0.0):
     vol = {s: ex.SEG_VOL[s][-1] for s in SEG}
     loc = {s: ex.SEG_LOC[s][-1] for s in SEG}
     meq = dict(loc)
-    mpl = {s: vol[s] / loc[s] for s in SEG}
+    mpl = {s: (vol[s] / loc[s] if loc[s] else 0.0) for s in SEG}    # a segment without locations (segment mode) has no volume per location
     opens = {s: [0.0, 0.0, 0.0] for s in SEG}               # openings in t-3, t-2, t-1 (history = 0)
     L_prev = float(sum(loc.values()))
     avg_prev = (L_prev + sum(ex.SEG_LOC[s][-2] for s in SEG)) / 2
@@ -50,6 +50,11 @@ def forecast(mode, dm=0.0, dg=0.0):
     lease = -d["lease_pay"][-1]
     nwc_prev = d["inv"][-1] + d["rec"][-1] + d["oca"][-1] - d["pay"][-1] - d["ocl"][-1]
     R_prev = sum(rev.values())
+    cmode = ex.ENGINE.get("cogs_mode", 1)
+    grant = B.get("grant") or [0.0] * 8
+    g_hist = (d.get("grant") or [None])[-1] or 0.0
+    split = dict(zip(SEG, ex.ENGINE.get("cogs_split", (1 / 3, 1 / 3, 1 / 3))))
+    unit = {s: (-d["cogs"][-1] + g_hist) * split[s] / vol[s] if vol[s] else 0.0 for s in SEG}
     o = {k: [] for k in ["rev", "ebit", "ebitdaal", "nopat", "capex", "fcff", "net_inv", "loc", "tax"]}
     for i in range(8):
         opened, L_tot, newc, newf = 0.0, 0.0, 0.0, 0.0
@@ -74,7 +79,13 @@ def forecast(mode, dm=0.0, dg=0.0):
             else:
                 v = vol[s] * (1 + B["vol" + s][i] + dg)
             L_tot += loc[s]
-            rev[s] = rev[s] * v / vol[s] * (1 + B["price" + s][i])
+            ent = (M.get("seg_entry") or {}).get(KEY[s])
+            if ent and i == ent[0]:
+                rev[s] = ent[1]                                       # a segment entering in a forecast year (Inputs seg_entry_<s>)
+            elif vol[s] == 0:
+                rev[s] = rev[s] * (1 + B["vol" + s][i] + dg) * (1 + B["price" + s][i])   # as the workbook: IF([vol]=0, [rev]*(1+vol growth), ...)
+            else:
+                rev[s] = rev[s] * v / vol[s] * (1 + B["price" + s][i])
             vol[s] = v
         R = sum(rev.values())
         cpi = B["cpi"][i]
@@ -85,7 +96,12 @@ def forecast(mode, dm=0.0, dg=0.0):
         pers_fix *= (1 + cpi) * (1 + fix_real)
         oth_fix *= (1 + cpi) * (1 + fix_real)
         lease = lease * (1 + cpi) * (1 + grow) if mode == 2 else R * B["lease"][i]
-        costs = R * B["cogs"][i] + pers_fix + R * B["pers_var"][i] + oth_fix + R * (B["oth_var"][i] - dm) + lease
+        if cmode == 2:
+            unit = {s: u * (1 + (B.get("ucost") or [0.0] * 8)[i]) for s, u in unit.items()}
+            cogs_ = sum(unit[s] * vol[s] for s in SEG) - grant[i]
+        else:
+            cogs_ = R * B["cogs"][i] - grant[i]
+        costs = cogs_ + pers_fix + R * B["pers_var"][i] + oth_fix + R * (B["oth_var"][i] - dm) + lease
         eal = R - costs
         da = R * B["da"][i]
         ebit = eal - da
@@ -102,12 +118,14 @@ def forecast(mode, dm=0.0, dg=0.0):
 
 
 def wacc_ke():
-    bu = statistics.median([(0.67 * p[10] + 0.33) / (1 + (1 - p[12]) * p[11]) for p in ex.PEERS])
+    bp = ex.WACC_INPUTS.get("beta_peers")
+    bu = statistics.median([(0.67 * p[10] + 0.33) / (1 + (1 - p[12]) * p[11]) for p in ex.PEERS if bp is None or p[0] in bp])
     w = ex.WACC_INPUTS
     dv = w["target_dv"]
-    bl = bu * (1 + (1 - ex.TERMINAL["tax"]) * dv / (1 - dv))
+    t = ex.TERMINAL["tax"] if w.get("tax_shield", 1) else 0.0      # WACC_INPUTS['tax_shield'] = 0: no debt tax shield
+    bl = bu * (1 + (1 - t) * dv / (1 - dv))
     ke = w["rf"] + bl * w["erp"] + w["size"] + w["specific"]
-    return (1 - dv) * ke + dv * (w["rf"] + w["spread"]) * (1 - ex.TERMINAL["tax"]), ke
+    return (1 - dv) * ke + dv * (w["rf"] + w["spread"]) * (1 - t), ke
 
 
 def dcf(o, wacc=None, g=None):
@@ -120,7 +138,7 @@ def dcf(o, wacc=None, g=None):
     tv = nop_ty * (1 - g / ex.TERMINAL["ronic"]) / (wacc - g)
     pvtv = tv / (1 + wacc) ** per[-1]
     eq = pv + pvtv - (M["debt_q"] - M["cash_q"]) - M["minority_q"] + M["associates_q"] - M["pension_q"] + M["other_adj"]
-    return dict(pv=pv, pvtv=pvtv, ev=pv + pvtv, ps=eq / (M["shares"] + M["dilutive"]))
+    return dict(pv=pv, pvtv=pvtv, ev=pv + pvtv, ps=max(0.0, eq) / (M["shares"] + M["dilutive"]))     # limited liability, as the DCF sheet
 
 
 mode = cell("Inputs", "rev_mode")
@@ -155,8 +173,11 @@ dm, dg, iw, ig = (cell("Reverse_DCF", k) for k in ("rd_dm", "rd_dg", "rd_wacc", 
 print(f"\nreverse DCF (share price {price:.2f}):")
 print(f"  margin shift {dm * 100:+.3f}pp -> python value {dcf(forecast(mode, dm=dm))['ps']:.4f}   "
       f"(implied EBIT margin {cell('Reverse_DCF', 'rd_m_last'):.2%} vs. ours {cell('Reverse_DCF', 'rd_m_last_ours'):.2%})")
-print(f"  growth shift {dg * 100:+.3f}pp -> python value {dcf(forecast(mode, dg=dg))['ps']:.4f}   "
-      f"(implied revenue CAGR {cell('Reverse_DCF', 'rd_cagr'):.2%} vs. ours {cell('Reverse_DCF', 'rd_cagr_ours'):.2%}; interpolated)")
+if isinstance(dg, (int, float)):
+    print(f"  growth shift {dg * 100:+.3f}pp -> python value {dcf(forecast(mode, dg=dg))['ps']:.4f}   "
+          f"(implied revenue CAGR {cell('Reverse_DCF', 'rd_cagr'):.2%} vs. ours {cell('Reverse_DCF', 'rd_cagr_ours'):.2%}; interpolated)")
+else:
+    print(f"  growth shift -> not solvable ({dg!r}): no growth shift in the Sensitivity table 5 range reproduces the share price")
 print(f"  WACC {iw:.4%}          -> python value {dcf(o, wacc=iw)['ps']:.4f}")
 if isinstance(ig, (int, float)):
     print(f"  terminal growth {ig:.4%} -> python value {dcf(o, g=ig)['ps']:.4f}")

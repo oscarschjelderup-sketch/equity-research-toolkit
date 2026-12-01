@@ -12,6 +12,7 @@ import glob
 import importlib
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -34,7 +35,7 @@ def kill_list_of(mod, case: str, model_date) -> dict:
     """KILL (workbook rows with thresholds) and KILL_TEXT (criteria the rows cannot carry) of a data module as one
     machine-readable list: label, row key, direction, threshold, buffer, format and the sentence."""
     rows = []
-    for lab, key, direction, th, buf, kind in getattr(mod, "KILL", []) or []:
+    for lab, key, direction, th, buf, kind, *_opt in getattr(mod, "KILL", []) or []:
         if th is None:
             continue
         val = f"{th * 100:.1f} %" if kind == "pct" else f"{th:.2f}x"
@@ -157,7 +158,7 @@ class Report:
 
     def head(self) -> dict:
         I, D, W = (lambda k: self.c("Inputs", k)), (lambda k: self.c("DCF", k)), (lambda k: self.c("WACC", k))
-        return dict(
+        out = dict(
             price=I("price"), shares=I("shares"), dilutive=I("dilutive"), shares_dil=I("shares_dil"), mcap=I("mcap"),
             nibd=I("nibd"), leases=I("leases"), ev=I("ev_ex"), ev_incl=I("ev_incl"), high52=I("high52"), low52=I("low52"),
             cons_tp=I("cons_tp"), w_dcf=I("w_dcf"), w_peers=I("w_peers"), tp=D("tp"), tp_up=D("tp_up"), tp_tr=D("tp_tr"),
@@ -165,7 +166,12 @@ class Report:
             tv_share=D("tv_share"), tg=D("tv_g"), wacc=W("wacc"), ke=W("ke"), rf=W("rf"), erp=W("erp"), beta=W("bl"), size=W("size"),
             specific=W("specific"), kd=W("kd"), kd_at=W("kd_at"), dv=W("dv"), rating=self.rating, peer_val=self.c("Comps", "peer_val"),
             pw_dcf=self.c("Sensitivity", "pw_dcf_ps"), pw_tp=self.c("Sensitivity", "pw_tp"), exit_impl=self.c("Deck_Feed", "exit_impl"),
+            tp_dcf=D("tp_dcf"), tp_peer=D("tp_peer"),
         )
+        sv = getattr(self.mod, "SCENARIO_VALUES", None)       # opt-in: the case's own scenario runs (story builds) instead of the switch
+        if sv and sv.get("pw") is not None:
+            out["pw_dcf"] = sv["pw"]
+        return out
 
     # ---------------------------------------------------------------- scenarios, kill criteria, variant perception
     def scenarios(self) -> dict:
@@ -174,6 +180,9 @@ class Report:
         for s in ("bear", "base", "bull"):
             out[s] = dict(prob=T(f"sc_{s}_prob"), value=T(f"sc_{s}_value"), up=T(f"sc_{s}_up"), tp=T(f"sc_{s}_tp"), rating=T(f"sc_{s}_rating"),
                           story=T(f"sc_{s}_story"), trigger=T(f"sc_{s}_trigger"), signpost=T(f"sc_{s}_signpost"))
+            sv = (getattr(self.mod, "SCENARIO_VALUES", None) or {}).get(s)
+            if sv:                                            # the case's story runs override the workbook switch (value, 12m value, rating)
+                out[s].update({k: v for k, v in sv.items() if k in ("prob", "value", "up", "tp", "rating")})
         return out
 
     def scenario_adj(self):
@@ -196,8 +205,10 @@ class Report:
         for i in range(1, 4):
             if not C(f"vp{i}_topic"):
                 continue
+            num = C(f"vp{i}_num")
+            num = re.sub(r"(\d),(\d)", r"\1.\2", num) if isinstance(num, str) else num   # Excel's TEXT() follows the Office locale (decimal comma)
             out.append(dict(topic=C(f"vp{i}_topic"), ours=C(f"vp{i}_ours"), cons=C(f"vp{i}_cons"), why=C(f"vp{i}_why"), when=C(f"vp{i}_when"),
-                            num=C(f"vp{i}_num"), metric=C(f"vp{i}_metric"), year=C(f"vp{i}_year")))
+                            num=num, metric=C(f"vp{i}_metric"), year=C(f"vp{i}_year")))
         return out
 
     def consensus(self) -> dict:
@@ -357,6 +368,8 @@ class Report:
         return p
 
     def previous_estimates(self) -> dict | None:
+        if os.environ.get("EQR_PREV_ESTIMATES"):                  # opt-in: an explicit earlier snapshot (e.g. a first build the same day)
+            return json.loads(Path(os.environ["EQR_PREV_ESTIMATES"]).read_text(encoding="utf8"))
         files = sorted(glob.glob(str(self.out / "estimates_*.json")))
         files = [f for f in files if Path(f).stem.split("_")[-1] < self.today.isoformat()]
         if not files:

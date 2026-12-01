@@ -1,5 +1,6 @@
 """Output (linked financial statements) and Analysis (ratios) sheets – Campari style."""
 from mb_core import *
+import case_data as ex
 
 OUTPUT = TS("Output", start_row=7)
 ANALYSIS = TS("Analysis", start_row=7)
@@ -90,7 +91,9 @@ def _output_spec():
     t.row("fcfe", "Free cash flow (after leases, interest and tax)", "NOKm", key_row=True, hist_from=1,
           hist=o("{cfo_al}+{cf_capex}"), fc=o("{cfo_al}+{cf_capex}"))
     t.blank()
-    t.row("cf_acq", "Acquisitions and disposals", "NOKm", hist_from=1, hist=o("%acq%"), fc=lambda c, p, i: "=0")
+    t.row("cf_acq", "Acquisitions, disposals and discontinued operations", "NOKm", hist_from=1, hist=o("%acq%"),
+          fc=lambda c, p, i: ((f"={S('Inputs', 'other_cf_fc1')}" + (f"-{S('Inputs', 'acq_fc1')}" if "acq_fc1" in ex.MARKET else "")) if i == 0 else "=0"),
+          note="First forecast year: Inputs 7 (cash flow outside FCFF; less an acquisition when the case has one)")
     t.row("cf_div", "Dividends paid", "NOKm", hist_from=1, hist=o("~div_paid~"), fc=o("~div_paid~"))
     t.row("cf_bb", "Share buybacks", "NOKm", hist_from=1, hist=lambda c, p, i: "=0", fc=o("~buyback~"),
           note="Forecast: cash above the target leverage on Drivers (section E) when the buyback switch is on")
@@ -194,7 +197,7 @@ def _analysis_spec():
     t.row("pe", "P / E", "x", fmt=F_MULT, bold=True, hist=a(pe), fc=a(pe))
     t.row("pb", "P / B", "x", fmt=F_MULT, hist=a("@price/{bvps}"), fc=a("@price/{bvps}"))
     t.row("fcf_yield", "FCF yield (FCFE / market cap)", "%", fmt=F_PCT, hist_from=1,
-          hist=a("(~fcff~+~netfin~*(1-@norm_tax))/{mcap}"), fc=a("(~fcff~+~netfin~*(1-<tax>))/{mcap}"))
+          hist=a("(~fcff~+~netfin~*(1-@norm_tax))/{mcap}"), fc=a("(~fcff~+~netfin~+~special~)/{mcap}" if ex.ENGINE.get("tax_base") == "ebit" else "(~fcff~+~netfin~*(1-<tax>))/{mcap}"))
     t.row("div_yield", "Dividend yield", "%", fmt=F_PCT, hist=a("~dps~/@price"), fc=a("~dps~/@price"))
     t.blank()
     t.section("Company metrics on peer basis (used by Comps – basis follows the Inputs switch)")

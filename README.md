@@ -81,6 +81,24 @@ written before the model, and `LÆRDOM.md` records what in the template did not 
 | ![Elkem report front page](docs/img/elkem_report_p01.png) | ![Elkem investment case](docs/img/elkem_report_p02.png) | ![Elkem deep dive](docs/img/elkem_report_deepdive.png) |
 |---|---|---|
 
+The second consumer case is **Europris ASA** (27 November 2026, [`examples/EPR`](examples/EPR)): Norway's largest discount variety retailer and its
+loss-making Swedish chain ÖoB. A segment build in the data module drives the workbook, values Norway, its openings, the pure plays and ÖoB separately and
+runs the bear and bull stories. After the committee review (29 November 2026: Nordic home-index beta, RONIC 10 %) the DCF is NOK 88.9 against a price
+of 84.60 and no driver differs from the market's by a percentage point, so the case gate refuses the report: there is no variant view. The reviewed
+edition is kept as a labelled draft (`report/EPR_Research_Report_2026-11-29_draft.pdf`, built with the gate skipped); `report/gate.json` records the
+refusal. `LÆRDOM.md` records what the template should get next.
+
+The first oil-service case and the first in USD is **Borr Drilling Limited** (29 November 2026, [`examples/BORR`](examples/BORR)): a modern jack-up
+contractor with USD 2.3bn of net debt. A rig-by-rig build from the fleet status report, the debt schedule with the covenants as they are tested, the
+cash break-even day rate, a finite-life run-off terminal value and NAV per transaction anchor drive the workbook (in USD); the report goes through
+the full gate. `LÆRDOM.md` records what the template should get for oil service and for non-NOK cases.
+
+The first airline is **Norwegian Air Shuttle ASA** (29 November 2026, [`examples/NAS`](examples/NAS)): a unit build (ASK × unit revenue, fuel from a dated
+futures curve, the Boeing order and its financing, the NLTG tour-operator deal as a fork) drives the workbook. Reviewed edition (30 Nov 2026, after a
+red-team review): DCF NOK 7.1 with the deal and 4.2 without, target NOK 8, SELL – and the build gate **failed** on the case gate (the reverse DCF's growth
+driver lies outside its grid), so the report in the folder is a labelled draft built with `--draft`.
+`LÆRDOM.md` records what the template should get for airlines.
+
 `docs/rapport/skalering.md` lists what a new company needs, what depends on the sector, and a checklist per sector
 (consumer, salmon, oil service, industrials and materials, banks).
 

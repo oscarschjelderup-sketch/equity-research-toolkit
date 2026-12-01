@@ -7,6 +7,23 @@ import case_data as ex
 M = ex.MARKET
 
 
+def scen_from(engine=None) -> int:
+    """The first forecast year (0-based) that the scenario switch (Drivers, scalar adjustments) applies to.
+
+    One mechanism behind three names (integration of 30 Nov 2026 – the three cases built the same switch on separate branches):
+      ENGINE['scen_from'] = n          canonical (Borr: 1)
+      ENGINE['adj_from'] = n           alias (Norwegian: 1)
+      ENGINE['scenario_from_year2']    alias, True = 1 (Europris)
+    Default 0: the adjustments apply in every forecast year (SATS, Elkem, the example). Two names set to different values is an error."""
+    e = ex.ENGINE if engine is None else engine
+    vals = {k: int(e[k]) for k in ("scen_from", "adj_from") if k in e}
+    if "scenario_from_year2" in e:
+        vals["scenario_from_year2"] = 1 if e["scenario_from_year2"] else 0
+    if len(set(vals.values())) > 1:
+        raise ValueError(f"ENGINE sets the scenario start twice with different values: {vals}")
+    return next(iter(vals.values()), 0)
+
+
 def _dt(v, dflt):
     return date(*v) if v else dflt
 DATA = ex.simulate()
@@ -82,11 +99,17 @@ def _inputs_spec():
     s.item("w_exit", "Terminal value weight – exit multiple", lambda: f"=1-{I('w_gordon')}", fmt=F_PCT)
     s.item("tv_method", "Terminal FCFF (1 = value driver / RONIC, 2 = last FCFF x (1+g))", 1, fmt=F_INT,
            note="Value driver: FCFF = NOPAT x (1 - g / RONIC) – avoids too little reinvestment")
-    s.item("w_dcf", "Target price weight – DCF", 0.70, fmt=F_PCT)
+    s.item("w_dcf", "Target price weight – DCF", M.get("w_dcf", 0.70), fmt=F_PCT)
     s.item("w_peers", "Target price weight – peer multiples", lambda: f"=1-{I('w_dcf')}", fmt=F_PCT)
+    if "pw_uplift" in M:     # opt-in (a levered equity valued on its scenario distribution): DCF leg = base DCF + this uplift
+        s.item("pw_uplift", M.get("pw_uplift_label", "Scenario-weighting uplift: probability-weighted DCF less base DCF (per share)"), M["pw_uplift"],
+               fmt=F_NOK, unit="NOK", note=M.get("pw_uplift_note", "From the case's scenario runs; held constant in one-at-a-time what-ifs"))
+    if "peer_ext" in M:      # opt-in: a peer leg computed outside the Comps sheet (e.g. a sub-group on a stated EBITDA basis)
+        s.item("peer_ext", M.get("peer_ext_label", "Peer value per share used in the target (case data module)"), M["peer_ext"],
+               fmt=F_NOK, unit="NOK", note=M.get("peer_ext_note", "Reproducible from the report's peer exhibit"))
     s.item("roll12", "Roll forward to 12-month target price (1 = yes)", 1, fmt=F_INT,
            note="TP = fair value x (1 + cost of equity) - dividend next 12m")
-    s.item("round_to", "Round target price to nearest", 1, fmt=F_INT, unit="NOK")
+    s.item("round_to", "Round target price to nearest", M.get("round_to", 1), fmt=F_INT if M.get("round_to", 1) >= 1 else F_NOK, unit="NOK")
     s.item("buy_th", "BUY if expected total return exceeds the cost of equity by at least", 0.05, fmt=F_PCT,
            note="A fairly priced share is expected to return its cost of equity – only the excess justifies a BUY")
     s.item("sell_th", "SELL if expected total return falls short of the cost of equity by at least", -0.05, fmt=F_PCT,
@@ -109,11 +132,40 @@ def _inputs_spec():
     s.item("seg_b", "Segment B name", M.get("seg_b", "Sweden"), kind="text")
     s.item("seg_c", "Segment C name", M.get("seg_c", "Denmark & Finland"), kind="text")
     s.item("vol_unit", "Volume KPI (unit)", M.get("vol_unit", "Customers ('000)"), kind="text", note="E.g. members, FTEs, stores, tonnes")
-    s.item("norm_tax", "Normalised tax rate (historical NOPAT)", 0.22, fmt=F_PCT, note="Norwegian corporate tax rate")
+    s.item("norm_tax", "Normalised tax rate (historical NOPAT)", M.get("norm_tax", 0.22), fmt=F_PCT,
+           note=M.get("norm_tax_note", "Norwegian corporate tax rate"))
     s.blank()
     s.section("7. Financing events after the last actual year-end")
     s.item("eq_issue", "Net equity raised in the first forecast year", M.get("equity_issue_fc1", 0.0), fmt=F_NUM, unit="NOKm",
            note="Share issues completed after the last actual year-end: reduce net debt and add to book equity in the first forecast year (0 if none)")
+    # first forecast year partly reported (added 27 Nov 2026 after the Elkem review; all 0 by default = the earlier behaviour)
+    s.item("netfin_fc1", "One-off net financial items already booked in the first forecast year (e.g. FX gains)", M.get("netfin_fc1", 0.0),
+           fmt=F_NUM, unit="NOKm", note="Added to interest on opening net debt in the first forecast year (0 if none)")
+    s.item("special_fc1", "Special items already booked in the first forecast year", M.get("special_fc1", 0.0), fmt=F_NUM, unit="NOKm",
+           note="Impairments and other items in the first forecast year (0 if none)")
+    s.item("eq_other_fc1", "Other equity movements in the first forecast year (distributions, discontinued operations, OCI)",
+           M.get("eq_other_fc1", 0.0), fmt=F_NUM, unit="NOKm", note="Negative = equity reduced; e.g. a non-cash distribution of a division")
+    s.item("other_cf_fc1", "Cash flow outside FCFF in the first forecast year (discontinued operations, disposals)", M.get("other_cf_fc1", 0.0),
+           fmt=F_NUM, unit="NOKm", note="Negative = outflow (net debt rises); shown under acquisitions and disposals in the cash flow")
+    s.item("ncl_chg_fc1", "Change in deferred tax and other non-current liabilities in the first forecast year", M.get("ncl_chg_fc1", 0.0),
+           fmt=F_NUM, unit="NOKm", note="E.g. liabilities held for sale derecognised. Other non-current assets absorb the balance of the three lines above")
+    s.item("cogs_mode", "COGS basis (1 = % of revenue, 2 = cost per unit of volume x volume)", ex.ENGINE.get("cogs_mode", 1), fmt=F_INT,
+           note="2 = raw materials and energy per unit grow with unit-cost inflation (Drivers), so price changes drop through to EBITDA")
+    _cs = ex.ENGINE.get("cogs_split", (1 / 3, 1 / 3, 1 / 3))
+    for _k, _v in zip("abc", _cs):
+        s.item(f"cogs_split_{_k}", f"COGS basis 2: share of last actual COGS (before grants) in segment {_k.upper()}", _v, fmt=F_PCT,
+               note="Splits the last actual year's raw materials and energy across segments to give a cost per unit per segment (EST if not disclosed)")
+    # optional (only for cases that set them in MARKET; other cases keep their layout): an acquisition closing in the first forecast year,
+    # shares that count only from the second forecast year, and a segment that enters in a later forecast year
+    if "acq_fc1" in M:
+        s.item("acq_fc1", "Acquisition in the first forecast year: consideration (cash + shares) less net cash acquired", M["acq_fc1"], fmt=F_NUM, unit="NOKm",
+               note="Added to goodwill and to net debt at the end of the first forecast year (the share part is offset by 'Net equity raised')")
+    if "shares_issue_ye1" in M:
+        s.item("shares_issue_ye1", "Shares issued at the end of the first forecast year (in diluted shares, not in that year's EPS)", M["shares_issue_ye1"],
+               fmt=F_NUM1, unit="m", note="Included in the diluted share count for the valuation; EPS of the first forecast year uses the shares before the issue")
+    for _sg, (_i, _v) in (M.get("seg_entry") or {}).items():
+        s.item(f"seg_entry_{_sg}", f"Segment {_sg.upper()}: revenue in its first consolidated year (forecast year {_i + 1})", _v, fmt=F_NUM, unit="NOKm",
+               note="Segment mode: a segment with no revenue before enters at this value; later years grow with its volume and price/mix drivers")
 
 
 _inputs_spec()
@@ -165,7 +217,7 @@ def _hist_spec():
     I = lambda k: S("Inputs", k)
 
     def inp(k):
-        return lambda c, p, i: None if d[k][i] is None else round(float(d[k][i]), 2)
+        return lambda c, p, i: None if (d.get(k) or [None] * 7)[i] is None else round(float(d[k][i]), 2)
 
     def f(expr):
         """expr uses {k} for current-column cell of row k and [k] for previous column."""
@@ -185,6 +237,8 @@ def _hist_spec():
     t.row("rev_c", seg("seg_c"), "NOKm", hist=inp("revC"), indent=1)
     t.row("rev", "Total revenue", "NOKm", hist=f("SUM({rev_a}:{rev_c})"), bold=True, line=True)
     t.row("cogs", "Cost of goods sold", "NOKm", hist=inp("cogs"))
+    t.row("grant", "of which grants credited to COGS (e.g. CO2 compensation)", "NOKm", hist=inp("grant"), italic=True, indent=1,
+          note="Memo line: already inside COGS. Used by the cost-per-unit basis (Inputs 7) to separate the grant from the unit cost")
     t.row("gp", "Gross profit", "NOKm", hist=f("{rev}+{cogs}"), bold=True, line=True)
     t.row("pers", "Personnel expenses", "NOKm", hist=inp("pers"))
     t.row("oth", "Other operating expenses", "NOKm", hist=inp("oth"))
@@ -258,13 +312,13 @@ def _hist_spec():
     t.row("g_rev", "Revenue growth", "%", hist=f("{rev}/[rev]-1"), hist_from=1, fmt=F_PCT, italic=True)
     for s_ in "abc":
         t.row(f"g_rev_{s_}", (lambda s_=s_: f'="  Revenue growth – "&{I("seg_" + s_)}'), "%",
-              hist=f(f"{{rev_{s_}}}/[rev_{s_}]-1"), hist_from=1, fmt=F_PCT, italic=True)
+              hist=f(f"IFERROR({{rev_{s_}}}/[rev_{s_}]-1,\"\")"), hist_from=1, fmt=F_PCT, italic=True)
     for s_ in "abc":
         t.row(f"g_vol_{s_}", (lambda s_=s_: f'="  Volume growth – "&{I("seg_" + s_)}'), "%",
-              hist=f(f"{{vol_{s_}}}/[vol_{s_}]-1"), hist_from=1, fmt=F_PCT, italic=True)
+              hist=f(f"IFERROR({{vol_{s_}}}/[vol_{s_}]-1,\"\")"), hist_from=1, fmt=F_PCT, italic=True)
     for s_ in "abc":
         t.row(f"px_{s_}", (lambda s_=s_: f'="  Price/mix growth – "&{I("seg_" + s_)}'), "%",
-              hist=f(f"(1+{{g_rev_{s_}}})/(1+{{g_vol_{s_}}})-1"), hist_from=1, fmt=F_PCT, italic=True)
+              hist=f(f"IFERROR((1+{{g_rev_{s_}}})/(1+{{g_vol_{s_}}})-1,\"\")"), hist_from=1, fmt=F_PCT, italic=True)
     for s_ in "abc":
         t.row(f"rpu_{s_}", (lambda s_=s_: f'="  Revenue per unit – "&{I("seg_" + s_)}'), "NOK '000",
               hist=f(f"IF({{vol_{s_}}}=0,0,{{rev_{s_}}}/{{vol_{s_}}})"), fmt=F_NOK, italic=True)
@@ -348,6 +402,8 @@ BASE_KEYS = [  # key, label, hist ratio key (Hist), base values key
     ("net_b", _seg("b", "Net new locations – ", " (location mode)"), "net_loc_b", "netB"),
     ("net_c", _seg("c", "Net new locations – ", " (location mode)"), "net_loc_c", "netC"),
     ("cogs", "COGS in % of revenue", "cogs_pct", "cogs"),
+    ("ucost", "Unit-cost inflation, COGS per unit of volume (COGS basis 2)", None, "ucost"),
+    ("grant", "Grants credited to COGS, NOKm (e.g. CO2 compensation)", "grant", "grant"),
     ("pers_var", "Personnel expenses – variable part, in % of revenue", "pers_pct", "pers_var"),
     ("oth_var", "Other opex – variable part, in % of revenue", "oth_pct", "oth_var"),
     ("cpi", "Cost inflation on the fixed cost base and rent", None, "cpi"),
@@ -365,11 +421,11 @@ BASE_KEYS = [  # key, label, hist ratio key (Hist), base values key
     ("lint", "Interest share of lease payments", "lease_int_sh", "lease_int"),
     ("mins", "Minority share of net profit", "min_sh", "min_share"),
 ]
-DRV_FMT = {"s2c": F_MULT, "net_a": F_NUM, "net_b": F_NUM, "net_c": F_NUM, "capex_loc": F_NUM1}
+DRV_FMT = {"grant": F_NUM, "s2c": F_MULT, "net_a": F_NUM, "net_b": F_NUM, "net_c": F_NUM, "capex_loc": F_NUM1}
 
 
 def _unit(key):
-    return {"s2c": "x", "capex_loc": "NOKm"}.get(key, "#" if key.startswith("net_") else "%")
+    return {"s2c": "x", "capex_loc": "NOKm", "grant": "NOKm"}.get(key, "#" if key.startswith("net_") else "%")
 
 
 DRV_NOTE = {
@@ -403,6 +459,9 @@ DRV_LIVE = TS("Drivers", start_row=LIVE_START)
 TERM_START = LIVE_START + 2 + NB + 4              # section D rows
 CAP_START = TERM_START + 5 + 4                    # section E rows
 ENG_START = CAP_START + len(CAP_KEYS) + 4         # section F rows
+SCEN_PATHS = dict(getattr(ex, "SCENARIO_PATHS", {}) or {})   # {base key: {"bear": [8], "bull": [8]}} – per-year paths that replace the base
+PATH_KEYS = [k for k, _l, _h, b in BASE_KEYS if b in SCEN_PATHS]
+DRV_PATH = TS("Drivers", start_row=ENG_START + len(ENG_KEYS) + 4)
 
 
 def _drivers_spec():
@@ -413,7 +472,7 @@ def _drivers_spec():
         if hkey:
             hist = (lambda hkey=hkey: (lambda c, p, i: None if (i == 0 and hkey in SKIP_FIRST)
                                        else f"=Hist!{c}{ROWS[('Hist', hkey)]}"))()
-        vals = ex.BASE[bkey]
+        vals = ex.BASE.get(bkey) or [0.0] * 8             # optional keys (ucost, grant) default to zero
         b.row(f"b_{key}", lab, _unit(key), fmt=DRV_FMT.get(key, F_PCT), hist=hist,
               fc=(lambda vals=vals: (lambda c, p, i: vals[i]))(), input_fc=True, note=DRV_NOTE.get(key))
     live = DRV_LIVE
@@ -421,8 +480,11 @@ def _drivers_spec():
     for key, lab, hkey, bkey in BASE_KEYS:
         def fc(c, p, i, key=key):
             base = f"{c}{ROWS[('Drivers', 'b_' + key)]}"
+            if key in PATH_KEYS:                # section G: bear and bull per-year paths replace the base path
+                base = (f"CHOOSE({S('Inputs', 'scen_idx')},{c}{ROWS[('Drivers', 'sp_' + key + '_bear')]},{base},"
+                        f"{c}{ROWS[('Drivers', 'sp_' + key + '_bull')]})")
             extra = ""
-            if key in ADJ_MAP:
+            if key in ADJ_MAP and i >= scen_from():   # scenario adjustments from the first forecast year scen_from() (0 = every year)
                 extra += f"+{S('Drivers', 'adj_' + ADJ_MAP[key], 'Drivers')}"
             if key.startswith(("vol_", "lfl_")):
                 extra += f"+N({S('Sensitivity', 'ovr_growth')})"
@@ -443,6 +505,18 @@ def _drivers_spec():
         if key == "fix_real":
             lab = "Real growth in the fixed cost base (location mode: from the locations)"
         live.row(key, lab, _unit(key), fmt=DRV_FMT.get(key, F_PCT), fc=fc)
+    if PATH_KEYS:
+        pth = DRV_PATH
+        pth.section("G. Scenario paths – per-year bear and bull drivers that replace the base path (C = CHOOSE(scenario, bear, base, bull) + B)")
+        _bk = {b: k for k, _l, _h, b in BASE_KEYS}
+        for key, lab, hkey, bkey in BASE_KEYS:
+            if key not in PATH_KEYS:
+                continue
+            for sc in ("bear", "bull"):
+                vals = SCEN_PATHS[bkey][sc]
+                pth.row(f"sp_{key}_{sc}", (lambda lab=lab, sc=sc: (lambda: (lab() if callable(lab) else lab) + f" – {sc}"))()
+                        if not callable(lab) else (lambda lab=lab, sc=sc: (lambda: lab()[:-1] + f' – {sc}"'))(),
+                        _unit(key), fmt=DRV_FMT.get(key, F_PCT), fc=(lambda vals=vals: (lambda c, p, i: vals[i]))(), input_fc=True)
     # scalar blocks
     for j, (k, lab, bear, base, bull, com) in enumerate(ex.SCENARIO_ADJ):
         r = ADJ_START + j
@@ -521,6 +595,8 @@ def write_drivers(wb):
             put(ws, f"H{r}", f"=CHOOSE({S('Inputs', 'scen_idx')},E{r},F{r},G{r})", fmt=fmt, bold=True, fill=PALE)
             put(ws, f"J{r}", com, kind="note", italic=True)
     DRV_LIVE.write(ws)
+    if PATH_KEYS:
+        DRV_PATH.write(ws)
     # section D – terminal assumptions
     T = ex.TERMINAL
     ebit_m = X("Model", "ebit_adj_m", FC[-1], absc=True, absr=True)

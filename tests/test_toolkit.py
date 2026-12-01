@@ -119,6 +119,7 @@ def test_audit_runs_on_the_committed_sats_case():
         sys.path.remove(str(MB))
     case = audit.Case(SATS_XLSX, MB / "model_map_sats.json", "sats_data")
     res = audit.audit(case)
-    assert len({r.id for r in res}) == 30
+    ids = {r.id for r in res}
+    assert len(ids) == 33 and {"C1", "C2", "C4"} <= ids           # 30 failure modes + the three process checks of 27 Nov 2026
     bad = [r for r in res if r.status in (audit.FAIL, audit.FLAG)]
     assert not bad, [(r.id, r.detail) for r in bad]
