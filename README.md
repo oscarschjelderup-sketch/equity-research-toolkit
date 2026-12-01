@@ -83,7 +83,10 @@ written before the model, and `LÆRDOM.md` records what in the template did not 
 
 The second consumer case is **Europris ASA** (27 November 2026, [`examples/EPR`](examples/EPR)): Norway's largest discount variety retailer and its
 loss-making Swedish chain ÖoB. A segment build in the data module drives the workbook, values Norway, its openings, the pure plays and ÖoB separately and
-runs the bear and bull stories; the report is 36 pages through the full gate. `LÆRDOM.md` records what the template should get next.
+runs the bear and bull stories. After the committee review (29 November 2026: Nordic home-index beta, RONIC 10 %) the DCF is NOK 88.9 against a price
+of 84.60 and no driver differs from the market's by a percentage point, so the case gate refuses the report: there is no variant view. The reviewed
+edition is kept as a labelled draft (`report/EPR_Research_Report_2026-11-29_draft.pdf`, built with the gate skipped); `report/gate.json` records the
+refusal. `LÆRDOM.md` records what the template should get next.
 
 The first oil-service case and the first in USD is **Borr Drilling Limited** (29 November 2026, [`examples/BORR`](examples/BORR)): a modern jack-up
 contractor with USD 2.3bn of net debt. A rig-by-rig build from the fleet status report, the debt schedule with the covenants as they are tested, the

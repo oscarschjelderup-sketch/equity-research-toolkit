@@ -447,3 +447,22 @@ advisor's decisions were implemented:
   its round trip instead of crashing.
 - **Not changed:** the decimal comma in the variant table's "In numbers" text (Excel's FIXED in a Norwegian-locale Office – a template issue for every
   case); the WACC × g table (identical rows when RONIC = WACC – template).
+
+## 2026-11-30 – Four cases on one branch (cases-2026-11-30)
+
+The four case branches of 27–30 November were merged in the order Elkem (second edition) → Europris → Borr Drilling →
+Norwegian, as merge commits so each case keeps its history. Every template switch the cases added is opt-in and
+documented in the entries above; the test suite (66 tests: the three earlier cases, the review checks C1–C4 and one
+file per new case) passes on the merged branch.
+
+- **Not done.** The workbooks and reports were not rebuilt through Excel on the merged branch: the machine that held
+  the work was lost before that step, and the branches were recovered from a file copy. The committed workbooks and
+  reports are the ones each case built on its own branch. The Python replicas, which the tests pin, agree with them.
+  The next build of any case on this branch is the check that the merged template still reproduces it in Excel.
+- **Europris.** The first build's report (27 November, BUY at NOK 107) is removed from the examples: the review
+  showed its rating rested on the discount rate, and the case gate refuses the reviewed edition. The reviewed draft
+  takes its place, labelled as a draft.
+- **Three switches for one idea, now one.** `scenario_from_year2` (Europris), `ENGINE['scen_from']` (Borr) and
+  `ENGINE['adj_from']` (Norwegian) all keep the first forecast year at nine months reported plus Q4E in every
+  scenario. The merge put them behind `mb_inputs.scen_from()`: `ENGINE['scen_from']` is the name to use, the other
+  two are aliases so the three cases build unchanged.
