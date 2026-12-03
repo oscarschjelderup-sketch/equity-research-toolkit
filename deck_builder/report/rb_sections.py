@@ -6,6 +6,7 @@ case has not collected renders a visible gap (`placeholder`) – the template ne
 from __future__ import annotations
 
 import datetime as dt
+import re
 import statistics
 
 from rb_charts import bars, heat_table, hbars, line, pie, price_fan, range_bars, waterfall
@@ -28,6 +29,11 @@ def _hist_years(r):
 
 def _hdr(r, years, first=""):
     return [esc(first)] + [est_header(r.ylabel(y), r.is_est(y)) for y in years]
+
+
+def _round_raw(t):
+    """Raw floats in workbook check text (3.383772420206304) printed with two decimals (SATS review, layout fault 4)."""
+    return re.sub(r"(\d+[.]\d{2})\d{3,}", lambda m_: m_.group(1), str(t))
 
 
 def _fmt(kind):
@@ -340,6 +346,8 @@ def company_overview(r):
     if own:
         owners = table(["Shareholder", "Stake"], [[esc(n), pct(v) if isnum(v) else esc(v)] for n, v in own["rows"]]) + \
             f"<div class='legend'>Source: {md(own['source'])}, {esc(own['date'])}.</div>"
+    elif rep.get("owners_note"):                                  # opt-in: say plainly why the list is missing, without the template hint
+        owners = f"<div class='small'>{md(rep['owners_note'])}</div>"
     else:
         owners = placeholder("Largest shareholders not collected", "report['owners'] = dict(rows=[(name, stake)], source, date)")
     parts.append(cols(box("Financial targets (company)", tg), box("Key management", mgmt), box("Largest shareholders", owners)))
@@ -350,7 +358,7 @@ def company_overview(r):
     loc_lab, rpu_lab = mk.get("loc_label", "locations"), mk.get("rpu_label", "revenue per unit (NOK/month)")
     for s, n in zip(SEG, names):
         spec += [(f"{n} – revenue (NOKm)", f"rev_{s}", "n"), (f"{n} – {r.c('Inputs', 'vol_unit', 'volume')}", f"vol_{s}", "n"),
-                 (f"{n} – {loc_lab}", f"loc_{s}", "n"), (f"{n} – {rpu_lab}", f"rpu_{s}", "n")]
+                 (f"{n} – {loc_lab}", f"loc_{s}", "n"), (f"{n} – {rpu_lab}", f"rpu_{s}", mk.get("rpu_fmt", "n"))]
     rows, bold, rules = _rows(r, spec, ys, "Hist")
     parts.append(exhibit("Operating history by segment", table(_hdr(r, ys), rows), "Company reports (segment note)", f"FY {y0}"))
     hy = [str(y) for y in ys]
@@ -593,7 +601,7 @@ def macro(r):
     parts = []
     hdr = ["Indicator"] + list(mc.get("columns", [])) + ["Source", "Date"]
     rows = [[md(x[0])] + [esc(v) for v in x[1:-2]] + [esc(x[-2]), esc(x[-1])] for x in mc["rows"]]
-    tbl = exhibit("Macro drivers and where they enter the model", table([esc(h) for h in hdr], rows, cls="num wrap", left=range(len(hdr))), "See the Source column", "see the Date column")
+    tbl = exhibit("Macro drivers and where they enter the model", table([esc(h) for h in hdr], rows, cls="num wrap", left=range(len(hdr))), "See the Source column", mc.get("date", "see the Date column"))
     bl = box("How the macro reaches the P&L", ul(mc.get("bullets", []), "tight"), "grey") if mc.get("bullets") else ""
     parts.append(cols(tbl, bl, widths=["60%", "40%"]) if bl else tbl)
     exs = [_exhibit_from_spec(e) for e in mc.get("exhibits", [])]
@@ -830,6 +838,9 @@ def valuation(r):
     ebitdaal_h = r.row("ebitdaal", hy, "Hist")
     nibd_h = r.row("nibd", hy, "Hist")
     sh_h = r.row("shares", hy, "Hist")
+    _ye = getattr(r.mod, "SHARES_YE", None)               # opt-in: year-end share counts for market caps when Hist shares are weighted averages
+    if _ye:
+        sh_h = [(_ye[r.years.index(y)] if y in r.years and r.years.index(y) < len(_ye) else s_) for y, s_ in zip(hy, sh_h)]
     pe_h = [(pz / e) if (isnum(pz) and isnum(e) and e > 0) else None for pz, e in zip(px_ye, eps_h)]
     evx_h = [((pz * s + n) / eb) if all(isnum(v) for v in (pz, s, n, eb)) and eb > 0 else None for pz, s, n, eb in zip(px_ye, sh_h, nibd_h, ebitdaal_h)]
     labels = [str(y) for y in hy] + ["Fwd"]               # short: "Now (fwd)" ran into the last year's label (SATS, 3 Dec 2026)
@@ -975,7 +986,8 @@ def unknowns(r, gate):
         flips = []
     try:
         res, _a = r.audit()
-        jrows = [[esc(x.id), esc(x.name), esc(x.detail), esc(x.reason or "–")] for x in res if x.status in (_a.JUSTIFIED, _a.WARN, _a.MISSING, _a.FLAG, _a.FAIL)]
+        _rd = _round_raw
+        jrows = [[esc(x.id), esc(x.name), esc(_rd(x.detail)), esc(x.reason or "–")] for x in res if x.status in (_a.JUSTIFIED, _a.WARN, _a.MISSING, _a.FLAG, _a.FAIL)]
         if jrows:
             parts.append(exhibit("The judgements on the record – audit items that are not a plain pass, and the answer given",
                                  table(["#", "Failure mode", "What the audit saw", "The case's answer"], jrows, cls="num wrap", widths=["5%", "18%", "40%", "37%"], left=(1, 2, 3)),
@@ -994,7 +1006,9 @@ def unknowns(r, gate):
     if flips:
         fl_html += p("One-at-a-time changes that flip the rating: " + "; ".join(flips) + ".")
     if srows:
-        fl_html += exhibit("Stress tests (ANALYSE.md) – value and rating under each", table(["Stress", "DCF value", "Target", "Rating"], srows, left=(3,)), "Case model, stress_test.py", _src_date(r))
+        fl_html += exhibit("Stress tests (ANALYSE.md) – value and rating under each", table(["Stress", "DCF value", "Target", "Rating"], srows, left=(3,)), "Case model, stress_test.py", _src_date(r),
+                           note=("* the margin override is a data-table input, so the workbook's check on blank data-table inputs reports an ERROR by design "
+                                 "(stress_test.py)") if any(str(x[0]).rstrip().endswith("*") for x in srows) else None)
     elif gate and any(i["name"] == "stress_test.py" and i["ok"] is None for i in gate["items"]):
         fl_html += placeholder("Stress tests not run in this build", "the research-driven stresses (margin reversion, NWC held, WACC +1pp, RONIC = WACC) need Excel")
     parts.append(h2("What would change the conclusion") + (fl_html or placeholder("not written", "report['flips']")))
@@ -1050,7 +1064,7 @@ def disclosures(r, gate):
     try:
         res, _a = r.audit()
         arows = [[esc(x.id), esc(x.name), _tag(x.status, {"PASS": "ok", "JUSTIFIED": "ok", "WARN": "watch", "MISSING": "watch", "FLAG": "broken", "FAIL": "broken"}.get(x.status, "na")),
-                  esc(x.detail) + (f" <i>Reason: {esc(x.reason)}</i>" if x.reason else "")] for x in res]
+                  esc(_round_raw(x.detail)) + (f" <i>Reason: {esc(x.reason)}</i>" if x.reason else "")] for x in res]
         parts.append(exhibit("Case audit – the 30 failure modes of ANALYSE.md section 4", table(["#", "Failure mode", "Status", "Detail"], arows, cls="num wrap", widths=["5%", "20%", "9%", "66%"], left=(1, 3)),
                              "model_builder/audit.py", fmt_date(r.today)))
     except Exception as e:  # noqa: BLE001

@@ -2,9 +2,9 @@
  "date": "2026-12-03",
  "price": 46.45,
  "price_date": "2026-12-02",
- "tp": 67,
+ "tp": 62,
  "rating": "BUY",
- "dcf_ps": 63.163570141380696,
+ "dcf_ps": 57.69758999077792,
  "years": [
   2026,
   2027,
@@ -59,127 +59,128 @@
   "ebitda": [
    2231.643542573412,
    2371.1255077903425,
-   2531.1549159933143,
-   2708.839194562191,
-   2890.1496577579537,
-   3067.9663940266487,
-   3237.986961763588,
-   3400.604405986312
+   2512.0152542142855,
+   2664.922432308178,
+   2823.5563465619716,
+   2979.6390560606164,
+   3128.269786437019,
+   3275.9092866050514
   ],
   "ebitdaal": [
    1029.939917331125,
    1125.77960532634,
-   1213.0147613300348,
-   1312.2248177879544,
-   1411.5389316852993,
-   1508.859097578649,
-   1602.8602780963938,
-   1689.0388732858949
+   1193.875099551006,
+   1268.3080555339413,
+   1344.9456204893172,
+   1420.5317596126167,
+   1493.1431027698245,
+   1564.3437539046342
   ],
   "ebit_adj": [
    815.2732506644581,
    886.9166584986056,
-   960.0339230964319,
-   1043.821706344227,
-   1127.287723643301,
-   1209.0228905787988,
-   1288.10659119758,
-   1359.703346148077
+   940.8942613174031,
+   999.9049440902141,
+   1060.6944124473189,
+   1120.6955526127665,
+   1178.3894158710107,
+   1235.0082267668163
   ],
   "np": [
    582.3661355182774,
    658.1723856009509,
-   705.3601094535668,
-   767.3464310135446,
-   828.6194242269818,
-   888.5383364990936,
-   946.4660913766006,
-   998.6821746581979
+   690.4311732659244,
+   733.8303387967028,
+   778.3722676847433,
+   822.2141806308653,
+   864.2970131407453,
+   905.6561616801733
   ],
   "eps": [
-   3.05398041661823,
-   3.6842584701323777,
-   4.110031293348236,
-   4.65855579551822,
-   5.249654320445159,
-   5.868514057928218,
-   6.52554008940943,
-   7.185047103596576
+   2.979921892842846,
+   3.565397282241295,
+   3.940286660828218,
+   4.345413315233028,
+   4.78199276857947,
+   5.240238732096298,
+   5.712447391819107,
+   6.209737410001712
   ],
   "dps": [
-   1.526990208309115,
-   1.8421292350661889,
-   2.2605172113415297,
-   2.562205687535021,
-   3.149792592267095,
-   3.521108434756931,
-   3.915324053645658,
-   4.311028262157945
+   1.489960946421423,
+   1.7826986411206476,
+   2.16715766345552,
+   2.3899773233781656,
+   2.869195661147682,
+   3.1441432392577786,
+   3.427468435091464,
+   3.7258424460010273
   ],
   "fcff": [
    614.8072556634174,
    613.2035907544434,
-   665.2528160802899,
-   730.3692459280624,
-   790.8140088243592,
-   868.6187987329085,
-   932.7046390052631,
-   982.5620891670625
+   650.3238798926475,
+   696.1141713699324,
+   738.8712260914933,
+   799.7234751194035,
+   847.125242250539,
+   885.2998960496792
   ]
  },
  "model_date": "2026-12-03",
  "kill": {
   "model": [
    {
-    "label": "Price/mix growth, group, full year (judged on FY2026, 9 Feb 2027)",
-    "row": "g_pxc",
+    "label": "Kill: EBIT adj. margin (pre-IFRS 16), FY2027 (judged at the Q4 2027 report, Feb 2028)",
+    "row": "ebit_adj_m",
     "op": "below",
-    "threshold": 0.015,
-    "buffer": 0.01,
+    "threshold": 0.14,
+    "buffer": 0.005,
     "fmt": "pct",
-    "text": "Price/mix growth, group, full year (judged on FY2026, 9 Feb 2027) below 1.5 %"
+    "text": "Kill: EBIT adj. margin (pre-IFRS 16), FY2027 (judged at the Q4 2027 report, Feb 2028) below 14.0 %"
    },
    {
-    "label": "Members per club, group, y/y (from Q4 2026, 9 Feb 2027)",
+    "label": "Kill: members per club, group, y/y (from Q4 2026, 9 Feb 2027)",
     "row": "g_lflc",
     "op": "below",
     "threshold": -0.01,
     "buffer": 0.01,
     "fmt": "pct",
-    "text": "Members per club, group, y/y (from Q4 2026, 9 Feb 2027) below -1.0 %"
+    "text": "Kill: members per club, group, y/y (from Q4 2026, 9 Feb 2027) below -1.0 %"
    },
    {
-    "label": "EBIT adj. margin (pre-IFRS 16), LTM (from Q4 2026)",
-    "row": "ebit_adj_m",
-    "op": "below",
-    "threshold": 0.1,
-    "buffer": 0.01,
-    "fmt": "pct",
-    "text": "EBIT adj. margin (pre-IFRS 16), LTM (from Q4 2026) below 10.0 %"
-   },
-   {
-    "label": "Cash conversion: free cash flow / EBITDA bef. IFRS 16, LTM (from Q4 2026)",
+    "label": "Kill: cash conversion, free cash flow / EBITDA bef. IFRS 16, LTM (from Q4 2026)",
     "row": "cconv",
     "op": "below",
     "threshold": 0.35,
     "buffer": 0.1,
     "fmt": "pct",
-    "text": "Cash conversion: free cash flow / EBITDA bef. IFRS 16, LTM (from Q4 2026) below 35.0 %"
+    "text": "Kill: cash conversion, free cash flow / EBITDA bef. IFRS 16, LTM (from Q4 2026) below 35.0 %"
    },
    {
-    "label": "NIBD / EBITDA bef. IFRS 16 (any quarter from Q4 2026)",
+    "label": "Watch line: price/mix in reported NOK, full year (FY2026, 9 Feb 2027)",
+    "row": "g_pxc",
+    "op": "below",
+    "threshold": 0.015,
+    "buffer": 0.01,
+    "fmt": "pct",
+    "text": "Watch line: price/mix in reported NOK, full year (FY2026, 9 Feb 2027) below 1.5 %"
+   },
+   {
+    "label": "Watch line: NIBD / EBITDA bef. IFRS 16 (any quarter)",
     "row": "lev",
     "op": "above",
     "threshold": 2.0,
     "buffer": 0.25,
     "fmt": "mult",
-    "text": "NIBD / EBITDA bef. IFRS 16 (any quarter from Q4 2026) above 2.00x"
+    "text": "Watch line: NIBD / EBITDA bef. IFRS 16 (any quarter) above 2.00x"
    }
   ],
   "text": [
-   "Group ARPM growth currency adjusted (the company's own figure) below +2% y/y in two consecutive quarters, judged from the Q4 2026 report (9 Feb 2027); Q3 2026: +6-7% in every country. Reported NOK growth is not the test \u2013 the krone moves it (Q3 2026 +2.4%).",
-   "Sweden country EBITDA margin before IFRS 16, last twelve months, back below the FY2025 level of 18.7%, judged from Q4 2026 (LTM Q3 2026: 20.6%).",
-   "Fewer than 5 club openings in 2027 against the plan of 8-12 (18 committed through 2028), judged at the Q4 2027 report (Feb 2028); 2026 to Q3: 3 openings."
+   "Kill: group ARPM growth currency adjusted (the company's own figure) below +2.5 % for FY2027, judged at the Q4 2027 report (Feb 2028). Base ~3.2 %, our bear ~2.45 % (EST); latest: +6-7 % in every country in Q3 2026. Reported NOK growth is not the test \u2013 the krone moves it.",
+   "Watch line: EBIT adj. margin before IFRS 16, last twelve months, below 13.6 % (the LTM Q3 2026 level), from the Q4 2026 report (9 Feb 2027).",
+   "Kill: Sweden country EBITDA margin before IFRS 16, last twelve months, back below the FY2025 level of 18.7 %, judged from Q4 2026 (LTM Q3 2026: 20.6 %).",
+   "Kill: fewer than 5 club openings in 2027 against the plan of 8-12 (18 committed through 2028), judged at the Q4 2027 report (Feb 2028). The club count was 273 at 31 Dec 2025 and 268 at 30 Sep 2026 (net \u22125); the Q3 report does not split openings and closures."
   ],
   "source": "sats_data.py KILL / KILL_TEXT, model 2026-12-03"
  }

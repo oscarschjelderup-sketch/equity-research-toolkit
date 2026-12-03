@@ -106,10 +106,13 @@ HIST = dict(
     locA=SEG_LOC["A"], locB=SEG_LOC["B"], locC=SEG_LOC["C"],
     locations=LOCATIONS,
     ftes=[None] * 7,                                                # FTEs not disclosed in the interim reports (close to 10 000 employees, mostly part-time)
-    shares=[170.0, 170.8, 171.3, 202.7, 204.1, 204.5, 199.0],       # m, issued less treasury shares (note 4; issued = share capital / NOK 2.125 par)
+    shares=[123.198, 170.664, 170.851, 196.915, 203.103, 204.426, 201.975],  # m, basic weighted-average shares as reported (note 4 "Earnings per share" of
+                                                                    # the Q4 reports 2019-2025; EPS 1.52/-1.90/-2.65/-1.25/1.10/1.59/2.35) – review 3 Dec 2026 (F1).
+                                                                    # The year-end counts (issued less treasury) are SHARES_YE below, used for market caps
     dps=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.30],                        # for the fiscal year: 2025 = 0.63 (H1, paid 4 Sep 2025) + 0.67 (H2, paid Mar 2026) [Q2-26 presentation]
     price=[22.67, 23.10, 21.10, 8.84, 15.16, 26.50, 40.60],          # year-end close, Oslo Børs [YF]
 )
+SHARES_YE = [170.0, 170.8, 171.3, 202.7, 204.1, 204.5, 199.0]      # m, issued less treasury shares at the year end (note 4) – market caps in the report
 
 
 def simulate():
@@ -216,7 +219,7 @@ MARKET = dict(
     shares=190.911,                   # m, 197 194 588 issued (registered 2 Sep 2026, NewsWeb 681486) less 6 283 655 treasury shares on 1 Dec 2026 [NW 687923];
                                       # Yahoo sharesOutstanding 190 910 933 (3 Dec 2026). 30 Sep 2026: 192.1m [Q3-26 note 4]
     dilutive=1.1,                     # matching shares 2027-29: 124 072 + 703 411 + 281 633 = 1.1m [Q3-26 note 4]
-    high52=46.45, low52=37.41,        # closing prices, 12 months to 2 Dec 2026 (19 Nov and 2 Dec 2026 / 4 Dec 2025) [YF]
+    high52=46.95, low52=38.60,        # actual (unadjusted) closes, 12 months to 2 Dec 2026: 21 Aug 2026 / 4 Dec 2025 [YF] (review F9: 37.41 was the adjusted close)
     consensus_tp=51.86,               # mean of 7 contributors, Modular Finance consensus published by SATS, last update 19 Nov 2026 [CONS]; Yahoo mean 51.8 (5)
     cons_tp_source="MF via SATS",   # Modular Finance consensus on satsgroup.com; the report's front-page label for the consensus target
     debt_q=1340.0, cash_q=275.0, leases_q=4961.0,    # 30 Sep 2026 [Q3-26 p13, note 5]: borrowings 1 331 + 9 accrued interest; lease liabilities 4 023 + 938;
@@ -227,6 +230,11 @@ MARKET = dict(
     # first forecast year partly reported (Inputs 7) – set below from the nine months and Q4E: dividends and buybacks paid in 2026, other equity
     # movements and the cash outside the model's FCFF, so that 2026E equity and net debt roll from the 30 Sep 2026 balance sheet
     div_fc1=271.0,                    # dividends paid in 2026: NOK 0.67 (Mar) + NOK 0.72 (Aug) = 271 [Q3-26 p15]; no dividend in Q4
+    dps_paid_fc1=0.72,                # FY2026 DPS already paid (H1 2026, Aug 2026): the target's 12-month dividend is the rest of FY2026 + half of FY2027 (F12)
+    shares_avg_fc1=195.43,            # m, weighted-average diluted shares 2026E (EST): 9M 196.466 [Q3-26 note 4] x 9 + Q4 ~192.3 x 3 (192.0 to 16 Nov,
+                                      # buybacks 17 Nov-1 Dec, 190.9 + 1.1 matching shares less ~1.3m December buybacks) / 12 – EPS as reported (F1)
+    peer_scen_derate=True,            # the peer leg moves with the scenario's exit-multiple de-/re-rating (bear -1.0x on 9.0x) – review F4
+    rpu_fmt="n2",                     # revenue per member in NOK '000 a year with two decimals (layout fault 6)
     seg_a="Norway", seg_b="Sweden", seg_c="Finland & Denmark", vol_unit="Members ('000)",
     loc_label="clubs", rpu_label="revenue per member (NOK '000 a year)",   # report labels (segment history table)
     peer_lease=0,                     # peer multiples on a pre-IFRS 16 / lease-adjusted basis (engine comps)
@@ -259,6 +267,52 @@ COST_CAPITAL = dict(pers_fixsh=0.70, oth_fixsh=0.60, central=0.30, lev_t=1.10, b
 
 FIT26 = _fit_2026()      # the 2026 drivers that make 2026E = 9M reported + Q4E (see the YTD block)
 
+def _wb_forecast(base, scen=None):
+    """Python copy of the workbook's location engine (verify_dcf.forecast, mode 2, COGS share of revenue): revenue, EBIT adj. margin and the
+    fixed personnel base per forecast year for a driver set – used to solve the margin path below and the what-if paths."""
+    scen = scen or {}
+    h = HIST
+    r1, r2, r3 = ENGINE["ramp"] if "ENGINE" in globals() else (0.35, 0.75, 0.95)
+    rev = {s_: h["rev" + s_][-1] for s_ in "ABC"}
+    vol = {s_: h["vol" + s_][-1] for s_ in "ABC"}
+    loc = {s_: h["loc" + s_][-1] for s_ in "ABC"}
+    meq, mpl = dict(loc), {s_: vol[s_] / loc[s_] for s_ in "ABC"}
+    opens = {s_: [0.0, 0.0, 0.0] for s_ in "ABC"}
+    L_prev = float(sum(loc.values()))
+    avg_prev = (L_prev + h["locations"][-2]) / 2
+    pers_fix = -h["pers"][-1] * COST_CAPITAL["pers_fixsh"]
+    oth_fix = -h["oth"][-1] * COST_CAPITAL["oth_fixsh"]
+    lease = -h["lease_pay"][-1]
+    out = dict(rev=[], m=[], pers_fix=[])
+    for i in range(8):
+        L_tot = 0.0
+        for s_ in "ABC":
+            net = base["net" + s_][i]
+            op = max(0.0, net)
+            loc[s_] += net
+            o3, o2, o1 = opens[s_]
+            meq[s_] = meq[s_] + min(0.0, net) + op * r1 + o1 * (r2 - r1) + o2 * (r3 - r2) + o3 * (1 - r3)
+            opens[s_] = [o2, o1, op]
+            mpl[s_] *= 1 + base["lfl" + s_][i]
+            v = meq[s_] * mpl[s_]
+            rev[s_] = rev[s_] * v / vol[s_] * (1 + base["price" + s_][i])
+            vol[s_] = v
+            L_tot += loc[s_]
+        R = sum(rev.values())
+        avg = (L_prev + L_tot) / 2
+        loc_g = avg / avg_prev - 1
+        fix_real = (1 - COST_CAPITAL["central"]) * loc_g
+        pers_fix *= (1 + base["cpi"][i]) * (1 + fix_real)
+        oth_fix *= (1 + base["cpi"][i]) * (1 + fix_real)
+        lease = lease * (1 + base["cpi"][i]) * (1 + loc_g)
+        costs = R * base["cogs"][i] + pers_fix + R * base["pers_var"][i] + oth_fix + R * base["oth_var"][i] + lease
+        out["rev"].append(R)
+        out["m"].append((R - costs - R * base["da"][i]) / R)
+        out["pers_fix"].append(pers_fix)
+        L_prev, avg_prev = L_tot, avg
+    return out
+
+
 # ---- base case forecast drivers, 2026E-2033E ---------------------------------------------------------------------
 # 2026 (first column) is solved by _fit_2026() to nine months reported + Q4E: price/mix and like-for-like per segment, the year-end
 # clubs, the fixed-cost inflation from the lease payments, the cost shares. 2027-2033 are the second edition's drivers except the
@@ -277,15 +331,15 @@ BASE = dict(
     lflA=_f("lflA", [0.008, 0.006, 0.005, 0.004, 0.003, 0.003, 0.003]),       # 2026 solved to 345k members on 117 clubs (+2.6% per club)
     lflB=_f("lflB", [0.012, 0.010, 0.008, 0.006, 0.005, 0.004, 0.003]),       # 2026 solved to 257k members on 91 clubs
     lflC=_f("lflC", [0.008, 0.008, 0.006, 0.005, 0.004, 0.003, 0.003]),       # 2026 solved to 150k members on 60 clubs (Denmark -4% y/y)
-    netA=_f("netA", [5, 5, 4, 4, 3, 3, 3]),          # 2026: year end = 30 Sep 2026 (3 openings, 6 closures in 9M; 268 clubs) [Q3-26 p4]; 18 clubs committed
+    netA=_f("netA", [5, 5, 4, 4, 3, 3, 3]),          # 2026: year end = 30 Sep 2026 (273 -> 268 clubs, net -5 in 9M: Norway -3, Sweden -2) [Q3-26 p4, p6-7]; 18 clubs committed
     netB=_f("netB", [1, 2, 2, 2, 2, 1, 1]),          # through 2028 and 8-12 openings a year planned from 2027 [Q3-26 p3, p10] – we model 7-8 net
     netC=_f("netC", [1, 1, 2, 2, 1, 1, 1]),          # (the lower end less closures), 5 from 2031; ELIXIA Pirkkala opens 9 Jan 2027 (company release 24 Nov 2026)
     cogs=_f("cogs", [0.0265] * 7),                   # 2026 solved (9M 2.6%); 2.65% of revenue in 2025 (retail and PT cost of sales)
     pers_var=[FIT26["pers_var"]] * 8,                # re-based: 2026E personnel 37.1% of revenue on a fixed base that fell with the krone and six fewer clubs –
-                                                     # the variable part is 12.5% of revenue (second edition 11.2% = 30% x the 2025 ratio 37.3%)
-    oth_var=[FIT26["oth_var"]] * 8,                  # re-based to 2026E (second edition 8.7%)
+                                                     # the variable part is 12.6% of revenue (second edition 11.2% = 30% x the 2025 ratio 37.3%)
+    oth_var=[FIT26["oth_var"]] * 8,                  # re-based to 2026E (second edition 8.7%); from 2028 raised by the margin path below
     cpi=_f("cpi", [0.0325, 0.030, 0.030, 0.030, 0.030, 0.030, 0.030]),       # fixed-cost inflation. 2026 solved from the lease payments (9M -2%, Q4E with the
-                                                     # stronger krone): -2.2% in reported NOK. 2027: 3.25% = Norwegian wages 4.0% / Swedish 3.4% (Norges Bank
+                                                     # stronger krone): -2.6% in reported NOK. 2027: 3.25% = Norwegian wages 4.0% / Swedish 3.4% (Norges Bank
                                                      # MPR 3/26, KI Sep 2026) on ~60% of the fixed base and CPI-indexed rent (NO 2.6%, SE ~2%) on the rest; 3.0% thereafter
     fix_real=[0.010] * 8,           # segment mode only
     lease=[0.226] * 8,              # segment mode only: lease payments 22.6% of revenue in 2025
@@ -302,6 +356,31 @@ BASE = dict(
     lease_int=[0.20] * 8,           # 251 / 1 243 in 2025; 185 / 913 in 9M 2026
     min_share=[0.0] * 8,
 )
+
+# ---- the margin path (review of 3 Dec 2026, F3; advisor's decision): the base EBIT adj. margin (before IFRS 16) ends at 15.0 % in 2033, not the
+# 16.5 % the drivers above give. 16.5 % is above every listed company-operated fitness peer on a lease-adjusted basis (Life Time 13.5 %, Basic-Fit
+# 4.8 %, The Gym Group 5.2 %; fitness median 9.4 % – PEERS, engine comps 3 Dec 2026; Planet Fitness 29.8 % is a franchisor). 2026E and 2027E stay as
+# the drivers give them (14.3 % / 14.85 %); from 2028 the margin glides in a straight line to 15.0 % in 2033. The mechanism is the variable
+# other-opex share (Drivers b_oth_var): what the drivers would add above the glide is spent on holding the price premium (marketing, product,
+# staffing of group training) – a margin judgement (a ceiling from the peers), not a forecast of a cost line. The uncapped path is a what-if.
+OTH_VAR_UNCAPPED = list(BASE["oth_var"])
+MARGIN_2033 = 0.150
+_m0 = _wb_forecast(BASE)["m"]
+MARGIN_PATH = _m0[:2] + [_m0[1] + (MARGIN_2033 - _m0[1]) * k / 6 for k in range(1, 7)]
+BASE["oth_var"] = [v + (m_ - t) for v, m_, t in zip(OTH_VAR_UNCAPPED, _m0, MARGIN_PATH)]
+
+
+def _oth_for_margin(path):
+    """The b_oth_var row that gives the EBIT adj. margin `path` (8 years; None = keep the base) – the margin moves 1:1 with the variable share."""
+    m_ = _wb_forecast(BASE)["m"]
+    return [v + (a - t) if t is not None else v for v, a, t in zip(BASE["oth_var"], m_, path)]
+
+
+def _glide(target):
+    return [None, None] + [MARGIN_PATH[1] + (target - MARGIN_PATH[1]) * k / 6 for k in range(1, 7)]
+
+
+_FC = _wb_forecast(BASE)
 
 SCENARIO_ADJ = [  # key, label, bear, base, bull, comment
     # Bear = one story: low-cost chains (Nordic Wellness 450+ clubs, Fitness24Seven, EVO) cap price increases at about 2% while
@@ -400,22 +479,23 @@ CONSENSUS_Q = dict(  # Q4 2026E means [CONS]; EPS from Yahoo (4 analysts, 3 Dec 
 )
 VARIANT = [  # topic, our view, consensus view, why we differ (evidence), what proves it – and when, metric key, year (1-3)
     ("Operating leverage",
-     "EBIT adj. margin from 11.7% (2025) and ~14.3% (2026E, 9M + Q4E) to ~16% by 2033 on a largely fixed club cost base",
-     "Consensus is within ~1-2% of us for 2026-27 (revenue, EBITDA, EPS); the share price implies a lower final-year margin than ours (reverse DCF)",
-     "~66-70% of personnel and ~60% of other opex are fixed per club. Q3 2026: ARPM +6-7% currency adjusted in every country, opex ex D&A flat reported, "
-     "EBITDA before IFRS 16 +22% to NOK 235m; 9M NOK 764m (+18%) [Q3-26]",
-     "Q4 2026 report (9 Feb 2027): EBITDA before IFRS 16 for 2026 at or above NOK 1.0bn (ours 1 025, consensus 1 010)", "eps", 2),
+     "EBIT adj. margin from 11.7 % (2025) and 14.3 % (2026E, 9M + Q4E) to 15.0 % by 2033 – a peer ceiling; the drivers alone give 16.5 %",
+     "Consensus is within ±1 % of us on 2026-27 revenue, EBITDA and EPS; the share price implies a 2033 margin below 2026E's (reverse DCF)",
+     "~66-70 % of personnel and ~60 % of other opex are fixed per club. Q3 2026: revenue +7 % and opex excl. D&A +6 % currency adjusted (flat reported); "
+     "rent −4 % on six fewer clubs; EBITDA before IFRS 16 +22 % to NOK 235m; 9M NOK 764m (+18 %) [Q3-26 p5, p11, p15]",
+     "Q4 2026 report (9 Feb 2027): EBITDA before IFRS 16 for 2026 at or above NOK 1.0bn (ours 1 030, consensus 1 010); FY2027 margin ≥ 14 % (kill line)",
+     "margin_gap", 2),
     ("Roll-out",
      "7-8 net openings a year in 2027-30 (the lower end of the 8-12 plan), each reaching mature volume in its third year",
-     "Not published by line; the company page shows members of 784k for 2027E (+3%) – consistent with a modest roll-out",
+     "Not published by line; the company page shows members of 784k for 2027E (+3 %) – consistent with a modest roll-out",
      "18 clubs committed through 2028 and 8-12 openings a year planned from 2027 [Q3-26 p3, p10]; ELIXIA Pirkkala opens 9 Jan 2027 (company release 24 Nov 2026)",
      "Q4 2026 report (9 Feb 2027): the 2027 opening list; kill line: fewer than 5 openings in 2027", "rev", 2),
     ("Capital returns",
-     "Buybacks hold NIBD/EBITDA after leases at ~1.1x on top of a 50-60% payout – the share count falls ~3-4% a year",
-     "The market values SATS on its ~3% dividend yield and treats buybacks as one-offs (our reading)",
+     "Buybacks hold NIBD/EBITDA after leases at ~1.1x on top of a 50-60 % payout – the share count falls ~3-4 % a year (2027E buybacks need a renewed AGM mandate)",
+     "The market values SATS on its ~3 % dividend yield and treats buybacks as one-offs (our reading)",
      "NOK 100m programme completed 1 Dec 2026 and a new one of up to NOK 300m / 10m shares to the 2027 AGM [NW 687923, 687949]; 9M 2026: NOK 372m of "
      "buybacks and NOK 271m of dividends against net profit of NOK 435m [Q3-26 p15]",
-     "Q4 2026 report (9 Feb 2027): H2 dividend; AGM 13 Apr 2027: the renewed mandate", "eps", 1),
+     "Q4 2026 report (9 Feb 2027): H2 dividend; AGM 13 Apr 2027: the renewed mandate", "eps", 2),
 ]
 SCENARIO_STORIES = {  # story, what has to happen, signpost to watch (keep them short – they are printed on two slides)
     "bear": ("Low-cost chains cap price increases at ~1.5-2% while wages grow ~4%: operating leverage runs in reverse",
@@ -428,32 +508,36 @@ SCENARIO_STORIES = {  # story, what has to happen, signpost to watch (keep them 
              "Sweden's country EBITDA margin above 25% for a full year and a higher opening target",
              "Sweden's country EBITDA margin; the opening target"),
 }
-# Kill criteria – measurable, dated and not breached at publication (DECISIONS.md 2026-11-27). The 7th element is the latest observation
-# (Q3 2026 report) that the Thesis sheet and audit C4 read instead of the last full year.
+# Kill criteria (review of 3 Dec 2026, F2): set where our own bear would trip them, on the measure the thesis is about. Kill lines: the FY2027
+# EBIT adj. margin (bear 2027E ~14.0 %, base 14.85 %), members per club, cash conversion and – in KILL_TEXT – currency-adjusted ARPM for FY2027
+# (base ~3.2 %, bear ~2.45 %). Reported-NOK price/mix and leverage are watch lines: the krone moves the first, the model holds the second at 1.1x.
+# The 7th element is the latest observation (Q3 2026 report) that the Thesis sheet and audit C4 read instead of the last full year.
 _LTM_REV = 5509 - 4081 + 4249                        # LTM Q3 2026 revenue 5 677 [Q3-26 p11]
 KILL = [  # KPI label, Model row key, kill if ('below'/'above'), threshold, watch buffer, format ('pct'/'mult'), latest observation
-    ("Price/mix growth, group, full year (judged on FY2026, 9 Feb 2027)", "g_pxc", "below", 0.015, 0.010, "pct",
-     dict(latest=round(626 / 609 - 1, 4), per="9M 26 ARPM y/y")),                        # ARPM 9M 626 vs 609, reported NOK [Q3-26 p4]
-    ("Members per club, group, y/y (from Q4 2026, 9 Feb 2027)", "g_lflc", "below", -0.010, 0.010, "pct",
+    ("Kill: EBIT adj. margin (pre-IFRS 16), FY2027 (judged at the Q4 2027 report, Feb 2028)", "ebit_adj_m", "below", 0.140, 0.005, "pct",
+     dict(latest=None, per="FY2027 not yet reported")),
+    ("Kill: members per club, group, y/y (from Q4 2026, 9 Feb 2027)", "g_lflc", "below", -0.010, 0.010, "pct",
      dict(latest=round((752 / 268) / (756 / 274) - 1, 4), per="30 Sep 26 y/y")),        # 2 806 vs 2 759 members per club [Q3-26 p4]
-    ("EBIT adj. margin (pre-IFRS 16), LTM (from Q4 2026)", "ebit_adj_m", "below", 0.100, 0.010, "pct",
-     dict(latest=round((652 - 484 + 604) / _LTM_REV, 4), per="LTM Q3 26")),               # EBIT before IFRS 16 LTM 772 [Q4-25 p4; Q3-26 p4]
-    ("Cash conversion: free cash flow / EBITDA bef. IFRS 16, LTM (from Q4 2026)", "cconv", "below", 0.350, 0.100, "pct",
+    ("Kill: cash conversion, free cash flow / EBITDA bef. IFRS 16, LTM (from Q4 2026)", "cconv", "below", 0.350, 0.100, "pct",
      dict(latest=round(609 / (871 - 647 + 764), 4), per="LTM Q3 26")),                    # company FCF APM LTM 609 / 988 – a proxy for FCFF/EBITDAaL
-    ("NIBD / EBITDA bef. IFRS 16 (any quarter from Q4 2026)", "lev", "above", 2.00, 0.25, "mult",
+    ("Watch line: price/mix in reported NOK, full year (FY2026, 9 Feb 2027)", "g_pxc", "below", 0.015, 0.010, "pct",
+     dict(latest=round(626 / 609 - 1, 4), per="9M 26 ARPM y/y")),                        # ARPM 9M 626 vs 609, reported NOK [Q3-26 p4]
+    ("Watch line: NIBD / EBITDA bef. IFRS 16 (any quarter)", "lev", "above", 2.00, 0.25, "mult",
      dict(latest=1.1, per="30 Sep 26")),                                                  # company leverage [Q3-26 p4]
 ]
 # Criteria the workbook rows cannot carry (country and quarterly level), each with the latest observation for audit C4.
 KILL_TEXT = [
-    "Group ARPM growth currency adjusted (the company's own figure) below +2% y/y in two consecutive quarters, judged from the Q4 2026 report "
-    "(9 Feb 2027); Q3 2026: +6-7% in every country. Reported NOK growth is not the test – the krone moves it (Q3 2026 +2.4%).",
-    "Sweden country EBITDA margin before IFRS 16, last twelve months, back below the FY2025 level of 18.7%, judged from Q4 2026 (LTM Q3 2026: 20.6%).",
-    "Fewer than 5 club openings in 2027 against the plan of 8-12 (18 committed through 2028), judged at the Q4 2027 report (Feb 2028); 2026 to Q3: 3 openings.",
+    "Kill: group ARPM growth currency adjusted (the company's own figure) below +2.5 % for FY2027, judged at the Q4 2027 report (Feb 2028). Base "
+    "~3.2 %, our bear ~2.45 % (EST); latest: +6-7 % in every country in Q3 2026. Reported NOK growth is not the test – the krone moves it.",
+    "Watch line: EBIT adj. margin before IFRS 16, last twelve months, below 13.6 % (the LTM Q3 2026 level), from the Q4 2026 report (9 Feb 2027).",
+    "Kill: Sweden country EBITDA margin before IFRS 16, last twelve months, back below the FY2025 level of 18.7 %, judged from Q4 2026 (LTM Q3 2026: 20.6 %).",
+    "Kill: fewer than 5 club openings in 2027 against the plan of 8-12 (18 committed through 2028), judged at the Q4 2027 report (Feb 2028). The "
+    "club count was 273 at 31 Dec 2025 and 268 at 30 Sep 2026 (net −5); the Q3 report does not split openings and closures.",
 ]
-KILL_OBS = [  # label, observations (period, value), op, threshold, consecutive periods needed – for audit C4 (reported ARPM y/y shown as the proxy)
+KILL_OBS = [  # label, observations (period, value), op, threshold, consecutive periods needed – for audit C4
+    dict(label="Group ARPM growth, currency adjusted (company)", obs=[("Q3 26", 0.06)], op="below", threshold=0.025, n=1),
     dict(label="Sweden country EBITDA margin bef. IFRS 16, LTM", obs=[("FY 25", round(355 / 1898, 4)), ("LTM Q3 26", round((355 - 263 + 307) / (1898 - 1397 + 1440), 4))],
          op="below", threshold=0.187, n=1),
-    dict(label="Club openings in the year", obs=[("9M 26", 3)], op="below", threshold=0, n=1),
 ]
 
 # Peers [ERE: equity-research-engine comps on Yahoo Finance data, 3 Dec 2026]. Market cap and EV in NOKm at Yahoo FX of the day. Multiples on
@@ -492,13 +576,17 @@ META = dict(
     ),
     reasons=dict(
         A2="The bear is a cost/price story at the committed club pipeline (low-cost chains cap price increases while wages grow), not a volume collapse, "
-           "so the revenue spread is narrow and the value spread comes from the margin; both scenarios start in 2027E (2026E is nine months reported).",
-        A3="The margin rises above 2025's because fixed club costs are spread over price increases and fuller clubs; 2026E (9M + Q4E) is already 14.3% "
-           "against 11.7%. The value at the last-3-year mean margin is the stress test #4 line; the all-costs-variable what-if is in the report.",
-        A4="The peer median mixes fitness and Nordic retail on a lease-adjusted basis; the case's own reverse DCF shows the margin the price implies.",
-        A5="RONIC 25%: a new club costs NOK 7-8m and pays back in about three years (CMD 2025); RONIC = WACC is a what-if run.",
-        B21="No size premium: ANALYSE.md 1.2 gives 0% above NOK 5bn of equity (SATS ~NOK 8.9bn). The first two editions used 1.0%; that run is in the "
-            "what-if file and the choice is listed for the author.",
+           "so the revenue spread is narrow and the value spread comes from the margin; both scenarios start in 2027E (2026E is nine months reported). "
+           "The deep bear is stress #4 (margins at the 2023-25 mean, SELL), named on page 1 and not given a probability.",
+        A3="2026E (9M reported + Q4E) is already 14.3 % against 11.7 % in 2025. After the review the base is capped at 15.0 % in 2033 (a straight glide "
+           "from 2027E's 14.85 %), below the 16.5 % the drivers give; the margin table on the valuation page shows 14 / 15 / 16.5 % and flat at 2026E.",
+        A4="Fitness-only peers, lease-adjusted LTM EBIT margins: Basic-Fit 4.8 %, The Gym Group 5.2 %, Life Time 13.5 % (owned real estate), Planet Fitness "
+           "29.8 % (a franchisor) – median 9.4 %. SATS earns 14.3 % in 2026E already; the base adds 0.7pp by 2033, not the drivers' 2.2pp.",
+        A5="RONIC 25 %: a new club costs NOK 7-8m and pays back in about three years (CMD 2025); RONIC = WACC is a what-if run.",
+        B19="The return on new capital in the explicit period is high because most growth is price and fuller clubs (no capital) and prepaid "
+            "memberships fund working capital; the terminal value does not carry it – RONIC 25 % (RONIC = WACC shown) and the margin capped at 15.0 %.",
+        B21="No size premium: ANALYSE.md 1.2 gives 0 % above NOK 5bn of equity (SATS ~NOK 8.9bn; PwC/FFN 2025 fig. 4.3.2 median 0.0 %). The first two "
+            "editions used 1.0 % (the survey mean); that run is in the what-if file and the choice is listed for the author.",
     ),
 )
 
@@ -566,8 +654,23 @@ WHATIF_RUNS = [
     ("SATS's own beta (5y monthly vs OSEBX, unlevered 0.71)", [("c", "WACC", "bu_ovr", _BU_OWN)]),
     ("WACC +1pp", [("cfrom", "WACC", "wacc_ovr", "WACC", "wacc", 0.01)]),
     ("WACC -1pp", [("cfrom", "WACC", "wacc_ovr", "WACC", "wacc", -0.01)]),
+    ("WACC 10.0%", [("c", "WACC", "wacc_ovr", 0.100)]),
+    ("WACC 10.5%", [("c", "WACC", "wacc_ovr", 0.105)]),
+    ("WACC 11.0%", [("c", "WACC", "wacc_ovr", 0.110)]),
     ("No Q4 2026E cash in the EV bridge (Oct-Nov buybacks only)", [("c", "Inputs", "other_adj", -BB_OCT_NOV)]),
-    ("Variable cost shares at the second edition's from 2027 (personnel 11.2%, other 8.7%)",
+    ("Margin path uncapped (the drivers' 16.5% in 2033)", [("r", "Drivers", "b_oth_var", OTH_VAR_UNCAPPED)]),
+    ("Margin glides to 16.0% in 2033", [("r", "Drivers", "b_oth_var", _oth_for_margin(_glide(0.160)))]),
+    ("Margin glides to 14.0% in 2033", [("r", "Drivers", "b_oth_var", _oth_for_margin(_glide(0.140)))]),
+    ("Margin flat at the 2026E level (14.35%) from 2027", [("r", "Drivers", "b_oth_var", _oth_for_margin([None] + [_FC["m"][0]] * 7))]),
+    ("Margin flat at 13.0% from 2027", [("r", "Drivers", "b_oth_var", _oth_for_margin([None] + [0.130] * 7))]),
+    ("Margin flat at 12.5% from 2027", [("r", "Drivers", "b_oth_var", _oth_for_margin([None] + [0.125] * 7))]),
+    ("Fixed personnel costs at wage growth (+0.75pp a year from 2027)",
+     [("radd", "Drivers", "b_pers_var", [0.0] + [_FC["pers_fix"][k] * (1.0075 ** k - 1) / _FC["rev"][k] for k in range(1, 8)])]),
+    ("Uncapped margin path with fixed personnel costs at wage growth (+0.75pp a year from 2027)",
+     [("r", "Drivers", "b_oth_var", OTH_VAR_UNCAPPED),
+      ("radd", "Drivers", "b_pers_var", [0.0] + [_wb_forecast(dict(BASE, oth_var=OTH_VAR_UNCAPPED))["pers_fix"][k] * (1.0075 ** k - 1)
+                                             / _wb_forecast(dict(BASE, oth_var=OTH_VAR_UNCAPPED))["rev"][k] for k in range(1, 8)])]),
+    ("Variable cost shares at the second edition's from 2027 (personnel 11.2%, other 8.7%; no margin cap)",
      [("r", "Drivers", "b_pers_var", [BASE["pers_var"][0]] + [0.112] * 7), ("r", "Drivers", "b_oth_var", [BASE["oth_var"][0]] + [0.087] * 7)]),
     ("Price/mix -1pp a year from 2027", [("c", "Drivers", "adj_price_base", -0.01)]),
     ("Price/mix -0.5pp a year from 2027", [("c", "Drivers", "adj_price_base", -0.005)]),

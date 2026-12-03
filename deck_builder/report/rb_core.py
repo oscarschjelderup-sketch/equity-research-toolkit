@@ -87,7 +87,8 @@ def md(s) -> str:
     for part in s.split("**"):
         out.append(f"<b>{part}</b>" if bold else part)
         bold = not bold
-    return "".join(out)
+    # *italic* (single asterisks around non-blank text; SATS review 3 Dec 2026: the asterisks were printed raw)
+    return re.sub(r"(?<![*\w])\*(?=\S)([^*<>]+?)(?<=\S)\*(?![*\w])", lambda m_: "<i>" + m_.group(1) + "</i>", "".join(out))
 
 
 # ------------------------------------------------------------------ html blocks
@@ -123,7 +124,15 @@ def exhibit(title: str, body: str, source: str, date: str, note: str | None = No
         raise ValueError(f"exhibit '{title}' needs a source and a date")
     n = f"<div class='note'>Note: {md(note)}</div>" if note else ""
     return (f"<figure class='ex {cls}'><figcaption>{md(title)}</figcaption>{body}{n}"
-            f"<div class='src'>Source: {md(source)}. Data as of {esc(date)}.</div></figure>")
+            f"<div class='src'>Source: {md(_src_clean(source))}. Data as of {esc(str(date).rstrip('.'))}.</div></figure>")
+
+
+def _src_clean(source: str) -> str:
+    """No doubled 'Source:' prefix and no doubled full stop in an exhibit's source line (SATS review, 3 Dec 2026)."""
+    s = str(source).strip()
+    if s.lower().startswith("source:"):
+        s = s[7:].strip()
+    return s.rstrip(". ")
 
 
 def section(sid: str, title: str, lead: str | None = None, body: str = "", number: int | None = None, cont: bool = False) -> str:
@@ -162,7 +171,10 @@ def cols(*parts, widths=None):
 
 
 def kv(rows, cls="kv"):
-    return f"<table class='{cls}'>" + "".join(f"<tr><td class='txt'>{md(k)}</td><td>{v}</td></tr>" for k, v in rows) + "</table>"
+    """Key-value rows; a long text value wraps left-aligned instead of pushing the table off the page (SATS review, 3 Dec 2026)."""
+    _long = lambda v: len(re.sub(r"<[^>]+>", "", str(v))) > 70  # noqa: E731
+    wrap = " class='txt'"
+    return f"<table class='{cls}'>" + "".join(f"<tr><td class='txt'>{md(k)}</td><td{wrap if _long(v) else ''}>{v}</td></tr>" for k, v in rows) + "</table>"
 
 
 def placeholder(what: str, how: str = "") -> str:

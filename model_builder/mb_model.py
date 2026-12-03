@@ -195,7 +195,11 @@ def _model_spec():
                              + (f"-{I('bb_fc1_after')}/{c}{ROWS[('Model', 'bb_price')]}" if (i == 0 and "bb_fc1" in ex.MARKET)
                                 else f"+{c}{ROWS[('Model', 'buyback')]}/{c}{ROWS[('Model', 'bb_price')]}"))
     t.row("shares", "Diluted shares", "m", fmt=F_NUM1, hist=HL("shares"), fc=sh_fc, note="Reduced by buybacks (section 4)")
-    t.row("eps", "EPS", "NOK", fmt=F_NOK, bold=True, hist=m("{np_sh}/{shares}"), fc=m("{np_sh}/{shares}"))
+    _eavg = "shares_avg_fc1" in ex.MARKET      # opt-in: EPS on weighted-average shares (first year from Inputs, then the average of opening and closing)
+    t.row("eps", "EPS", "NOK", fmt=F_NOK, bold=True, hist=m("{np_sh}/{shares}"),
+          fc=(lambda c, p, i, f_=m("{np_sh}/AVERAGE([shares],{shares})"), g_=m("{np_sh}"): (g_(c, p, i) + f"/{I('shares_avg_fc1')}") if i == 0 else f_(c, p, i))
+          if _eavg else m("{np_sh}/{shares}"),
+          note="Weighted-average shares (first year: Inputs 7; then the average of opening and closing)" if _eavg else None)
     t.row("g_eps", "EPS growth", "%", fmt=F_PCT, italic=True, hist_from=1,
           hist=m('IF([eps]<=0,"n.m.",{eps}/[eps]-1)'), fc=m('IF([eps]<=0,"n.m.",{eps}/[eps]-1)'))
     t.row("dps", "DPS", "NOK", fmt=F_NOK, hist=HL("dps"), fc=m("MAX(0,{eps}*<payout>)"))
@@ -409,18 +413,24 @@ def _dcf_spec():
     b.item("tp_dcf", "DCF value per share (NOK)" if "pw_uplift" not in ex.MARKET else "DCF leg: base DCF + scenario-weighting uplift (NOK)",
            lambda: f"={B('dcf_ps')}" + (f"+{S('Inputs', 'pw_uplift')}" if "pw_uplift" in ex.MARKET else ""), fmt=F_NOK)
     b.item("tp_peer", "Peer multiples value per share (NOK)",
-           lambda: f"={S('Inputs', 'peer_ext')}" if "peer_ext" in ex.MARKET else f"={S('Comps', 'peer_val')}", fmt=F_NOK)
+           lambda: (f"={S('Inputs', 'peer_ext')}" if "peer_ext" in ex.MARKET else f"={S('Comps', 'peer_val')}")
+           + (f"*{S('Drivers', 'exit')}/({S('Drivers', 'exit')}-{S('Drivers', 'adj_exit')})"
+              if ex.MARKET.get("peer_scen_derate") else ""), fmt=F_NOK,
+           note="Scaled by the active scenario's exit-multiple adjustment (bear de-rating / bull re-rating; 1 in the base)"
+           if ex.MARKET.get("peer_scen_derate") else None)
     b.item("tp_fair", "Blended fair value per share (NOK)",
            lambda: f"={B('tp_dcf')}*{S('Inputs', 'w_dcf')}+{B('tp_peer')}*{S('Inputs', 'w_peers')}", fmt=F_NOK, bold=True)
     b.item("tp_ke", "Cost of equity", lambda: f"={S('WACC', 'ke')}", fmt=F_PCT)
     b.item("tp_roll", "Roll-forward factor (12 months)", lambda: f"=IF({S('Inputs', 'roll12')}=1,1+{B('tp_ke')},1)", fmt=F_FAC)
     b.item("tp_div", "Less: expected dividend next 12 months (NOK)",
-           lambda: f"=IF({S('Inputs', 'roll12')}=1,Model!$L${ROWS[('Model', 'dps')]},0)", fmt=F_NOK)
+           lambda: (f"=IF({S('Inputs', 'roll12')}=1,Model!$L${ROWS[('Model', 'dps')]}-{S('Inputs', 'dps_paid_fc1')}+0.5*Model!$M${ROWS[('Model', 'dps')]},0)"
+                    if "dps_paid_fc1" in ex.MARKET else f"=IF({S('Inputs', 'roll12')}=1,Model!$L${ROWS[('Model', 'dps')]},0)"), fmt=F_NOK)
     b.item("tp_raw", "12-month target price, unrounded (NOK)", lambda: f"={B('tp_fair')}*{B('tp_roll')}-{B('tp_div')}", fmt=F_NOK)
     b.item("tp", "Target price (NOK)", lambda: f"=ROUND({B('tp_raw')}/{S('Inputs', 'round_to')},0)*{S('Inputs', 'round_to')}",
            fmt=F_NOK, bold=True)
     b.item("tp_up", "Upside / (downside) to target price", lambda: f"={B('tp')}/{B('price')}-1", fmt=F_PCT)
-    b.item("tp_dy", "Expected dividend yield (next 12 months)", lambda: f"=Model!$L${ROWS[('Model', 'dps')]}/{B('price')}", fmt=F_PCT)
+    b.item("tp_dy", "Expected dividend yield (next 12 months)",
+           lambda: f"={B('tp_div')}/{B('price')}" if "dps_paid_fc1" in ex.MARKET else f"=Model!$L${ROWS[('Model', 'dps')]}/{B('price')}", fmt=F_PCT)
     b.item("tp_tr", "Expected total return", lambda: f"={B('tp_up')}+{B('tp_dy')}", fmt=F_PCT, bold=True)
     b.item("tp_excess", "Excess return: expected total return minus cost of equity", lambda: f"={B('tp_tr')}-{B('tp_ke')}", fmt=F_PCT,
            bold=True, note="A fairly priced share returns its cost of equity – only the excess justifies a rating")

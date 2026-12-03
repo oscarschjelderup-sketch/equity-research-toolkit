@@ -1,0 +1,29 @@
+Base (as delivered)                    DCF   57.70  centre   57.70  TP   62.0  BUY   OK – 1 WARNING(S)    warnings: check 21
+Round trip: margin shift -> EBITDA margin override   value -0.02610  DCF   46.450  share price 46.45
+Round trip: growth shift -> growth override          value -0.00544  DCF   46.437  share price 46.45
+Round trip: WACC -> WACC override                    value 0.09984  DCF   46.450  share price 46.45
+Round trip: terminal growth -> Drivers D             value -0.01383  DCF   46.450  share price 46.45
+Scenario = Bear                        DCF   36.66  centre   36.66  TP   43.0  SELL  OK – 1 WARNING(S)    warnings: check 20
+Scenario = Bull                        DCF   78.85  centre   78.85  TP   82.0  BUY   OK – 1 WARNING(S)    warnings: check 21
+Revenue mode 1 (segments)              DCF   37.13  centre   37.13  TP   44.0  SELL  OK – 2 WARNING(S)    warnings: check 20, 29
+Mid-year off                           DCF   55.20  centre   55.20  TP   60.0  BUY   OK – 1 WARNING(S)    warnings: check 21
+Terminal FCFF method 2                 DCF   57.65  centre   57.65  TP   62.0  BUY   OK – 1 WARNING(S)    warnings: check 21
+50/50 Gordon / exit multiple           DCF   57.27  centre   57.27  TP   62.0  BUY   OK – 1 WARNING(S)    warnings: check 21
+Peer basis ex leases, FY1              DCF   57.70  centre   57.70  TP   63.0  BUY   OK – 1 WARNING(S)    warnings: check 21
+No 12m roll-forward, 100% DCF          DCF   57.70  centre   57.70  TP   58.0  BUY   OK – 1 WARNING(S)    warnings: check 21
+WACC override 10%                      DCF   46.35  centre   46.35  TP   53.0  BUY   OK – 1 WARNING(S)    warnings: check 21
+Valuation date 01.03.2026              DCF   56.30  centre   56.30  TP   61.0  BUY   OK – 1 WARNING(S)    warnings: check 21
+Share price +25%                       DCF   57.70  centre   57.70  TP   62.0  HOLD  OK – 1 WARNING(S)    warnings: check 21
+WACC on modelled capital structure     DCF   57.63  centre   57.63  TP   62.0  BUY   OK – 1 WARNING(S)    warnings: check 21
+Buybacks off (cash builds up)          DCF   57.70  centre   57.70  TP   62.0  BUY   OK – 2 WARNING(S)    warnings: check 21, 23
+Sales-to-capital 1.0x (capital-heavy growth) DCF   57.70  centre   57.70  TP   62.0  BUY   OK – 1 WARNING(S)    warnings: check 21
+Capex per new location +50%            DCF   57.02  centre   57.02  TP   62.0  BUY   ALL CHECKS OK  
+Fixed cost shares 0% (all costs variable) DCF   50.65  centre   50.65  TP   55.0  BUY   OK – 1 WARNING(S)    warnings: check 29
+
+Research-driven stresses (ANALYSE.md):
+#4 margins revert to the last-3-year mean* DCF   36.07  centre   36.07  TP   40.0  SELL  1 ERROR(S)  ['Data-table input cells are blank']  warnings: check 29
+#17 NWC/sales held at the last actual  DCF   57.75  centre   57.75  TP   62.0  BUY   OK – 2 WARNING(S)    warnings: check 21, 22
+#21 WACC +1pp                          DCF   49.41  centre   49.41  TP   56.0  BUY   OK – 1 WARNING(S)    warnings: check 21
+#5 RONIC = WACC in the terminal value  DCF   50.69  centre   50.69  TP   57.0  BUY   OK – 2 WARNING(S)    warnings: check 11, 21
+* the margin override is a data-table input, so the workbook check on blank data-table inputs reports an ERROR by design
+21 runs written to C:/Users/Oscar Schjelderup/Prosjekter/2 Finans/ert-sats3/examples/SATS/report/stress_sats.json

@@ -506,3 +506,43 @@ applies them to SATS and lets the numbers land (branch `case-sats-3`).
 - **Left to the author:** the size premium (house table 0 % vs the case's earlier 1.0 %), the personnel re-basing, the December buyback EST,
   whether to log a new view. Nothing was written to the research book or the judgement log; the builder published the report to the
   dashboard home (`cases/reports_pdf/SATS/`).
+
+## 2026-12-03 – SATS third edition after the red-team review: margin capped at 15 %, EPS on weighted shares, kill lines at the bear
+
+An independent review of the first build of the day (1 fatal, 5 major, 17 minor, 8 layout faults; 46 figures checked, 7 off) was checked
+point by point and implemented with the advisor's decisions.
+
+- **Result.** DCF 63.2 → **57.7**, target 67 → **62**, **BUY** (expected total return 37 % vs Ke 9.2 %; the BUY line is a target of ~51.4). Bear /
+  base / bull 12-month values 43 / 62 / 82 (DCF 36.7 / 57.7 / 78.8); deep bear = stress #4 (2023-25 mean margins) DCF 36.1 / TP 40, SELL. The price
+  implies a 2033 margin of 12.4 % (ours 15.0 %) or a WACC of 10.0 %. Gate passed in full (verify_dcf Python = Excel 57.698).
+- **Bridge from the first build (measured):** margin cap −5.47 on the DCF (target 66.60 → 62.42 unrounded); EPS on weighted shares −0.17 (P/E leg
+  60.49 → 59.86, DPS 1.53 → 1.49); the 12-month dividend in the roll-forward −0.17 (1.53 → 1.66); target 62. From the second edition (2 Nov): 54.4 →
+  57.7 = cost of capital +4.5, cash flows −1.2 (2026 booked +3.8, the cap −5.0).
+- **Terminal margin (F3, advisor):** the drivers give 16.5 % in 2033, above every listed company-operated fitness peer (Life Time 13.5 %, fitness
+  median 9.4 %, lease-adjusted). The base glides from 2027E's 14.85 % to 15.0 % in 2033 through the variable other-opex share (a stated peer
+  ceiling, solved by a Python copy of the engine in `sats_data._wb_forecast`); the uncapped path, 16 / 14 % glides, flat at 2026E, flat at 13.0 /
+  12.5 % and fixed personnel costs at wage growth (+0.75pp a year) are what-if runs and a table on the valuation page. B19 and A4 answered.
+- **EPS on the weighted-average share count (F1, advisor):** history = reported basic EPS (Hist shares = weighted averages from note 4 of the Q4
+  reports; year-end counts in `SHARES_YE` for market caps); 2026E on 195.43m weighted diluted shares (EST from the 9M 196.47m), later years on the
+  average of opening and closing shares. **Audit A11 still reports PASS** – not because an estimate differs: the check counts the consensus lines
+  that are not available (EBIT, year 3) as "not within ±2 %". On the available lines every gap is within ±2 % (revenue +0.3 / +0.4 %, EBITDA +0.8 /
+  +0.2 %, EPS +0.3 / −1.0 %). audit.py, ANALYSE.md and the gate were not changed; the policy question is listed for the author.
+- **Kill lines at the bear (F2):** FY2027 EBIT adj. margin below 14.0 % and currency-adjusted ARPM growth below +2.5 % for FY2027, both judged at the
+  Q4 2027 report; members per club and cash conversion kept; reported-NOK price/mix and leverage are watch lines. Our bear's 2027E margin is
+  14.03 % – it sits on the 14.0 % line, not below it; the ARPM line trips (bear ~2.45 %).
+- **Bear coherent (F4):** the peer leg moves with the scenario's exit-multiple de-/re-rating (`MARKET['peer_scen_derate']`), so the bear's 12-month
+  value is 43 (SELL), not 49; page 1 shows the bear DCF, its total return against Ke and names stress #4 as the deep bear.
+- **Facts (F8-F12, F17):** 52-week closes 46.95 / 38.60 (unadjusted), clubs 273 → 268 (net −5; the "3 openings, 6 closures" was not in the source),
+  738 000 insider shares (two-thirds of the holding), rf 7 Oct 4.682 % (the second edition's 4.71 % kept in its bridge step, relabelled), opex
+  "+6 % cc against revenue +7 % cc", 2027E net profit 4 % below consensus, one 2026E EBITDA-before-IFRS-16 number (1 030), the target's dividend =
+  the next twelve months.
+- **Rejected or not done, with reason:** F14 (drop fitness EV/EBIT) – kept the all-peer leg and printed the peer-group sensitivity (fitness 66.9,
+  Nordic 56.2) instead; F20 (segment-mode stress) – reported as it comes out, not removed (stress_test.py is generic); F21 (lease-consistent beta) –
+  stated as an open assumption, peers' lease intensities not collected; F19 (stale pitch deck) – labelled in the README, not rebuilt.
+- **Template changes (opt-in unless noted; the other cases' workbooks and maps unchanged):** `MARKET['shares_avg_fc1']` (weighted EPS),
+  `['dps_paid_fc1']` (12-month dividend), `['peer_scen_derate']` (peer leg in scenarios), VARIANT metric key `margin_gap`, `SHARES_YE` for market
+  caps in the own-history exhibit, `report['owners_note']`, `MARKET['rpu_fmt']`, competition/macro `date`. Generic report fixes: `md()` renders
+  *italic*; source lines lose a doubled "Source:" and full stop; raw floats in audit text rounded; the stress table explains its asterisk; range-bar,
+  fan and line charts keep their labels inside; **`kv()` lets long values wrap** – the disclosures box had pushed the page wider than A4, so Chrome
+  printed the whole report shrunk to fit (the reason the SATS reports were ~25 pages). At true size the report is 38 pages and the key-figures
+  table moves to page 2 (as in the Europris and Norwegian reports). Other cases with long key-value rows will print at true size when rebuilt.

@@ -2,8 +2,8 @@
  {
   "tag": "Base (as delivered)",
   "kind": "base",
-  "dcf": 63.163570141380696,
-  "tp": 67.0,
+  "dcf": 57.69758999077792,
+  "tp": 62.0,
   "rating": "BUY",
   "status": "OK – 1 WARNING(S)",
   "errors": [],
@@ -14,41 +14,45 @@
  {
   "tag": "Scenario = Bear",
   "kind": "switch",
-  "dcf": 41.50935471489721,
-  "tp": 49.0,
-  "rating": "HOLD",
-  "status": "ALL CHECKS OK",
+  "dcf": 36.65789110088839,
+  "tp": 43.0,
+  "rating": "SELL",
+  "status": "OK – 1 WARNING(S)",
   "errors": [],
-  "warnings": []
+  "warnings": [
+   20
+  ]
  },
  {
   "tag": "Scenario = Bull",
   "kind": "switch",
-  "dcf": 85.03402698876833,
-  "tp": 85.0,
+  "dcf": 78.84567499861384,
+  "tp": 82.0,
   "rating": "BUY",
-  "status": "OK – 2 WARNING(S)",
+  "status": "OK – 1 WARNING(S)",
   "errors": [],
   "warnings": [
-   20,
    21
   ]
  },
  {
   "tag": "Revenue mode 1 (segments)",
   "kind": "switch",
-  "dcf": 42.20484867953058,
-  "tp": 48.0,
-  "rating": "HOLD",
-  "status": "ALL CHECKS OK",
+  "dcf": 37.125025491229906,
+  "tp": 44.0,
+  "rating": "SELL",
+  "status": "OK – 2 WARNING(S)",
   "errors": [],
-  "warnings": []
+  "warnings": [
+   20,
+   29
+  ]
  },
  {
   "tag": "Mid-year off",
   "kind": "switch",
-  "dcf": 60.44913102891219,
-  "tp": 65.0,
+  "dcf": 55.20288285037217,
+  "tp": 60.0,
   "rating": "BUY",
   "status": "OK – 1 WARNING(S)",
   "errors": [],
@@ -59,8 +63,8 @@
  {
   "tag": "Terminal FCFF method 2",
   "kind": "switch",
-  "dcf": 63.48671650716204,
-  "tp": 67.0,
+  "dcf": 57.653079430939485,
+  "tp": 62.0,
   "rating": "BUY",
   "status": "OK – 1 WARNING(S)",
   "errors": [],
@@ -71,21 +75,20 @@
  {
   "tag": "50/50 Gordon / exit multiple",
   "kind": "switch",
-  "dcf": 62.25418359464917,
-  "tp": 66.0,
+  "dcf": 57.26754135591535,
+  "tp": 62.0,
   "rating": "BUY",
-  "status": "OK – 2 WARNING(S)",
+  "status": "OK – 1 WARNING(S)",
   "errors": [],
   "warnings": [
-   21,
-   27
+   21
   ]
  },
  {
   "tag": "Peer basis ex leases, FY1",
   "kind": "switch",
-  "dcf": 63.163570141380696,
-  "tp": 68.0,
+  "dcf": 57.69758999077792,
+  "tp": 63.0,
   "rating": "BUY",
   "status": "OK – 1 WARNING(S)",
   "errors": [],
@@ -96,8 +99,8 @@
  {
   "tag": "No 12m roll-forward, 100% DCF",
   "kind": "switch",
-  "dcf": 63.163570141380696,
-  "tp": 63.0,
+  "dcf": 57.69758999077792,
+  "tp": 58.0,
   "rating": "BUY",
   "status": "OK – 1 WARNING(S)",
   "errors": [],
@@ -108,8 +111,8 @@
  {
   "tag": "WACC override 10%",
   "kind": "switch",
-  "dcf": 50.68441141235071,
-  "tp": 57.0,
+  "dcf": 46.347572117907,
+  "tp": 53.0,
   "rating": "BUY",
   "status": "OK – 1 WARNING(S)",
   "errors": [],
@@ -120,8 +123,8 @@
  {
   "tag": "Valuation date 01.03.2026",
   "kind": "switch",
-  "dcf": 61.43407490719324,
-  "tp": 65.0,
+  "dcf": 56.296957008734616,
+  "tp": 61.0,
   "rating": "BUY",
   "status": "OK – 1 WARNING(S)",
   "errors": [],
@@ -132,9 +135,9 @@
  {
   "tag": "Share price +25%",
   "kind": "switch",
-  "dcf": 63.163570141380696,
-  "tp": 67.0,
-  "rating": "BUY",
+  "dcf": 57.69758999077792,
+  "tp": 62.0,
+  "rating": "HOLD",
   "status": "OK – 1 WARNING(S)",
   "errors": [],
   "warnings": [
@@ -144,8 +147,8 @@
  {
   "tag": "WACC on modelled capital structure",
   "kind": "switch",
-  "dcf": 63.11507154205336,
-  "tp": 67.0,
+  "dcf": 57.62794881840732,
+  "tp": 62.0,
   "rating": "BUY",
   "status": "OK – 1 WARNING(S)",
   "errors": [],
@@ -156,8 +159,8 @@
  {
   "tag": "Buybacks off (cash builds up)",
   "kind": "switch",
-  "dcf": 63.163570141380696,
-  "tp": 66.0,
+  "dcf": 57.69758999077792,
+  "tp": 62.0,
   "rating": "BUY",
   "status": "OK – 2 WARNING(S)",
   "errors": [],
@@ -169,8 +172,8 @@
  {
   "tag": "Sales-to-capital 1.0x (capital-heavy growth)",
   "kind": "switch",
-  "dcf": 63.163570141380696,
-  "tp": 67.0,
+  "dcf": 57.69758999077792,
+  "tp": 62.0,
   "rating": "BUY",
   "status": "OK – 1 WARNING(S)",
   "errors": [],
@@ -181,14 +184,12 @@
  {
   "tag": "Capex per new location +50%",
   "kind": "switch",
-  "dcf": 62.487052907074606,
-  "tp": 66.0,
+  "dcf": 57.021072756471845,
+  "tp": 62.0,
   "rating": "BUY",
-  "status": "OK – 1 WARNING(S)",
+  "status": "ALL CHECKS OK",
   "errors": [],
-  "warnings": [
-   21
-  ]
+  "warnings": []
  },
  {
   "tag": "Fixed cost shares 0% (all costs variable)",
@@ -196,15 +197,17 @@
   "dcf": 50.65411376894215,
   "tp": 55.0,
   "rating": "BUY",
-  "status": "ALL CHECKS OK",
+  "status": "OK – 1 WARNING(S)",
   "errors": [],
-  "warnings": []
+  "warnings": [
+   29
+  ]
  },
  {
   "tag": "#4 margins revert to the last-3-year mean*",
   "kind": "research",
-  "dcf": 35.025538640057064,
-  "tp": 37.0,
+  "dcf": 36.066208959132496,
+  "tp": 40.0,
   "rating": "SELL",
   "status": "1 ERROR(S)",
   "errors": [
@@ -217,8 +220,8 @@
  {
   "tag": "#17 NWC/sales held at the last actual",
   "kind": "research",
-  "dcf": 63.21148230497541,
-  "tp": 67.0,
+  "dcf": 57.74550215437265,
+  "tp": 62.0,
   "rating": "BUY",
   "status": "OK – 2 WARNING(S)",
   "errors": [],
@@ -230,8 +233,8 @@
  {
   "tag": "#21 WACC +1pp",
   "kind": "research",
-  "dcf": 54.047252227370905,
-  "tp": 60.0,
+  "dcf": 49.40670146622175,
+  "tp": 56.0,
   "rating": "BUY",
   "status": "OK – 1 WARNING(S)",
   "errors": [],
@@ -242,15 +245,14 @@
  {
   "tag": "#5 RONIC = WACC in the terminal value",
   "kind": "research",
-  "dcf": 55.450322948139174,
-  "tp": 61.0,
+  "dcf": 50.691706122266844,
+  "tp": 57.0,
   "rating": "BUY",
-  "status": "OK – 3 WARNING(S)",
+  "status": "OK – 2 WARNING(S)",
   "errors": [],
   "warnings": [
    11,
-   21,
-   27
+   21
   ]
  }
 ]

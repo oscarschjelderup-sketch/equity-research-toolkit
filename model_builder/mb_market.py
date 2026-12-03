@@ -356,7 +356,11 @@ def write_consensus(wb):
             r = top + k
             put(ws, f"B{r}", f"{j + 1}. {lab}" if k == 0 else lab, kind="label", bold=k == 0, color=NAVY if k == 0 else None,
                 indent=0 if k == 0 else 1)
-            if f == "num":
+            if f == "num" and mkey == "margin_gap":     # opt-in (SATS review): the final-year margin, ours vs the price-implied (Reverse_DCF)
+                put(ws, f"M{r}", mkey, kind="input", align="center")
+                put(ws, f"C{r}", f'=IFERROR("EBIT adj. margin "&{YR(FC[-1])}&": ours "&FIXED({S("Reverse_DCF", "rd_m_last_ours")}*100,1)&"% vs "'
+                                 f'&FIXED({S("Reverse_DCF", "rd_m_last")}*100,1)&"% implied by the share price","n.a.")', bold=True, color=NAVY)
+            elif f == "num":
                 put(ws, f"M{r}", mkey, kind="input", align="center")
                 put(ws, f"N{r}", y, fmt=F_INT, align="center")
                 keys = "{" + ",".join(f'"{m}"' for m, *_ in METRICS) + "}"

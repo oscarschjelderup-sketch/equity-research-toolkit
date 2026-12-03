@@ -168,6 +168,12 @@ def _inputs_spec():
     if "div_fc1" in M:
         s.item("div_fc1", "Dividends paid in the first forecast year (reported to date + the rest of the year)", M["div_fc1"], fmt=F_NUM, unit="NOKm",
                note="Replaces last year's DPS x shares in the first forecast year (semi-annual dividends)")
+    if "shares_avg_fc1" in M:      # opt-in (SATS review, 3 Dec 2026): EPS on the weighted-average share count, as companies and consensus report it
+        s.item("shares_avg_fc1", "Weighted-average diluted shares in the first forecast year (reported to date + the rest of the year)", M["shares_avg_fc1"],
+               fmt=F_NUM1, unit="m", note="EPS of the first forecast year; later years use the average of opening and closing shares")
+    if "dps_paid_fc1" in M:        # opt-in: the part of the first forecast year's DPS already paid (semi-annual dividends)
+        s.item("dps_paid_fc1", "DPS for the first forecast year already paid before the valuation date", M["dps_paid_fc1"], fmt=F_NOK, unit="NOK",
+               note="The target's 12-month dividend = the rest of this year's DPS + half of next year's (semi-annual)")
     if "bb_fc1" in M:
         s.item("bb_fc1", "Share buybacks in the first forecast year (reported to date + the rest of the year)", M["bb_fc1"], fmt=F_NUM, unit="NOKm",
                note="Replaces the leverage-target buyback in the first forecast year only")
