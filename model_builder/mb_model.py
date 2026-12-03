@@ -148,8 +148,11 @@ def _model_spec():
     _grow = {"new_revenue": "{g_newc}", "new_locations": cap("loc")}.get(_ls, "{loc_g}")
     _how = {"new_revenue": "the revenue added by new locations (ramped)",
             "new_locations": "the mature revenue of the locations opened (at last year's revenue per location)"}.get(_ls, "the number of locations")
+    _lease_f = m("IF(@rev_mode=2,[lease]*(1+<cpi>)*(1+" + _grow + "),-{is_rev}*<lease>)")
+    if "lease_fc1" in ex.MARKET:      # opt-in: the first forecast year's rent from Inputs 7 (year to date + rest of year), later years grow from it
+        _lease_f = (lambda c, p, i, f_=_lease_f: f"=-{S('Inputs', 'lease_fc1')}" if i == 0 else f_(c, p, i))
     t.row("lease", "Lease payments (IFRS 16 adjustment)", "NOKm", hist=HL("lease_pay"),
-          fc=m("IF(@rev_mode=2,[lease]*(1+<cpi>)*(1+" + _grow + "),-{is_rev}*<lease>)"),
+          fc=_lease_f,
           note="Rent. Location mode: rent grows with cost inflation and " + _how + "; segment mode: % of revenue. An operating cost in the DCF")
     t.row("ebitdaal", "EBITDAaL (pre-IFRS 16)", "NOKm", bold=True, line=True,
           hist=m("{ebitda}+{lease}"), fc=m("{ebitda}+{lease}"))

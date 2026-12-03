@@ -442,17 +442,25 @@ def process_checks(case: Case) -> list[Result]:
     if ytd:
         months = float(ytd["months"])
         probs, parts = [], []
+        # opt-in YTD['prior'] = the same period of the last actual year (rev, ebitda, np on the model's basis): the expected rest of the year
+        # follows last year's seasonality (last actual year from the model less that period) instead of a straight-line run-rate
+        prior = ytd.get("prior") or {}
         for k, row in (("rev", "Model|is_rev"), ("ebitda", "Model|ebitda"), ("np", "Model|np")):
             y, fy = ytd.get(k), v1(row)
             if not (_num(y) and _num(fy)):
                 continue
             rest = fy - y
             exp_ = y / months * (12 - months)
-            parts.append(f"{k} {fy:,.0f} = {ytd['period']} {y:,.0f} + rest of year {rest:,.0f} (run-rate {exp_:,.0f})")
+            basis = "run-rate"
+            last_fy = (case.hist(row) or [None])[-1]
+            if _num(prior.get(k)) and _num(last_fy) and prior[k] > 0:
+                exp_ = y * (last_fy / prior[k] - 1)
+                basis = "last year's seasonality"
+            parts.append(f"{k} {fy:,.0f} = {ytd['period']} {y:,.0f} + rest of year {rest:,.0f} ({basis} {exp_:,.0f})")
             if y > 0 and rest < 0:
                 probs.append(f"{k}: the forecast year is below what is already reported (implied rest of year {rest:,.0f})")
             elif exp_ > 0 and abs(rest / exp_ - 1) > YTD_TOL[k]:
-                probs.append(f"{k}: implied rest of year {rest / exp_ - 1:+.0%} vs the year-to-date run-rate")
+                probs.append(f"{k}: implied rest of year {rest / exp_ - 1:+.0%} vs the year to date ({basis})")
         d = "; ".join(parts) or "no comparable lines"
         out.append(_flag(case, "C1", name, d + " – " + "; ".join(probs), "Elkem review 27 Nov 2026 (F1)") if probs
                    else Result("C1", name, PASS, d, "Elkem review 27 Nov 2026 (F1)"))

@@ -466,3 +466,31 @@ file per new case) passes on the merged branch.
   `ENGINE['adj_from']` (Norwegian) all keep the first forecast year at nine months reported plus Q4E in every
   scenario. The merge put them behind `mb_inputs.scen_from()`: `ENGINE['scen_from']` is the name to use, the other
   two are aliases so the three cases build unchanged.
+
+## 2026-12-03 – A first forecast year that is mostly reported: small template additions from a private case's update
+
+A private case was brought up to date after its Q3 report with 2026E = nine months reported + an explicit Q4. Four things the
+template could not express without a plug, and two layout faults, were fixed generically; every change is opt-in or a layout
+fix, and the committed examples build unchanged (69 tests, three new in `tests/test_partly_reported_year.py`, fictional data only).
+
+- **Rent for the first forecast year from Inputs 7** (`MARKET['lease_fc1']`, `mb_inputs`, `mb_model`, `verify_dcf.py`): in location
+  mode the rent row grows last year's rent with inflation and the openings, so nine months of actual lease payments could only be
+  matched by bending CPI (which also drives the fixed cost base). The first year now reads the reported year to date plus the forecast
+  quarter, and later years grow from that level. Absent the key, the layout and every formula are as before.
+- **C1 against last year's seasonality** (`audit.py`): with `YTD['prior']` (the same months of the last actual year, on the model's
+  basis) the expected rest of the year is the year to date × (last full year / same period last year − 1) instead of a straight-line
+  run-rate. A retailer whose fourth quarter is the largest flagged on the run-rate although its Q4 matched last year's pattern; without
+  `prior` the check is unchanged.
+- **Quarter preview from the YTD totals** (`rb_sections.quarter_preview`): a company with no quarterly history before the reported
+  period (an IPO prospectus gives full years and H1 only) has no Q1–Q2 rows; when the YTD block covers exactly those months, its totals
+  stand in for the rows and the previewed quarter is still the full year less what is booked.
+- **SOTP from a later year** (`sotp_runs.py`, `SOTP['from_year']`): the "existing estate" step zeroed the openings of every forecast
+  year, including openings already made in a year that is mostly reported; `from_year=1` keeps the first year as in the base case.
+- **Layout:** the report's SOTP exhibit printed the keys of `sotp_<case>.json` (case, price, shares …) instead of its steps – it now
+  shows each step, what it adds and the cumulative value; the disclosures box and the front-page rail let long values wrap. Before
+  this, a table wider than the page made Chrome shrink every page of the PDF to fit, so reports built earlier are printed smaller than
+  the CSS says; a rebuild prints them at their designed size and longer.
+- **Excel busy** (`xl_retry.py`, called by `excel_finalize`, `stress_test`, `whatif_runs`, `sotp_runs`): on the new PC hidden Excel
+  instances intermittently answer COM calls with RPC_E_CALL_REJECTED, which failed the build gate's stress test on a model that passes
+  it. pywin32 has no message filter, so the script reruns itself (at most three attempts, only on exactly that error, closing the Excel
+  processes the failed attempt started); any other failure passes through unchanged.

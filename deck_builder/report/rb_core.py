@@ -226,6 +226,7 @@ table.num tr.rule td { border-top: 1px solid #003255; }
 table.num tbody tr:nth-child(even) td { background: #FAFCFD; }
 table.kv { font-size: 8.5pt; } table.kv td { padding: 2.4px 3px; border-bottom: 0.5px solid #E3EAEE; text-align: right; white-space: nowrap; }
 table.kv td.txt { text-align: left; color: #333; white-space: normal; }
+table.kv.wrap { width: 100%; table-layout: fixed; } table.kv.wrap td { white-space: normal; text-align: left; } table.kv.wrap td.txt { width: 20%; }
 table.wrap td, table.wrap th { white-space: normal !important; vertical-align: top; }
 .est { display: inline-block; font-size: 5.6pt; font-weight: 700; color: #003255; background: #D6E6EC; border-radius: 2px; padding: 0 2px; margin-left: 3px; vertical-align: 1px; }
 th .est { color: #003255; background: #D6E6EC; }
@@ -252,6 +253,7 @@ th .est { color: #003255; background: #D6E6EC; }
 .front .rec .r3 { font-size: 7.6pt; color: #333; }
 .front .rail h4 { font: 700 7.6pt Arial; color: #003255; margin: 7px 0 2px 0; border-bottom: 1px solid #81B0C0; text-transform: uppercase; letter-spacing: 0.3px; }
 .front .rail table.kv { font-size: 7.6pt; }
+.front .rail table.kv { width: 100%; table-layout: fixed; } .front .rail table.kv td.txt { width: 47%; } .front .rail table.kv td { white-space: normal; }
 .front .fin { margin-top: 8px; }
 .front .fin table { font-size: 7.8pt; }
 .front .disc { font-size: 6.6pt; color: #444; border-top: 1px solid #81B0C0; margin-top: 8px; padding-top: 3px; }

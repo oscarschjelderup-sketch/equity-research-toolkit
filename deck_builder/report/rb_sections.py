@@ -408,8 +408,12 @@ def quarter_preview(r):
     rows = []
     est_note = ""
     ytd = getattr(r.mod, "YTD", None) or {}
-    ytd_mode = bool(ytd) and nq > 1 and all(f"Q{i} {ny}" in q["rows"] for i in range(1, nq))
-    if len(full_years) >= 1 and ny in r.col:
+    ytd_rows = nq > 1 and all(f"Q{i} {ny}" in q["rows"] for i in range(1, nq))
+    # opt-in (a company with no quarterly history before the reported period, e.g. after an IPO): when Q1..Q(n-1) are not in QUARTERS but the
+    # YTD block covers exactly those months, its totals stand in for the quarter rows – the quarter is still the full year less what is booked
+    ytd_tot = bool(ytd) and nq > 1 and not ytd_rows and int(ytd.get("months") or 0) == 3 * (nq - 1)
+    ytd_mode = bool(ytd) and (ytd_rows or ytd_tot)
+    if (len(full_years) >= 1 or ytd_tot) and ny in r.col:
         yrs_used = full_years[-2:]
         est_note = (f"Our quarter EST = the full-year forecast for {ny}E × the average share of Q{nq} in the full year over {', '.join(map(str, yrs_used))} "
                     f"(a seasonality split of the annual model, not a separate quarterly forecast).")
@@ -432,7 +436,7 @@ def quarter_preview(r):
                     shares.append(qv / tot)
             est = fy * statistics.mean(shares) if (shares and isnum(fy)) else None
             if ytd_mode and isnum(fy) and key != "eps":   # the year is partly reported: the quarter is the full year less what is booked
-                done = [(q["rows"].get(f"Q{i} {ny}") or {}).get(key) for i in range(1, nq)]
+                done = ([ytd.get(key)] if ytd_tot else [(q["rows"].get(f"Q{i} {ny}") or {}).get(key) for i in range(1, nq)])
                 est = fy - sum(done) if all(isnum(x) for x in done) else None
             if ytd_mode and key == "eps" and isnum(ytd.get("np_sh")) and isnum(r.val("np_sh", ny)) and isnum(r.val("shares", ny)):
                 est = (r.val("np_sh", ny) - ytd["np_sh"]) / r.val("shares", ny)
@@ -766,7 +770,16 @@ def valuation(r):
     parts.append(cols(s1, s3))
     # SOTP
     sotp, _p = r.sotp()
-    if sotp:
+    if sotp and isinstance(sotp, dict) and isinstance(sotp.get("steps"), list):     # the file sotp_runs.py writes: steps in build order
+        srows, prev_v = [], None
+        for st_ in sotp["steps"]:
+            v_ = st_.get("dcf")
+            add = (v_ - prev_v) if (st_.get("kind") == "delta" and isnum(v_) and isnum(prev_v)) else None
+            srows.append([esc(st_.get("tag", "")), nok(add, 1) if add is not None else "–", nok(v_, 1)])
+            prev_v = v_
+        parts.append(exhibit("Sum of the parts – the DCF rebuilt step by step", table(["Step", "Adds per share", "Cumulative DCF per share"], srows, left=(0,)),
+                             "Case model (sotp_runs.py)", _src_date(r)))
+    elif sotp:
         srows = [[esc(k), nok(v.get("dcf"), 1) if isinstance(v, dict) else nok(v, 1)] for k, v in (sotp.items() if isinstance(sotp, dict) else [])]
         parts.append(exhibit("Sum of the parts – the DCF rebuilt step by step", table(["Step", "Value per share"], srows), "Case model (sotp_runs.py)", _src_date(r)))
     # peers
@@ -997,7 +1010,7 @@ def disclosures(r, gate):
             ("Update frequency", disc.get("update_frequency", "")), ("12-month history", disc.get("history_12m", "")),
             ("Conflicts of interest", meta.get("conflicts") or "Not stated by the author (META['conflicts'] is empty) – the author must fill this before any distribution"),
             ("Data", r.market().get("data_note", ""))]
-    parts = [box("Disclosures (MAR art. 20 / 2016/958 and VPFF Standard 3 items, as applied to a student case)", kv([(k, md(v)) for k, v in rows]))]
+    parts = [box("Disclosures (MAR art. 20 / 2016/958 and VPFF Standard 3 items, as applied to a student case)", kv([(k, md(v)) for k, v in rows], cls="kv wrap"))]   # long texts wrap instead of running off the page
     hist = r.history()
     if hist:
         hrows = [[esc(fmt_date(h[0])), _tag(h[1], _rating_cls(h[1])), nok(h[2]), nok(h[3], 2), esc(h[4]) if len(h) > 4 else ""] for h in hist]
