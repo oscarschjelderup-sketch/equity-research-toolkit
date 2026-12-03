@@ -135,15 +135,19 @@ YTD = dict(period="9M 2026", months=9, rev=4249, ebitda=1674, np=435, np_sh=435,
            source="SATS ASA Q3 2026 interim report (27 Oct 2026) p11", date="27 Oct 2026")
 NINE_M = dict(  # 9M 2026 lines used in the 2026E build [Q3-26 p11, p15, notes 6-8]
     rev={"A": 1984, "B": 1440, "C": 385 + 440}, cogs=109, pers=1550, oth=916,
-    lease=728 + 185,                    # lease instalments 728 + lease interest 185 (cash flow statement)
-    da=125 + 35,                        # PP&E depreciation (note 7) + amortisation (note 6); right-of-use depreciation 735 (note 8) excluded
+    # Lease cost and owned D&A on the company's own APM basis, so that the model's 9M equals the sum of the reported quarters in QUARTERS
+    # (one Q4 number in model, preview and text): EBITDA 1 674 less EBITDA before IFRS 16 of the three quarters (217 + 313 + 235 = 765) = 909
+    # (DERIVED; IFRS 16 impact 910 in note 2, cash lease payments 728 + 185 = 913); owned D&A = 765 less EBIT before IFRS 16 (162 + 260 + 182 = 604)
+    # = 161 (DERIVED; notes 6-7: 125 + 35 = 160).
+    lease=1674 - (217 + 313 + 235),
+    da=(217 + 313 + 235) - (162 + 260 + 182),
     capex=145, pbt=556, tax=121)
 # Q4 2026E (EST) = the Q4 2025 quarter [Q4-25 p4, p11, p15, p18] moved by what Q3 2026 showed, in reported NOK:
 #   revenue per country = Q4 2025 x Q3 2026 growth in local currency x the change in the NOK translation rate. Local growth = Q3 reported
 #   growth / the Q3 FX ratio (Q3 2026 vs Q3 2025 average); the Q4 FX ratio = Oct 1-Dec 2 2026 average vs Q4 2025 average, held for December
 #   [YF]: SEK 0.9291 -> 0.8877, EUR 0.9275 -> 0.9030, DKK 0.9261 -> 0.9022 – the krone kept strengthening, so Q4 reported growth is lower
 #   than Q3's. Cost lines = Q4 2025 x their Q3 2026 y/y change x the same extra translation effect on the revenue-weighted foreign share.
-_Q4_25 = dict(rev={"Norway": 630, "Sweden": 501, "Finland": 135, "Denmark": 162}, cogs=37, pers=565, oth=291, lease=249 + 62, ebitda=534,
+_Q4_25 = dict(rev={"Norway": 630, "Sweden": 501, "Finland": 135, "Denmark": 162}, cogs=37, pers=565, oth=291, lease=310, ebitda=534,   # lease = IFRS 16 impact (cash 249 + 62)
               cfo=656, capex=97)
 _Q3_GROWTH = {"Norway": 625 / 582, "Sweden": 442 / 444, "Finland": 120 / 120, "Denmark": 138 / 146}     # Q3 2026 / Q3 2025 reported [Q3-26 p6-9]
 _FX_Q3 = {"Norway": 1.0, "Sweden": 0.9291, "Finland": 0.9275, "Denmark": 0.9261}                    # Q3 2026 avg / Q3 2025 avg [YF]
@@ -152,7 +156,7 @@ _rq4 = {c: _Q4_25["rev"][c] * _Q3_GROWTH[c] / _FX_Q3[c] * _FX_Q4[c] for c in _Q4
 _fx_extra = sum(_Q4_25["rev"][c] * _FX_Q4[c] / _FX_Q3[c] for c in _rq4) / sum(_Q4_25["rev"].values())  # 0.979
 Q4E = dict(rev_country=_rq4, rev=sum(_rq4.values()),
            cogs=_Q4_25["cogs"] * 34 / 35 * _fx_extra, pers=_Q4_25["pers"] * 465 / 461 * _fx_extra,
-           oth=_Q4_25["oth"] * 293 / 295 * _fx_extra, lease=_Q4_25["lease"] * 300 / 311 * _fx_extra,
+           oth=_Q4_25["oth"] * 293 / 295 * _fx_extra, lease=_Q4_25["lease"] * 299 / 310 * _fx_extra,   # IFRS 16 impact Q3 2026 299 vs 310 [Q3-26 note 2]
            da=NINE_M["da"] / 3,                                              # the nine-month run-rate of owned D&A
            capex=_Q4_25["capex"],                                            # Q4 2025 level (maintenance capex catches up in Q4; 9M 145)
            netfin=-70.0,                                                     # Q3 2026 net financial items incl. lease interest [Q3-26 p11]
@@ -214,6 +218,7 @@ MARKET = dict(
     dilutive=1.1,                     # matching shares 2027-29: 124 072 + 703 411 + 281 633 = 1.1m [Q3-26 note 4]
     high52=46.45, low52=37.41,        # closing prices, 12 months to 2 Dec 2026 (19 Nov and 2 Dec 2026 / 4 Dec 2025) [YF]
     consensus_tp=51.86,               # mean of 7 contributors, Modular Finance consensus published by SATS, last update 19 Nov 2026 [CONS]; Yahoo mean 51.8 (5)
+    cons_tp_source="MF via SATS",   # Modular Finance consensus on satsgroup.com; the report's front-page label for the consensus target
     debt_q=1340.0, cash_q=275.0, leases_q=4961.0,    # 30 Sep 2026 [Q3-26 p13, note 5]: borrowings 1 331 + 9 accrued interest; lease liabilities 4 023 + 938;
                                                      # the company's own net debt figure is 1 056 (nominal borrowings less cash)
     minority_q=0.0, associates_q=0.0, pension_q=0.0,
@@ -223,6 +228,7 @@ MARKET = dict(
     # movements and the cash outside the model's FCFF, so that 2026E equity and net debt roll from the 30 Sep 2026 balance sheet
     div_fc1=271.0,                    # dividends paid in 2026: NOK 0.67 (Mar) + NOK 0.72 (Aug) = 271 [Q3-26 p15]; no dividend in Q4
     seg_a="Norway", seg_b="Sweden", seg_c="Finland & Denmark", vol_unit="Members ('000)",
+    loc_label="clubs", rpu_label="revenue per member (NOK '000 a year)",   # report labels (segment history table)
     peer_lease=0,                     # peer multiples on a pre-IFRS 16 / lease-adjusted basis (engine comps)
     peer_year=2,                      # 2027E column = peers' NTM consensus multiples; 2026E column = LTM
     fictional=False,
@@ -583,7 +589,4 @@ WHATIF_RUNS = [
     ("One more opening per country a year from 2027", [("radd", "Drivers", f"b_net_{k}", [0] + [1] * 7) for k in "abc"]),
     ("Capex per new club NOK 15m", [("r", "Drivers", "b_capex_loc", [15.0] * 8)]),
     ("Maintenance capex 6% of revenue from 2027", [("r", "Drivers", "b_mcapex", [BASE["mcapex"][0]] + [0.06] * 7)]),
-    ("Buybacks off", [("c", "Drivers", "bb_on_in", 0)]),
-    ("Leverage target 1.5x (more buybacks)", [("c", "Drivers", "lev_t_in", 1.5)]),
-    ("100% DCF (no peer weight)", [("c", "Inputs", "w_dcf", 1.0)]),
 ]

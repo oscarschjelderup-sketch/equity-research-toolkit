@@ -152,51 +152,122 @@ CT = dict(
 )
 
 
-# ---- research report (deck_builder/build_report.py reads CT["report"]). Numbers in the text are quoted from the sources named
-# in each exhibit; the model numbers (target, scenario values, estimates) are read from the workbook by the builder.
+# ---- research report (deck_builder/build_report.py reads CT["report"]). Third edition, 3 Dec 2026. Numbers in the text are quoted from the
+# sources named in each exhibit; the model numbers are those of the workbook built on 3 Dec 2026 (examples/SATS/SATS_ASA_DCF_Model.xlsx);
+# the what-if values are read from model_builder/whatif_runs_sats.json and the DCF bridge from examples/SATS/data/bridge_2026-12-03.json.
+import json as _json
+import os as _os
+import sys as _sys
+
+_MB = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model_builder")
+if _MB not in _sys.path:
+    _sys.path.insert(0, _MB)
+import sats_data as _S  # noqa: E402
+
+try:
+    _WI = _json.load(open(_os.path.join(_MB, "whatif_runs_sats.json"), encoding="utf8"))
+except OSError:
+    _WI = {}
+try:
+    _BR = _json.load(open(_os.path.join(_MB, "..", "examples", "SATS", "data", "bridge_2026-12-03.json"), encoding="utf8"))
+except OSError:
+    _BR = {"steps": [], "alt": {}}
+
+
+def _w(label):
+    """'DCF 54.9 / TP 61 (BUY)' for a what-if run, read from the SATS what-if file (the gate's C3 check confirms each cited label exists)."""
+    v = _WI.get(label)
+    return f"DCF {v['dcf']:.1f} / TP {v['tp']:.0f} ({v['rating']})" if v else "not available"
+
+
 Q3 = "SATS ASA Q3 2026 interim report, 27 Oct 2026"
 Q3D = "27 Oct 2026"
+D3 = "3 Dec 2026"
+_Q4 = _S.Q4E
+_c = _Q4["rev_country"]
+_fmt = lambda x: f"{x:,.0f}".replace(",", " ")  # noqa: E731
+_OWNB = "SATS's own beta (5y monthly vs OSEBX, unlevered 0.71)"
+_VCS = "Variable cost shares at the second edition's from 2027 (personnel 11.2%, other 8.7%)"
+_CITED = ["Size premium 1.0% (the first and second editions)", "Risk-free rate at the 3-month average (4.443%)",
+          "Risk-free 3-month average and size premium 1.0%", _OWNB, "WACC +1pp", "WACC -1pp",
+          "No Q4 2026E cash in the EV bridge (Oct-Nov buybacks only)", _VCS,
+          "Price/mix -1pp a year from 2027", "Like-for-like volume -1pp a year from 2027", "Price/mix -0.5pp and cost inflation +0.5pp from 2027",
+          "All costs variable (no operating leverage)", "Personnel ratio stays at the 2026E level (all personnel costs variable)",
+          "RONIC = WACC (growth creates no value in the TV)", "No new clubs from 2027 (net openings = 0)"]
+try:
+    _ST = {x["tag"]: x for x in _json.load(open(_os.path.join(_MB, "..", "examples", "SATS", "report", "stress_sats.json"), encoding="utf8"))}
+except OSError:
+    _ST = {}
+_s4 = next((v for k, v in _ST.items() if k.startswith("#4")), None)
+_S4 = f"DCF {_s4['dcf']:.1f} / TP {_s4['tp']:.0f} ({_s4['rating']})" if _s4 else "not available"
+_steps = _BR.get("steps") or []
+_s26 = (_steps[4][1] - _steps[2][1]) if len(_steps) > 4 else float("nan")
+_brow = []
+for _i, (_lab, _ps, _wacc, _ke) in enumerate(_steps):
+    _brow.append([_lab, f"{_ps:.2f}", "" if _i == 0 else f"{_ps - _steps[_i - 1][1]:+.2f}", f"{_wacc:.2%}", f"{_ke:.2%}"])
+_peer_rows = []
+for _n, (_ix, _win, _b, _se, _nn, _r2) in _S.HOME_BETAS.items():
+    _pz = next(p for p in _S.PEERS if p[0] == _n)
+    _peer_rows.append([_n, _ix, f"{_b:.2f} ({_se:.2f})", str(_nn), f"{_r2:.0%}", f"{_pz[11]:.0%}",
+                       f"{(0.67 * _b + 0.33) / (1 + (1 - _pz[12]) * _pz[11]):.2f}", f"{_S.HOME_BETAS_2Y[_n][0]:.2f} ({_S.HOME_BETAS_2Y[_n][1]:.2f})"])
+_ob = _S.OWN_BETA
+_peer_rows += [["Median (feeds the WACC)", "", "", "", "", "", "0.88", ""],
+               ["SATS (shown, not used)", "OSEBX", f"{_ob['5y monthly'][0]:.2f} ({_ob['5y monthly'][1]:.2f})", "61", f"{_ob['5y monthly'][3]:.0%}", "15%", "0.71",
+                f"{_ob['2y weekly'][0]:.2f} ({_ob['2y weekly'][1]:.2f})"]]
+_wacc_rows = [["Base: rf 4.217% (2 Dec), size premium 0%, peer beta", f"{_WI['Base case']['dcf']:.1f}" if _WI else "–", f"{_WI['Base case']['tp']:.0f}" if _WI else "–",
+               _WI["Base case"]["rating"] if _WI else "–"]]
+_wacc_rows += [[lab, f"{_WI[lab]['dcf']:.1f}", f"{_WI[lab]['tp']:.0f}", _WI[lab]["rating"]] for lab in _CITED[:6] if lab in _WI]
+_fy_rows = [["Dividends paid in 2026 (NOK 0.67 in March + 0.72 in August)", "271", "Q3 2026 cash flow p15"],
+            ["Buybacks in 2026: 9M 372 + Oct-Nov + December (EST)", f"{_S.BB_FC1:.0f}", "Q3 2026 p15; NewsWeb 687923, 687949"],
+            ["Equity movements outside profit: own shares sold 30, share-based 9, OCI 70", "109", "Q3 2026 changes in equity p14"],
+            ["Net financial items booked in 9M beyond interest on opening net debt", f"{_S.NETFIN_FC1:.1f}", "derived: 2026E net profit = 9M + Q4E"]]
+_fy_rows += [[k, f"{v:+.1f}", "derived" if "DERIVED" in k else "Q3 2026 p13, p15"] for k, v in _S.CF_NAMED.items()]
+
 CT["report"] = dict(
-    kind="Update after the Q3 2026 report",
-    title="Operating leverage is showing up – the price does not yet",
-    abstract="We keep BUY on SATS after a third quarter in which revenue per member rose 7% currency adjusted, EBITDA before IFRS 16 rose 22% "
-             "to NOK 235m and the nine-month figure reached NOK 764m (+18%). Our 2026 estimates move up to the run-rate; the share price still "
-             "implies an EBIT margin below today's. The target price and the scenario values are read from the model on the right.",
+    kind="Third edition – 2026 nine months in, cost of capital rebuilt",
+    title="The price assumes the margin falls back below what SATS earns in 2026",
+    abstract="We keep BUY on SATS with a target of NOK 67 (from 58) at a price of NOK 46.45 (2 Dec 2026). This edition books nine months of 2026 "
+             "and one explicit fourth quarter, rolls the balance sheet from 30 September and rebuilds the cost of capital by the house rules. "
+             "Our near-term estimates sit at consensus; the difference is the margin after 2027. The target and scenario values are read from the model.",
     memo=[
-        ("Q3 2026: price did the work", "Revenue grew 2% reported and 7% currency adjusted to NOK 1 324m with 0.5% fewer members and six fewer clubs; "
-         "operating costs excluding depreciation were flat reported (+6% currency adjusted). EBITDA before IFRS 16 rose 22% to NOK 235m and EBIT before "
-         "IFRS 16 rose 33% to NOK 182m; EPS NOK 0.69 against 0.48 (all [Q3-26])."),
-        ("Against the company's own targets", "The mid-term ambition is EBITDA before IFRS 16 of NOK 1.1bn. The last twelve months are at NOK 988m "
-         "(871 + 764 − 647), 90% of the way there, and consensus has 2026 at 1 010 and 2027 at 1 137. The pipeline rose from 13 to 18 committed clubs "
-         "through 2028 and the leverage range was widened to 1.0-2.0x with leverage at 1.1x."),
-        ("What changed in our numbers", "Norway price/mix for 2026 is raised to 7.5% (from 5.5%) and fixed-cost inflation for 2026 is cut to 1.0% (from 1.5%) "
-         "to match the nine-month run-rate; nothing else in the forecast is touched. The estimate-revision table shows every line old against new."),
-        ("Valuation", "Fair value is 70% DCF and 30% peer multiples, rolled forward twelve months. The reverse DCF on the valuation page shows the final-year "
-         "EBIT margin the price implies against ours and against the 11.7% earned in 2025; the case gate requires the gap to be at least one point."),
+        ("Where we differ from consensus", "Near term we do not: 2026E revenue is +0.3% and EBITDA +0.8% against the company-published consensus "
+         "(19 Nov 2026), 2027E +0.4% and +0.2%. The difference is the margin the price implies: an EBIT margin before IFRS 16 of 12.6% in 2033 against "
+         "our 16.5% – below the 14.3% SATS earns in 2026E (9M reported + Q4E) and close to 2025's 11.7%. Consensus target NOK 51.9; ours 67."),
+        ("Earnings or discount rate", "Mostly earnings. At the second edition's WACC (9.06%) the updated cash flows are worth NOK 58.2 (+25% to the "
+         "price); the lower WACC (8.55%) adds 5.0 to 63.2. The cost of capital moved both ways: the home-index peer beta took 6.6 off, the 10-year yield "
+         f"on 2 Dec (4.22%) added 3.7 and the size premium at the house table's 0% added 7.9. With the old 1.0% and the 3-month yield: "
+         f"{_w('Risk-free 3-month average and size premium 1.0%')}."),
+        ("What changed since 2 November", f"Q4 2026E is now one explicit number: revenue NOK {_fmt(_Q4['rev'])}m and EBITDA after leases NOK {_fmt(_Q4['ebitdaal'])}m "
+         "(+18% y/y) even though the krone takes a further ~4% off foreign revenue in Q4. The NOK 100m buyback was completed on 1 Dec and a NOK 300m "
+         "programme started; 190.9m shares outstanding. DCF 54.4 → 63.2: cash flows +3.8, cost of capital +5.0 (bridge on the valuation page)."),
+        ("What would make us wrong", f"Price/mix 1pp a year lower from 2027: {_w('Price/mix -1pp a year from 2027')}; members per club 1pp lower: "
+         f"{_w('Like-for-like volume -1pp a year from 2027')}; margins back at the last-three-year mean: {_S4} (stress #4). "
+         f"Bear / bull 12-month values NOK 49 / 85 (25% / 25%)."),
     ],
-    case_lead="The thesis is unchanged: a largely fixed club cost base turns price increases and fuller clubs into margin, and the share price pays for "
-              "little of it. Q3 2026 is the fourth quarter in a row in which price ran ahead of cost.",
-    since_last=[("Operating leverage", "EBIT adj. margin rises from 11.7% (2025) to ~15% on a largely fixed cost base; 2026 EBITDA after leases 946 (first edition)",
-                 "Q3 2026 EBITDA before IFRS 16 +22% to NOK 235m, nine months NOK 764m (+18%); LTM 988. Opex ex D&A flat reported on 2% fewer clubs", "confirmed"),
-                ("Pricing power", "Price/mix 5.5% in Norway and 2-3% elsewhere in 2026; the kill criterion is group price/mix below 1.5%",
-                 "ARPM +7% currency adjusted in every country in Q3; reported +7% in Norway, −2% in SEK/EUR/DKK on the stronger krone", "confirmed"),
-                ("Roll-out", "7-8 net openings a year from 2027; 13 clubs committed through 2028",
-                 "18 clubs committed through 2028; 3 openings and 6 closures in nine months of 2026 (268 clubs)", "on track"),
-                ("Capital returns", "Buybacks to 1.25x leverage on top of a 50-60% payout; share count −4% a year",
-                 "NOK 372m buybacks and NOK 271m dividends in nine months (148% of net profit); leverage 1.1x; target range widened to 1.0-2.0x", "confirmed"),
-                ("Denmark and Finland", "Thin margins; Danish VAT cut the member base 4% (first-edition risk)",
-                 "Danish members −4% y/y but country EBITDA +86% to NOK 16m on price; Finland +18% to NOK 15m", "watch")],
-    since_last_source="First edition of the case (6 Oct 2026); " + Q3,
+    case_lead="The thesis is unchanged: a largely fixed club cost base turns price increases and fuller clubs into margin. Nine months of 2026 are "
+              "reported and the margin is already 2.6 points above 2025's; the share price pays for a margin that falls back towards 2025's.",
+    since_last=[("2026 earnings", "2026E EBITDA after leases 1 001, EBIT adj. margin 13.5% (driver-based full year)",
+                 f"2026E = 9M reported + Q4E: EBITDA after leases 1 030, margin 14.3%; Q4E {_fmt(_Q4['ebitdaal'])} vs consensus 246 (EBITDA before IFRS 16)", "confirmed"),
+                ("Pricing power", "Price/mix 7.5% in Norway in 2026; kill line: group price/mix below 1.5%",
+                 "ARPM +6-7% currency adjusted in every country in Q3; 9M ARPM +2.8% in reported NOK after the krone (SEK and EUR about −7% y/y in Q3)", "confirmed"),
+                ("Capital returns", "Buybacks to 1.25x leverage on top of a 50-60% payout",
+                 "NOK 100m programme completed 1 Dec 2026 (2.24m shares at 44.74); new programme up to NOK 300m / 10m shares to the 2027 AGM [NewsWeb 687923, 687949]", "confirmed"),
+                ("Roll-out", "7-8 net openings a year from 2027; 18 clubs committed through 2028",
+                 "No opening or closure announced in Oct-Nov; ELIXIA Pirkkala (Finland) opens 9 Jan 2027 (company release, 24 Nov 2026)", "on track"),
+                ("Cost of capital", "WACC 9.1%: rf 4.71% (7 Oct), Yahoo betas of eight peers, size premium 1.0%",
+                 "Rebuilt by the house rules: rf 4.22% (2 Dec), four fitness operators on home indices (relevered beta 1.00), size premium 0% above NOK 5bn: WACC 8.55%", "weaker"),
+                ("Insiders", "–", "The Chief People & Operation Officer sold 737 999 shares on 4-11 Nov 2026 at NOK 44.4-45.3 [NewsWeb 685734, 685830, 686231]", "watch")],
+    since_last_source="Second edition of the case (2 Nov 2026); " + Q3 + "; Oslo Børs NewsWeb (to 1 Dec 2026); company release 24 Nov 2026",
     thesis=["**Recurring revenue:** 85% of revenue is monthly membership fees (NOK 1 131m of 1 324m in Q3 2026).",
-            "**Pricing power:** ARPM +7% currency adjusted in Q3 2026 in every country; Norway +7% reported to NOK 607 per month.",
-            "**Fixed cost base:** ~70% of personnel and ~60% of other opex are fixed per club (case model); opex ex D&A flat reported in Q3 on 2% fewer clubs.",
-            "**Capital returns:** NOK 643m returned in nine months (372 buybacks + 271 dividends) against net profit of NOK 435m; leverage 1.1x."],
+            "**Pricing power:** ARPM +6-7% currency adjusted in every country in Q3 2026; the krone, not the price list, cut reported growth to +2%.",
+            "**Fixed cost base:** opex excl. D&A flat reported in Q3 on 2% fewer clubs; EBITDA before IFRS 16 +22% to NOK 235m, 9M NOK 764m (+18%).",
+            "**Capital returns:** NOK 643m returned in nine months against net profit of NOK 435m; a NOK 300m buyback runs to April 2027."],
     risks_down=["Low-cost chains (Nordic Wellness, Fitness24Seven, EVO) add capacity in the capitals and cap price increases – Sweden is the contested market.",
                 "Norwegian wage growth of ~4% on a 37%-of-revenue personnel line reverses the operating leverage if ARPM growth falls below 2%.",
-                "Denmark: the VAT change of 1 Jan 2026 cut the Danish member base by 4% y/y; a similar change elsewhere would repeat it.",
+                "The krone: a stronger NOK cuts reported revenue and profit from Sweden, Finland and Denmark (~53% of revenue); SEK −11% y/y in Q4 to date.",
                 "Roll-out execution: 8-12 openings a year from 2027 after years of a flat club count."],
-    risks_up=["Members per club in Sweden back to the 2019 level earlier than modelled (a year of the base case in one step).",
-              "A larger buyback than the policy implies while leverage sits at the bottom of the 1.0-2.0x range.",
+    risks_up=["Members per club in Sweden back to the 2019 level earlier than modelled.",
+              "Buybacks beyond the NOK 300m programme while leverage sits at the bottom of the 1.0-2.0x range.",
               "Group training and premium tiers lift the mix beyond the 2.5-3% price growth in the model."],
     description=["SATS ASA is the largest fitness club operator in the Nordics: 268 clubs and 752 000 members at 30 Sep 2026 under the SATS, ELIXIA and "
                  "Fresh Fitness brands, with online training in the SATS app.",
@@ -204,33 +275,105 @@ CT["report"] = dict(
                  "The model is a location engine: clubs × members per mature club × revenue per member, with a three-year ramp for new clubs."],
     revenue_by_category=dict(year="2025A", rows=[("Membership revenue", 4574), ("Other revenues (PT, retail)", 935)],
                              source="SATS ASA Q4 2025 report, key figures", date="10 Feb 2026"),
-    targets=[("EBITDA before IFRS 16, mid-term", "NOK 1.1bn (LTM Q3 2026: NOK 988m)", Q3 + ", p10"),
-             ("Club openings", "8-12 a year from 2027; 18 committed through 2028", Q3 + ", CEO letter"),
-             ("Leverage", "1.0-2.0x net debt / EBITDA before IFRS 16 (1.1x at 30 Sep 2026)", Q3 + ", p10"),
-             ("Distribution", "≥ 50% of net profit as buybacks and semi-annual dividends; DPS to grow over time", Q3 + ", p10")],
+    targets=[("EBITDA before IFRS 16, mid-term", "NOK 1.1bn (LTM Q3 2026: NOK 988m)", "Q3-26 p10"),
+             ("Club openings", "8-12 a year from 2027; 18 committed through 2028", "Q3-26 p3"),
+             ("Leverage", "1.0-2.0x net debt / EBITDA before IFRS 16 (1.1x at 30 Sep 2026)", "Q3-26 p10"),
+             ("Distribution", "≥ 50% of net profit via buybacks and semi-annual dividends", "Q3-26 p10")],
     management=[("SG", "CEO – Sondre Gravir", "Joined SATS in 2018"), ("CE", "CFO – Cecilie Elde", "Joined SATS in 2016"),
                 ("GS", "CDO – Gaute Sandal", "Chief Digital Officer, joined SATS in 2017")],
-    owners=None,   # the company's largest-shareholders page loads its table dynamically and could not be read on 2 Nov 2026 – see the data map
-    swot=dict(strengths=["#1 in Norway, Sweden and Finland, #2 in Denmark (company)", "Highest revenue per member among listed fitness peers (Visible Alpha not used; peers' reports)",
-                         "Prepaid memberships: contract liabilities of NOK 632m fund working capital (30 Sep 2026)"],
-              weaknesses=["Member base flat to down (−0.5% y/y) – growth is price, not volume", "Finland and Denmark earn 12% country margins against 30% in Norway"],
+    owners=None,   # the company's largest-shareholders page loads its table dynamically – not collected (data map)
+    swot=dict(strengths=["#1 in Norway, Sweden and Finland, #2 in Denmark (company)", "Prepaid memberships: contract liabilities of NOK 632m fund working capital (30 Sep 2026)",
+                         "Price increases above cost growth in every country in 2026 (currency adjusted)"],
+              weaknesses=["Member base flat (752k vs 756k a year earlier) – growth is price, not volume", "Finland and Denmark earn country margins of 11-13% against 32% in Norway (9M 2026)"],
               opportunities=["Members per club in Sweden and Denmark below the Norwegian level", "18 committed clubs and 8-12 a year from 2027",
-                             "Group training and premium tiers lift ARPM and cut churn (company)"],
-              threats=["Low-cost capacity in the capitals", "Wage and rent inflation on a fixed base", "Regulation: VAT on services (Denmark 2026)"]),
-    quarter_lead="The Q4 2026 report is due on 9 February 2027. Consensus for the quarter is public on the company's website (Modular Finance, seven "
-                 "contributors); our quarter is the annual model split by the seasonality of 2024-2025, not a separate quarterly forecast.",
+                             "Buybacks at a price below our value"],
+              threats=["Low-cost capacity in the capitals", "Wage and rent inflation on a fixed base", "A stronger krone (reported NOK)"]),
+    quarter_lead="The Q4 2026 report is due on 9 February 2027. Our quarter is the full year less the nine months reported – one number, built line by line in the "
+                 "first deep dive (Q4 2025 moved by the Q3 2026 change in local currency and the further strengthening of the krone). Consensus for the quarter is "
+                 "public on the company's website (Modular Finance, seven contributors).",
     deep_dives=[
+        dict(title=f"2026 is nine months reported plus one quarter: Q4E revenue NOK {_fmt(_Q4['rev'])}m, EBITDA after leases NOK {_fmt(_Q4['ebitdaal'])}m",
+             question="What does the fourth quarter have to show for our 2026E, and how much of it is the krone?",
+             text=["The first forecast year is no longer a driver-based full year: it is the nine months SATS has reported (revenue NOK 4 249m, EBITDA 1 674m, "
+                   "net profit 435m) plus an explicit Q4 2026E. Each country's Q4 2025 revenue is moved by its Q3 2026 growth in local currency and by the change "
+                   "in the NOK translation rate from Q4 2025 to October-November 2026. The krone strengthened again: Sweden's revenue translates at 0.888 of last year's "
+                   "rate against 0.929 in Q3, so Q4 reported growth is lower than Q3's although local growth is the same.",
+                   f"Cost lines are Q4 2025 moved by their Q3 2026 change and the same extra translation effect. Q4E EBITDA after leases is NOK {_fmt(_Q4['ebitdaal'])}m "
+                   f"(Q4 2025: 224) against a consensus EBITDA before IFRS 16 of 246; revenue {_fmt(_Q4['rev'])} against 1 419; net profit {_fmt(_Q4['np'])} against 141. "
+                   "The 2026 drivers in the workbook (price/mix, members per club, cost inflation, cost shares) are solved so that the model's 2026E equals these "
+                   "figures; the case audit checks it (C1)."],
+             exhibits=[dict(kind="table", wide=True, title="Q4 2026E revenue by country – Q4 2025 × Q3 2026 local growth × the Q4 translation change (NOKm)",
+                            headers=["Country", "Q4 2025", "Q3 2026 y/y reported", "Q3 FX ratio", "Local growth", "Q4 FX ratio", "Q4 2026E"],
+                            rows=[[c, _fmt(_S._Q4_25["rev"][c]), f"{_S._Q3_GROWTH[c] - 1:+.1%}", f"{_S._FX_Q3[c]:.4f}", f"{_S._Q3_GROWTH[c] / _S._FX_Q3[c] - 1:+.1%}",
+                                   f"{_S._FX_Q4[c]:.4f}", _fmt(_c[c])] for c in ("Norway", "Sweden", "Finland", "Denmark")]
+                            + [["Group", "1 428", "+2.4%", "", "", "", _fmt(_Q4["rev"])]],
+                            source="SATS ASA Q4 2025 report (Q4 2025) and Q3 2026 report (country pages); Yahoo Finance FX (SEK/NOK, EUR/NOK, DKK/NOK averages); case estimate (EST)",
+                            date=D3, left=(0,), note="FX ratio = average NOK per unit in the 2026 period ÷ the same quarter of 2025; Q4 2026 = 1 Oct-2 Dec, held for December (EST)."),
+                       dict(kind="table", wide=True, title="2026E = nine months reported + Q4E, against consensus (NOKm)",
+                            headers=["Line", "9M 2026 reported", "Q4 2026E", "2026E", "Q4 2025", "Consensus Q4 2026E", "Consensus 2026E"],
+                            rows=[["Revenue", "4 249", _fmt(_Q4["rev"]), _fmt(4249 + _Q4["rev"]), "1 428", "1 419", "5 668"],
+                                  ["Personnel expenses", "(1 550)", f"({_fmt(_Q4['pers'])})", f"({_fmt(1550 + _Q4['pers'])})", "(565)", "not available", "not available"],
+                                  ["Other operating expenses", "(916)", f"({_fmt(_Q4['oth'])})", f"({_fmt(916 + _Q4['oth'])})", "(291)", "not available", "not available"],
+                                  ["EBITDA (IFRS 16)", "1 674", _fmt(_Q4["ebitda"]), _fmt(1674 + _Q4["ebitda"]), "534", "540", "2 214"],
+                                  ["Lease cost (IFRS 16 impact; cash 913 in 9M)", "(909)", f"({_fmt(_Q4['lease'])})", f"({_fmt(909 + _Q4['lease'])})", "(310)", "–", "–"],
+                                  ["EBITDA after leases (= before IFRS 16)", "765", _fmt(_Q4["ebitdaal"]), _fmt(765 + _Q4["ebitdaal"]), "224", "246", "1 010"],
+                                  ["Net profit", "435", _fmt(_Q4["np"]), _fmt(435 + _Q4["np"]), "121", "141", "577"]],
+                            source=Q3 + "; SATS ASA Q4 2025 report; consensus published by SATS (Modular Finance, 7 contributors, 19 Nov 2026); case estimate (EST)",
+                            date=D3, left=(0,), note="9M lease cost = EBITDA less the EBITDA before IFRS 16 of the three reported quarters (217 + 313 + 235 = 765), so the model and the quarter "
+                                 "preview carry the same Q4; the company prints 764 for 9M (rounding) and cash lease payments were 913.")],
+             into_model=[("Price/mix and members per club 2026E", f"solved: Norway {_S.FIT26['priceA']:+.1%} / {_S.FIT26['lflA']:+.1%}, Sweden {_S.FIT26['priceB']:+.1%} / "
+                                                                 f"{_S.FIT26['lflB']:+.1%}, Finland & Denmark {_S.FIT26['priceC']:+.1%} / {_S.FIT26['lflC']:+.1%}", "Drivers | b_px, b_lfl"),
+                         ("Fixed-cost inflation 2026E", f"{_S.FIT26['cpi']:+.1%} in reported NOK (solved from the lease payments)", "Drivers | b_cpi"),
+                         ("Variable cost shares (all years)", f"personnel {_S.FIT26['pers_var']:.1%} of revenue (11.2%), other {_S.FIT26['oth_var']:.1%} (8.7%)", "Drivers | b_pers_var, b_oth_var")]),
+        dict(title="From 30 September to the year end: net debt and equity roll from the reported balance sheet",
+             question="Does the forecast balance sheet start where SATS's own balance sheet ends?",
+             text=[f"It does now. Net debt (borrowings incl. accrued interest less cash) was NOK 1 065m on 30 Sep 2026. Q4E free cash flow after leases, capex and "
+                   f"interest is NOK {_fmt(_Q4['fcf'])}m (Q4 2025 operating cash flow of 656 moved by the change in EBITDA); buybacks after 30 September are NOK "
+                   f"{_S.BB_OCT_NOV:.0f}m in October-November (the completed programme) and NOK {_S.BB_DEC:.0f}m in December (EST, the new programme pro rata). "
+                   f"2026E net debt is therefore NOK {_fmt(_S.NIBD26_TARGET)}m and equity NOK {_fmt(1355 + _Q4['np'] - _S.BB_OCT_NOV - _S.BB_DEC)}m.",
+                   "The workbook rolls 2026 from 31 Dec 2025 with full-year flows, so the items it cannot see are entered one by one (Inputs section 7): dividends and "
+                   "buybacks paid in 2026, equity movements outside profit, and the cash outside the model's free cash flow – FX translation of the SEK/EUR borrowings, "
+                   "own shares sold to employees and the gap between the driver-based free cash flow and the cash reported. In the valuation the Q4E cash that the "
+                   f"stub does not value enters the EV bridge (NOK {_S.Q4_CASH_ADJ:.0f}m, EST); without it: {_w('No Q4 2026E cash in the EV bridge (Oct-Nov buybacks only)')}."],
+             exhibits=[dict(kind="waterfall", title="Net debt excl. leases, 30 Sep 2026 → 31 Dec 2026E (NOKm)",
+                            labels=["30 Sep 2026", "Q4E free cash flow", "Buybacks Oct-Nov", "Buybacks Dec (EST)", "31 Dec 2026E"],
+                            values=[1065, -round(_Q4["fcf"]), round(_S.BB_OCT_NOV), round(_S.BB_DEC), round(_S.NIBD26_TARGET)], totals=[0, 4],
+                            source=Q3 + " (balance sheet p13); NewsWeb 687923, 687949; case estimate (EST)", date=D3),
+                       dict(kind="table", title="The first-year items that make the workbook's 2026E land on the reported balance sheet (NOKm)",
+                            headers=["Item", "NOKm", "Source"], rows=_fy_rows,
+                            source=Q3 + "; model_builder/sats_data.py (first-forecast-year bridge)", date=D3, left=(0, 2), wrap=True)],
+             into_model=[("Inputs 7 – first forecast year", f"dividends 271, buybacks {_S.BB_FC1:.0f} (of which {_S.BB_DEC:.0f} after the share count), other equity 109, "
+                                                            f"cash outside FCFF {_S.MARKET['other_cf_fc1']:.1f}, net financial {_S.NETFIN_FC1:.1f}", "Inputs | div_fc1, bb_fc1, other_cf_fc1"),
+                         ("EV bridge – other claims", f"{_S.MARKET['other_adj']:+.1f} = Q4E cash not in the stub {_S.Q4_CASH_ADJ:.1f} − Oct-Nov buybacks {_S.BB_OCT_NOV:.0f}", "Inputs | other_adj"),
+                         ("Leverage target", "1.1x NIBD / EBITDA after leases (the company's 1.1x for four quarters; range 1.0-2.0x)", "Drivers | lev_t")]),
+        dict(title="The cost of capital, rebuilt by the house rules: WACC 8.55%",
+             question="The review of the Europris case found a discount rate picked from the favourable end. Which end is SATS's?",
+             text=["Three inputs changed, in opposite directions. The beta now comes from the four listed fitness-club operators, each regressed on its own home "
+                   "index over five years of monthly returns (n = 61), Blume-adjusted and unlevered at its debt excluding leases: median 0.88, relevered 1.00 – "
+                   "higher than the second edition's 0.81, which took Yahoo betas of four fitness operators and four Nordic retailers. SATS's own beta (0.69, "
+                   "standard error 0.34, R² 6%) is shown and not used.",
+                   "The risk-free rate is Norway's 10-year yield on the valuation date (Norges Bank, 4.217% on 2 Dec 2026) with the three-month average (4.443%) as "
+                   "a sensitivity. The size premium follows ANALYSE.md's table: 0% for equity above NOK 5bn (SATS NOK 8.9bn). The first two editions used 1.0%; "
+                   f"that is not the table, so it moves to a what-if ({_w('Size premium 1.0% (the first and second editions)')}) and the choice is left to the author."],
+             exhibits=[dict(kind="table", wide=True, title="Peer betas – OLS on each home index, 5y monthly to 30 Nov 2026",
+                            headers=["Peer", "Index", "Raw beta (s.e.)", "n", "R²", "D/E ex leases", "Unlevered, Blume", "2y weekly (s.e.)"],
+                            rows=_peer_rows,
+                            source="Yahoo Finance adjusted closes (examples/SATS/data/betas_monthly_2026-11-30.csv); case regressions; D/E: equity-research-engine comps (Yahoo balance sheets)",
+                            date=D3, left=(0, 1), note="Blume = 0.67 × raw + 0.33; unlevered = Blume ÷ (1 + (1 − tax) × D/E). Relevered at the target D/V of 15%: 1.00."),
+                       dict(kind="table", title="The DCF and the target over the cost-of-capital choices (what-if runs)",
+                            headers=["Choice", "DCF per share", "12m target", "Rating"], rows=_wacc_rows,
+                            source="model_builder/whatif_runs_sats.json (Excel, one input at a time)", date=D3, left=(0,))],
+             into_model=[("Risk-free rate", "4.217% (2 Dec 2026); 3-month mean 4.443% as a what-if", "WACC | rf"),
+                         ("Beta", "median unlevered 0.88 of four fitness operators, relevered 1.00", "WACC | bu_med"),
+                         ("Size premium", "0% (ANALYSE.md 1.2); 1.0% as a what-if", "WACC | size")]),
         dict(title="Price against cost: every country lifted revenue per member faster than costs in Q3 2026",
              question="Operating leverage is the thesis. Did the quarter show price running ahead of cost in each country, or only in Norway?",
-             text=["Revenue per member rose 7% currency adjusted in all four countries in Q3 2026 (Norway +7% reported; Sweden, Finland and Denmark +6% currency "
-                   "adjusted and −2% reported on the stronger krone). Country EBITDA before IFRS 16 rose 9% in Norway, 17% in Sweden (+26% currency adjusted), "
-                   "18% in Finland and 86% in Denmark; group EBITDA before IFRS 16 rose from NOK 192m to 235m.",
+             text=["Revenue per member rose 6-7% currency adjusted in all four countries in Q3 2026 (Norway +7% reported; Sweden, Finland and Denmark −2% reported on the "
+                   "stronger krone). Country EBITDA before IFRS 16 rose 9% in Norway, 17% in Sweden, 18% in Finland and 86% in Denmark; group EBITDA before IFRS 16 "
+                   "rose from NOK 192m to 235m.",
                    "The bridge by country shows where the NOK 43m came from: Norway and Sweden NOK 16-17m each, Denmark NOK 8m after the VAT-driven price "
-                   "increase, Finland NOK 3m. Sweden's margin reached 24% (20%), still two thirds of Norway's 30%."],
-             exhibits=[dict(kind="bar", title="Revenue per member by country, Q3 2025 vs Q3 2026 (NOK per month, reported)", x=["Norway", "Sweden", "Finland", "Denmark"],
-                            series=[("Q3 2025", [566, 585, 575, 595]), ("Q3 2026", [607, 575, 566, 585])], source=Q3 + ", country pages", date=Q3D,
-                            note="Reported in NOK; currency adjusted +7% in Norway, +6% in Sweden, Finland and Denmark (company)."),
-                       dict(kind="waterfall", title="EBITDA before IFRS 16, Q3 2025 → Q3 2026 by segment (NOKm)", labels=["Q3 2025", "Norway", "Sweden", "Finland", "Denmark", "Group", "Q3 2026"],
+                   "increase, Finland NOK 3m. Sweden's margin reached 24% (20%), still below Norway's 30%."],
+             exhibits=[dict(kind="waterfall", title="EBITDA before IFRS 16, Q3 2025 → Q3 2026 by segment (NOKm)", labels=["Q3 2025", "Norway", "Sweden", "Finland", "Denmark", "Group", "Q3 2026"],
                             values=[192, 16, 17, 3, 8, -1, 235], totals=[0, 6], source=Q3 + ", note 2 (segment EBITDA before IFRS 16)", date=Q3D),
                        dict(kind="bar", title="Country EBITDA margin before IFRS 16, Q3 2025 vs Q3 2026", x=["Norway", "Sweden", "Finland", "Denmark"],
                             series=[("Q3 2025", [0.296, 0.200, 0.100, 0.062]), ("Q3 2026", [0.299, 0.238, 0.125, 0.116])], unit="%", source=Q3 + ", country pages", date=Q3D),
@@ -238,78 +381,31 @@ CT["report"] = dict(
                             x=["Q4 24", "Q1 25", "Q2 25", "Q3 25", "Q4 25", "Q1 26", "Q2 26", "Q3 26"],
                             series=[("Norway", [165, 180, 222, 172, 184, 198, 248, 187]), ("Sweden", [74, 74, 99, 89, 92, 82, 120, 105]),
                                     ("Finland", [17, 11, 19, 12, 16, 11, 19, 15]), ("Denmark", [12, 12, 14, 9, 26, 22, 16, 16])],
-                            source="SATS ASA interim reports Q4 2025-Q3 2026, country pages", date=Q3D, note="Q2 is the seasonally strongest quarter; Q4 2025 Denmark includes the year-end effects the company notes."),
+                            source="SATS ASA interim reports Q4 2025-Q3 2026, country pages", date=Q3D, note="Q2 is the seasonally strongest quarter."),
                        dict(kind="table", title="Group cost lines, Q3 2026 vs Q3 2025 and nine months (NOKm)", headers=["Line", "Q3 2026", "Q3 2025", "y/y", "9M 2026", "9M 2025", "y/y"],
                             rows=[["Revenue", "1 324", "1 293", "+2% (+7% cc)", "4 249", "4 081", "+4%"], ["Cost of goods sold", "(34)", "(35)", "−3%", "(109)", "(109)", "0%"],
                                   ["Personnel expenses", "(465)", "(461)", "+1%", "(1 550)", "(1 490)", "+4%"], ["Other operating expenses", "(293)", "(295)", "−1%", "(916)", "(908)", "+1%"],
                                   ["Lease payments (instalments + interest)", "(300)", "(311)", "−4%", "(913)", "(932)", "−2%"], ["EBITDA before IFRS 16", "235", "192", "+22%", "764", "647", "+18%"]],
-                            source=Q3 + ", income statement and cash flow statement", date=Q3D, left=(3, 6), wrap=False)],
-             into_model=[("Price/mix growth, Norway 2026E", "7.5% (first edition 5.5%) – ARPM +7% Q3, +6% YTD", "Drivers | priceA"),
-                         ("Fixed-cost inflation 2026E", "1.0% (first edition 1.5%) – opex ex D&A +1.4% reported for 9M", "Drivers | cpi"),
-                         ("Price/mix growth, Sweden and Finland/Denmark 2026E", "unchanged 2.0% / −1.0% (reported ARPM −2% in SEK/EUR/DKK translation)", "Drivers | priceB, priceC")]),
-        dict(title="Utilisation: the member base is flat, so the next step of margin must come from fuller clubs",
-             question="Members fell 0.5% y/y in Q3 2026 while clubs fell 2%. Are the remaining clubs filling up, and where is the headroom?",
-             text=["Members per club rose in every country except Denmark: Norway 2 949 (2 916 a year earlier), Sweden 2 824 (2 695), Finland 2 250 (2 219), "
-                   "Denmark 2 786 (2 929 after the VAT change). The company reports 1.9% more members per square metre and 2% more workouts.",
-                   "The base case keeps like-for-like volume growth at 1.0% in Norway and 1.5% in Sweden for 2026 and lets it fade; the 2026 figures below are "
-                   "the run-rate test of that assumption. The Danish member loss (−4%) is the one segment where the model's 0% for 2026 looks generous."],
-             exhibits=[dict(kind="line", title="Members per club by country (members ÷ clubs at quarter end)", x=["Q4 24", "Q1 25", "Q2 25", "Q3 25", "Q4 25", "Q1 26", "Q2 26", "Q3 26"],
-                            series=[("Norway", [2838, 2932, 2849, 2916, 2875, 2950, 2890, 2949]), ("Sweden", [2611, 2674, 2632, 2695, 2753, 2817, 2761, 2824]),
-                                    ("Finland", [2290, 2290, 2226, 2219, 2219, 2250, 2188, 2250]), ("Denmark", [2828, 2966, 2929, 2929, 2964, 3000, 2821, 2786])],
-                            source="SATS ASA interim reports Q4 2025-Q3 2026, country pages (members and clubs); own division", date=Q3D),
-                       dict(kind="bar", title="Members ('000) and clubs by country, Q3 2026 vs Q3 2025", x=["Norway", "Sweden", "Finland", "Denmark"],
-                            series=[("Members Q3 2025", [347, 256, 71, 82]), ("Members Q3 2026", [345, 257, 72, 78])], source=Q3 + ", country pages", date=Q3D,
-                            note="Clubs: Norway 117 (119), Sweden 91 (95), Finland 32 (32), Denmark 28 (28)."),
-                       dict(kind="line", title="Members by country ('000, quarter end)", x=["Q4 24", "Q1 25", "Q2 25", "Q3 25", "Q4 25", "Q1 26", "Q2 26", "Q3 26"],
-                            series=[("Norway", [332, 346, 339, 347, 345, 351, 341, 345]), ("Sweden", [248, 254, 250, 256, 256, 262, 254, 257]),
-                                    ("Finland", [71, 71, 69, 71, 71, 72, 70, 72]), ("Denmark", [82, 86, 82, 82, 83, 84, 79, 78])],
-                            source="SATS ASA interim reports Q4 2025-Q3 2026, country pages", date=Q3D),
-                       dict(kind="line", title="Revenue per member by country (NOK per month, reported)", x=["Q4 24", "Q1 25", "Q2 25", "Q3 25", "Q4 25", "Q1 26", "Q2 26", "Q3 26"],
-                            series=[("Norway", [589, 622, 609, 566, 607, 653, 652, 607]), ("Sweden", [600, 623, 641, 585, 651, 654, 634, 575]),
-                                    ("Finland", [623, 626, 611, 575, 634, 635, 606, 566]), ("Denmark", [604, 632, 618, 595, 654, 625, 594, 585])],
-                            source="SATS ASA interim reports Q4 2025-Q3 2026, country pages", date=Q3D,
-                            note="Q3 is the seasonally weakest quarter for ARPM (summer freezes); reported NOK, so the 2026 figures for Sweden, Finland and Denmark carry the stronger krone.")],
-             into_model=[("Like-for-like volume growth 2026E", "Norway 1.0%, Sweden 1.5%, Finland & Denmark 0.0% – unchanged; members per club +1% to +5% y/y except Denmark", "Drivers | lflA/B/C"),
-                         ("Net new clubs 2026E", "−1 per segment (3 openings, 6 closures to Q3) – unchanged", "Drivers | netA/B/C")]),
+                            source=Q3 + ", income statement and cash flow statement", date=Q3D, left=(0,))],
+             into_model=[("Price/mix growth 2027E-2033E", "unchanged: Norway 3.5% falling to 2.5%, Sweden 3.0% falling to 2.5%, Finland & Denmark 2.5%", "Drivers | b_px"),
+                         ("Fixed-cost inflation 2027E-2033E", "unchanged: 3.25% in 2027, 3.0% after", "Drivers | b_cpi")]),
         dict(title="Targets against delivery: 90% of the way to the NOK 1.1bn ambition",
-             question="The CMD 2025 set an EBITDA-before-IFRS-16 ambition of NOK 1.1bn, 8-12 openings a year, leverage of 1.5-2.0x (now 1.0-2.0x) and a payout above 50%. Where is each one after Q3 2026?",
-             text=["EBITDA before IFRS 16 has gone from NOK 615m (2023) to 737m (2024), 871m (2025) and 988m in the twelve months to September 2026 – NOK 112m short of the "
-                   "ambition. Consensus has 2026 at 1 010 and 2027 at 1 137; our model has 1 001 and 1 093, i.e. we reach the ambition a year later than the market does.",
-                   "Openings are the one target behind plan: three openings and six closures in nine months of 2026 against a plan of 8-12 openings a year from 2027. The pipeline "
-                   "has moved (18 committed clubs, from 13), which is what the roll-out variant perception on page 2 watches."],
-             exhibits=[dict(kind="bar", title="EBITDA before IFRS 16: delivered against the mid-term ambition (NOKm)", x=["2023", "2024", "2025", "LTM Q3 2026", "2026E cons.", "2027E cons.", "Ambition"],
-                            series=[("EBITDA before IFRS 16", [615, 737, 871, 988, 1010, 1137, 1100])], legend=False,
-                            source="SATS ASA annual and interim reports (2023-2025, LTM); consensus published by SATS (Modular Finance, 28 Oct 2026); CMD 2025 ambition", date="28 Oct 2026",
-                            note="LTM = FY2025 871 + 9M 2026 764 − 9M 2025 647. The ambition has no date; the company says progress 'is expected to unfold gradually'."),
+             question="The CMD 2025 set an EBITDA-before-IFRS-16 ambition of NOK 1.1bn, 8-12 openings a year, leverage of 1.0-2.0x and a payout above 50%. Where is each one?",
+             text=["EBITDA before IFRS 16 has gone from NOK 615m (2023) to 737m (2024), 871m (2025) and 988m in the twelve months to September 2026. Our 2026E is 1 030 "
+                   "and 2027E 1 126 against consensus of 1 010 and 1 138: the ambition is reached in 2027 in both.",
+                   "Openings are the one target behind plan: three openings and six closures in nine months of 2026 against 8-12 openings a year from 2027. Fewer "
+                   "than five openings in 2027 is a kill criterion."],
+             exhibits=[dict(kind="bar", title="EBITDA before IFRS 16: delivered against the mid-term ambition (NOKm)", x=["2023", "2024", "2025", "LTM Q3", "26E ours", "26E cons.", "27E cons.", "Target"],
+                            series=[("EBITDA before IFRS 16", [615, 737, 871, 988, 1030, 1010, 1138, 1100])], legend=False,
+                            source="SATS ASA annual and interim reports (2023-2025, LTM); case model (2026E, EST); consensus published by SATS (Modular Finance, 19 Nov 2026); CMD 2025", date=D3,
+                            note="LTM = FY2025 871 + 9M 2026 764 − 9M 2025 647. Ours = EBITDA after lease payments (cash); the company's APM uses the IFRS 16 impact."),
                        dict(kind="table", title="Company targets against the latest actuals", headers=["Target (source)", "Level", "Latest actual", "Status"],
                             rows=[["EBITDA before IFRS 16 (CMD 2025, Q3 2026 report)", "NOK 1.1bn mid-term", "NOK 988m LTM Q3 2026 (90%)", "on track"],
                                   ["Club openings (CMD 2025)", "8-12 a year from 2027", "3 openings, 6 closures 9M 2026; 18 committed through 2028", "behind, pipeline growing"],
                                   ["Leverage (Q3 2026 report)", "1.0-2.0x net debt / EBITDA before IFRS 16", "1.1x", "at the bottom of the range"],
-                                  ["Distribution (Q3 2026 report)", "≥ 50% of net profit; DPS rising", "NOK 643m vs net profit 435m (148%) in 9M 2026", "above"],
-                                  ["Maintenance capex (CMD 2025)", "~5% of revenue", "NOK 131m on 4 249m (3.1%) in 9M 2026", "below – a Q4 catch-up is usual"]],
-                            source="SATS CMD 2025; " + Q3, date=Q3D, left=(1, 2, 3))],
-             into_model=[("Mid-term ambition in the model", "EBITDA after leases 1 001 (2026E), 1 093 (2027E), 1 178 (2028E) – the ambition is reached in 2027-28", "Model | ebitdaal"),
-                         ("Openings 2027E-2028E", "+7 / +8 net – the lower end of 8-12 less closures", "Drivers | netA/B/C")]),
-        dict(title="Capital returns and the pipeline: NOK 643m returned in nine months, 18 clubs committed",
-             question="Can the company return more than half of net profit and still fund 8-12 openings a year?",
-             text=["Nine months to September 2026: free cash flow NOK 369m before the seasonally strong fourth quarter, buybacks NOK 372m (8.7m shares), "
-                   "dividends NOK 271m, net debt NOK 1 056m and leverage 1.1x. A new club costs NOK 7-8m (CMD 2025) – ten a year is NOK 70-80m, a fifth of free cash flow.",
-                   "The model's buybacks of ~NOK 416m in 2026 and ~NOK 350m a year after that keep leverage at 1.25x; the widened range (1.0-2.0x) makes that the "
-                   "conservative end. The share count falls about 4% a year in the base case."],
-             exhibits=[dict(kind="table", title="Cash generation and distribution, nine months 2026 (NOKm)", headers=["Item", "9M 2026", "9M 2025", "Source"],
-                            rows=[["Net cash flow from operations", "1 428", "1 425", "cash flow statement"], ["Lease instalments and interest", "(913)", "(932)", "cash flow statement"],
-                                  ["Capex", "(145)", "(212)", "cash flow statement"], ["Free cash flow (company APM)", "369", "262", "key figures"],
-                                  ["Share buybacks", "(372)", "(177)", "cash flow statement"], ["Dividends paid", "(271)", "(127)", "cash flow statement"],
-                                  ["Net debt, end of period", "1 056", "1 087", "key figures"], ["Leverage (x)", "1.1", "1.3", "key figures"]],
-                            source=Q3, date=Q3D, left=(3,)),
-                       dict(kind="table", title="Club pipeline and openings", headers=["Item", "Value", "Source"],
-                            rows=[["Clubs at 30 Sep 2026", "268 (274 a year earlier)", Q3], ["Committed openings through 2028", "18 (13 at the Q2 report)", Q3 + ", CEO letter"],
-                                  ["Planned openings from 2027", "8-12 a year", Q3 + ", outlook"], ["Capex per new club", "NOK 7-8m, ~3-year payback", "CMD 2025"],
-                                  ["Model: net new clubs 2027E / 2028E", "+7 / +8 (all segments)", "Drivers | net"]],
-                            source=Q3 + "; SATS CMD 2025; case model", date=Q3D, left=(1, 2))],
-             into_model=[("Leverage target", "1.25x NIBD / EBITDA after leases – unchanged (range widened to 1.0-2.0x)", "Drivers | lev_t"),
-                         ("Payout ratio 2026E-2027E", "50% – unchanged; buybacks take leverage to the target", "Drivers | payout"),
-                         ("Diluted shares", "192.1m + 1.1m matching shares", "Inputs | shares, dilutive")]),
+                                  ["Distribution (Q3 2026 report)", "≥ 50% of net profit; DPS rising", "NOK 643m vs net profit 435m (148%) in 9M 2026", "above"]],
+                            source="SATS CMD 2025; " + Q3, date=Q3D, left=(0, 1, 2, 3))],
+             into_model=[("Openings 2027E-2028E", "+7 / +8 net – the lower end of 8-12 less closures", "Drivers | net")]),
     ],
     competition={
         "Norway": dict(intro="SATS is the premium price leader; Fresh Fitness is its own low-cost flank. EVO (unstaffed, 24/7) is the low-cost challenger in the cities.",
@@ -319,65 +415,86 @@ CT["report"] = dict(
                              ("Actic", "Mid-market", "Norway sold 2025", "n.a.", "n.a.", "Affärsvärlden", "2025")],
                        prices=[("SATS regional", 749), ("SATS one club", 649), ("Fresh Fitness", 349), ("EVO", 349)],
                        price_source="klikk.no price comparison (Aug 2025) and the operators' websites; list prices for a comparable monthly membership",
-                       price_note="List prices are indicative and not like-for-like: tiers, binding periods and start fees differ. Not re-collected for this edition (EST where marked).",
-                       takeaway="The premium is about 2x the low-cost price; Norway's ARPM still rose 7% in Q3 2026, so the premium holds. The kill criterion is group price/mix growth below 1.5%."),
-        "Sweden": dict(intro="The contested market: Nordic Wellness and Fitness24Seven add capacity every year and Sweden's country margin (24%) is two thirds of Norway's.",
+                       price_note="List prices are indicative and not like-for-like: tiers, binding periods and start fees differ. Not re-collected for this edition.",
+                       takeaway="The premium is about 2x the low-cost price; Norway's ARPM still rose 7% in Q3 2026, so the premium holds."),
+        "Sweden": dict(intro="The contested market: Nordic Wellness and Fitness24Seven add capacity every year and Sweden's country margin (24% in Q3) is below Norway's (30%).",
                        rows=[("SATS", "Premium, group training", "91 clubs", "SEK 499-799", "12 months or none", Q3 + "; sats.se", Q3D),
                              ("Nordic Wellness", "Mid / low-cost", "450+ clubs; targets 600 by 2030", "SEK 299-699", "12 months", "nordicwellness.se; Börskollen", "Aug 2025"),
                              ("Fitness24Seven", "Low-cost, 24/7", "280+ clubs (5 countries)", "SEK 199-399", "None", "fitness24seven.com; job postings", "Jul 2026"),
                              ("Actic", "Mid-market", "~100 clubs, shrinking", "n.a.", "n.a.", "Affärsvärlden", "2025")],
                        prices=[("SATS", 699), ("Nordic Wellness", 499), ("Fitness24Seven", 299)],
                        price_source="Börskollen (Aug 2025), subger.com (Mar-Jul 2026), operators' websites", price_note="Indicative list prices, SEK per month; not like-for-like.",
-                       takeaway="We model 2-3% price growth in Sweden against 3-3.5% in Norway and let utilisation (members per club +5% y/y in Q3 2026) do the work."),
+                       takeaway="We model 3% price growth in Sweden in 2027-28 and 2.5% after, and let utilisation (members per club +5% y/y in Q3 2026) do the work."),
         "Finland and Denmark": dict(intro="Small segments (9% and 10% of revenue) with thin margins; Denmark's VAT change of 2026 is the regulatory precedent.",
-                                    rows=[("ELIXIA (SATS)", "Premium", "32 clubs, Finland", "EUR 60-100", "12 months or none", Q3 + "; elixia.fi", Q3D),
+                                    rows=[("ELIXIA (SATS)", "Premium", "32 clubs, Finland; Pirkkala opens 9 Jan 2027", "EUR 60-100", "12 months or none", Q3 + "; elixia.fi; ELIXIA release 24 Nov 2026", D3),
                                           ("SATS Denmark", "Premium", "28 clubs, Greater Copenhagen", "DKK 450-650", "12 months or none", Q3 + "; sats.dk", Q3D),
-                                          ("PureGym / Fitness World", "Low-cost", "#1 in Denmark (c.40 clubs in Copenhagen)", "n.a.", "n.a.", "puregym.dk", "2025"),
+                                          ("PureGym / Fitness World", "Low-cost", "#1 in Denmark", "n.a.", "n.a.", "puregym.dk", "2025"),
                                           ("Fitness24Seven, Fressi", "Low-cost / mid", "largest chains in Finland", "n.a.", "n.a.", "operators' websites", "2025")],
-                                    takeaway="Both countries earn 12% country margins; the model keeps price/mix at −1% in 2026 (Danish VAT) and 2.5% after."),
+                                    takeaway="Both countries earn 11-13% country margins (9M 2026); the model keeps price/mix at 2.5% a year from 2027."),
     },
     macro=dict(columns=["Norway", "Sweden"],
-               rows=[("Policy rate", "4.50% (Oct 2026)", "1.75% (Sep 2026)", "Norges Bank; Riksbank", "Oct 2026"),
+               rows=[("Policy rate", "4.50% (Oct 2026)", "1.75% (Sep 2026)", "Norges Bank; Riksbank (not re-read for this edition)", "Oct 2026"),
                      ("CPI 2026E / 2027E", "3.3% / 2.6%", "1.5% / 2.1% (KPIF)", "Norges Bank MPR 3/26; Riksbank MPR Sep 2026", "Sep 2026"),
                      ("Wage growth 2026E / 2027E", "4.4% / 4.0%", "3.5% / 3.4%", "Norges Bank MPR 3/26; Konjunkturinstitutet", "Sep 2026"),
-                     ("10-year government bond", "4.71% (7 Oct 2026)", "–", "Oslo Børs", "7 Oct 2026"),
-                     ("SATS ARPM growth, Q3 2026 (currency adjusted)", "+7%", "+6%", Q3, Q3D),
-                     ("SATS country EBITDA margin, Q3 2026", "30%", "24%", Q3, Q3D)],
+                     ("10-year government bond", "4.217% (2 Dec 2026); 3m mean 4.443%", "–", "Norges Bank (GOVT_GENERIC_RATES)", "2 Dec 2026"),
+                     ("NOK per SEK / EUR, Q4 to date vs Q4 2025", "SEK −11%, EUR −10%", "–", "Yahoo Finance FX", "2 Dec 2026"),
+                     ("SATS ARPM growth, Q3 2026 (currency adjusted)", "+7%", "+6%", Q3, Q3D)],
                bullets=["**Wages → personnel costs (37% of revenue):** Norwegian wage growth of 4.4%/4.0% on ~60% of the fixed base is why fixed-cost inflation is 3.25% in 2027 and 3.0% after.",
-                        "**CPI → rent:** leases are CPI-indexed; Norwegian CPI 2.6% in 2027 is the rent line. Nine-month lease payments fell 2% on the stronger krone and fewer clubs.",
-                        "**Policy rate and bond yield → discount rate:** risk-free 4.71% keeps the WACC at 9.1%; a 1pp lower WACC is worth about NOK 5 per share (sensitivity table).",
-                        "**FX:** a stronger NOK cuts reported Swedish, Finnish and Danish revenue and costs alike (−5pp on Q3 revenue growth); the model is in reported NOK."]),
-    sources=[("SATS ASA interim reports Q4 2019-Q3 2026 (satsgroup.com / MFN)", "History, quarterly series, balance sheet, shares, KPIs, targets, pipeline", "27 Oct 2026 (Q3 2026)"),
-             ("SATS ASA Capital Markets Day 2025", "Mid-term ambition, openings, capex per club, payback, leverage and distribution policy", "2025"),
-             ("Consensus published by SATS (Modular Finance, 7 contributors)", "Revenue, EBITDA, EBITDA before IFRS 16, net profit, members for Q4 2026E-2027E; mean target price", "28 Oct 2026"),
-             ("Yahoo Finance via yfinance", "Daily closes for SATS.OL and OSEBX.OL, EPS consensus (5 analysts), recommendation split, peer multiples (23 Sep 2026)", "2 Nov 2026"),
-             ("SATS financial calendar as published on MFN", "Next events (Q4 2026 report 9 Feb 2027, AGM 13 Apr 2027)", "27 Oct 2026"),
+                        "**The krone → reported NOK:** ~53% of revenue and costs are in SEK, EUR and DKK. The model is in reported NOK, so 2026E carries the stronger krone in revenue and cost alike (fixed-cost inflation −2.6% reported).",
+                        "**Bond yield → discount rate:** the 10-year yield fell from 4.71% (7 Oct) to 4.22% (2 Dec); with the size premium at the house table's 0% the WACC is 8.55%.",
+                        "**CPI → rent:** leases are CPI-indexed; nine-month lease payments fell 2% on the stronger krone and fewer clubs."]),
+    sources=[("SATS ASA interim reports Q4 2019-Q3 2026 (satsgroup.com / MFN)", "History, 9M 2026, balance sheet 30 Sep 2026, shares, KPIs, targets, pipeline; Q4 2025 for the Q4E build", "27 Oct 2026 (Q3 2026)"),
+             ("Oslo Børs NewsWeb (SATS announcements 28 Oct-3 Dec 2026)", "Buyback completed (687923), new NOK 300m programme (687949), status (687182), insider sales (685734, 685830, 686231)", "1 Dec 2026"),
+             ("SATS ASA Capital Markets Day 2025", "Mid-term ambition, openings, capex per club, payback", "2025"),
+             ("Consensus published by SATS (Modular Finance, 7 contributors)", "Revenue, EBITDA, EBITDA before IFRS 16, net profit, members for Q4 2026E-2027E; mean target price", "19 Nov 2026 (read 3 Dec)"),
+             ("Yahoo Finance via yfinance", "SATS and index closes, peer closes for the betas, FX, EPS consensus (5 analysts), recommendation split", "3 Dec 2026"),
+             ("equity-research-engine comps run (Yahoo Finance data)", "Peer market caps, EVs and lease-adjusted multiples, D/E ex leases", "3 Dec 2026"),
+             ("Norges Bank", "10-year government bond yield 4.217% (2 Dec 2026) and the 3-month mean", "2 Dec 2026"),
+             ("SATS financial calendar (satsgroup.com)", "Q4 2026 report 9 Feb 2027, annual report 18 Mar, AGM 13 Apr 2027", "3 Dec 2026"),
+             ("ELIXIA press release (mynewsdesk)", "ELIXIA Pirkkala opens 9 Jan 2027; Linnainmaa expansion", "24 Nov 2026"),
              ("Norges Bank MPR 3/26, Riksbank MPR Sep 2026, Konjunkturinstitutet", "Policy rates, CPI and wage forecasts", "Sep-Oct 2026"),
-             ("Oslo Børs", "10-year government bond yield (risk-free rate)", "7 Oct 2026"),
-             ("PwC/NFF Risikopremien 2025", "Market risk premium, size premium, long-term growth", "2025"),
+             ("PwC/NFF Risikopremien 2025; ANALYSE.md 1.2", "Market risk premium, size premium table, long-term growth", "2025"),
              ("Operators' websites; klikk.no, Börskollen, subger.com price comparisons; Affärsvärlden", "Competitor clubs and indicative prices (first-edition observations)", "Aug 2025-Jul 2026"),
-             ("Case model (Equity Research Toolkit workbook, model_builder/sats_data.py)", "Every estimate, scenario, sensitivity and valuation figure", "2 Nov 2026")],
-    revision_notes=["Norway price/mix 2026E raised to 7.5% from 5.5%: ARPM +7% in Q3 and +6% for nine months, nine-month Norwegian revenue +8%.",
-                    "Fixed-cost inflation 2026E cut to 1.0% from 1.5%: opex ex D&A +1.4% reported for nine months on six fewer clubs and a stronger krone; lease payments −2%.",
-                    "Market data: price NOK 43.95 (30 Oct 2026 close), balance sheet 30 Sep 2026, 192.1m shares; consensus from the company's published table (28 Oct 2026).",
-                    "No change to 2027-2033 drivers, scenarios, WACC or terminal assumptions."],
-    reverse_text=["The implied final-year margin sits between the 11.7% earned in 2025 and our 15.1%: the price pays for part of the operating leverage, not for the roll-out.",
-                  "Solved on growth instead, the price implies a revenue CAGR half a point below ours with the same cost base.",
+             ("Case model (examples/SATS/SATS_ASA_DCF_Model.xlsx, model_builder/sats_data.py)", "Every estimate, scenario, sensitivity and valuation figure", D3)],
+    revision_notes=["2026E = nine months reported + Q4E (one Q4 number): revenue 5 683 (5 714), EBITDA after leases 1 030 (1 001), EPS 3.05 (3.11 – the share count and the buybacks moved).",
+                    "Variable personnel and other-opex shares re-based to 2026E (12.6% and 8.8% of revenue from 11.2% and 8.7%) for every year; fixed-cost inflation 2026E −2.6% in reported NOK (lease cost on the company's APM basis).",
+                    "Year-end 2026 clubs 268 (270): no opening or closure announced for Q4; 2027-2033 openings unchanged.",
+                    "Cost of capital: rf 4.217% (4.71%), beta from four fitness operators on home indices (relevered 1.00 vs 0.81), size premium 0% (1.0%): WACC 8.55% (9.06%).",
+                    "Market data: price NOK 46.45 (2 Dec 2026 close), 190.9m shares (192.1m), consensus of 19 Nov 2026, peers of 3 Dec 2026; leverage target 1.1x (1.25x)."],
+    reverse_text=["The price implies a final-year EBIT margin before IFRS 16 of 12.6% – below the 14.3% of 2026E (nine months reported) and close to 2025's 11.7%. "
+                  "Our 16.5% is the operating-leverage view; the gap is 3.9 points.",
+                  "Solved on the discount rate instead, the price implies a WACC of 10.6% against our 8.55%.",
                   "The gate asks for a 1pp gap on at least one driver and 10% between DCF and price; both are met (valuation page)."],
-    data_map=[("Largest shareholders", "Not collected", "satsgroup.com loads the table dynamically; the 2025 annual report's top-20 list was not retrieved for this edition"),
+    data_map=[("Largest shareholders", "Not collected", "satsgroup.com loads the table dynamically; the 2025 annual report's top-20 list was not retrieved"),
               ("Quarterly history by segment, Q4 2024-Q3 2026", "Collected", "interim reports (key figures, note 2, country pages)"),
-              ("Consensus by line (revenue, EBITDA, EBITDA before IFRS 16, net profit, members; Q4 2026E, 2026E, 2027E)", "Have", "published by SATS (Modular Finance, 7 contributors, 28 Oct 2026)"),
-              ("Consensus EBIT, EPS, DPS by year", "Partly", "EPS from Yahoo Finance (5 analysts); EBIT and DPS not published"),
+              ("Q4 2026E by country and cost line", "Built", "Q4 2025 × Q3 2026 local growth × FX (first deep dive), EST"),
+              ("Consensus by line (revenue, EBITDA, EBITDA before IFRS 16, net profit, members; Q4 2026E, 2026E, 2027E)", "Have", "published by SATS (Modular Finance, 7 contributors, 19 Nov 2026)"),
+              ("Peer betas on home indices with standard errors", "Collected", "own regressions on Yahoo adjusted closes (data/betas_monthly_2026-11-30.csv)"),
               ("Price study (list prices over time, competitor screen)", "Not re-collected", "the first-edition observations (Aug 2025-Jul 2026) are reused with their dates"),
               ("Forward P/E history on consensus", "Missing", "Bloomberg/FactSet; replaced by trailing multiples on year-end prices")],
-    flips=["Price/mix 1pp a year lower than the base case takes the DCF to NOK 35 and the rating to SELL (target 41); 0.5pp lower gives NOK 45 and a BUY at a target of 50 (what-if runs).",
-           "Margins reverting to the last three years' mean (stress #4) gives NOK 31 – a SELL at a target of 33.",
-           "RONIC equal to the WACC in the terminal value gives NOK 48 (removes NOK 6 per share); a WACC one point higher gives NOK 47 – the rating survives both.",
-           "The personnel ratio staying at the 2025 level (no operating leverage on wages) gives NOK 47.",
-           "The bear case – price growth capped near 2% by low-cost competition while wages grow 4% – is NOK 31 today and NOK 38 in twelve months (SELL)."],
+    flips=[f"Size premium 1.0% as in the first two editions: {_w('Size premium 1.0% (the first and second editions)')}; with the 3-month risk-free rate as well: "
+           f"{_w('Risk-free 3-month average and size premium 1.0%')}. SATS's own beta instead of the peers': {_w(_OWNB)}.",
+           f"Price/mix 1pp a year lower from 2027: {_w('Price/mix -1pp a year from 2027')} – the rating sits on the BUY line (a BUY needs a target of about 51.5). "
+           f"Members per club 1pp a year lower: {_w('Like-for-like volume -1pp a year from 2027')}.",
+           f"Price/mix 0.5pp lower and cost inflation 0.5pp higher from 2027: {_w('Price/mix -0.5pp and cost inflation +0.5pp from 2027')}.",
+           f"No operating leverage (all costs variable): {_w('All costs variable (no operating leverage)')}; the personnel ratio held at 2026E: "
+           f"{_w('Personnel ratio stays at the 2026E level (all personnel costs variable)')}.",
+           f"Margins at the last three years' mean (stress #4): {_S4}. RONIC = WACC: {_w('RONIC = WACC (growth creates no value in the TV)')}; "
+           f"WACC +1pp: {_w('WACC +1pp')}; no new clubs from 2027: {_w('No new clubs from 2027 (net openings = 0)')}.",
+           f"The variable cost shares at the second edition's from 2027 (the re-basing undone): {_w(_VCS)}."],
     unknowns=["Churn by membership tier and the share of members with group training – the company gives growth rates, not levels.",
-              "Rent indexation terms and lease maturities per country beyond the aggregate lease liability.",
-              "The October 2026 buyback volume and the next programme's size (first visible in the Q4 report).",
-              "How much of the 7% currency-adjusted ARPM growth is list price and how much is mix (tiers, add-ons) – the price tracker was not updated for this edition.",
+              "How the krone moves in December and Q1 2027: Q4E holds the 1 Oct-2 Dec average; each 1% on SEK/EUR/DKK is ~NOK 8m of quarterly revenue (Q4E foreign revenue NOK 757m).",
+              "The size of December's buybacks under the new programme (EST NOK 65m) and whether the programme is used in full by April 2027.",
+              "Why the Chief People & Operation Officer sold 738k shares in November (the notices give no reason).",
+              "How much of the 6-7% currency-adjusted ARPM growth is list price and how much is mix (tiers, add-ons) – the price tracker was not updated.",
               "Peer unit economics on a consistent basis (members, revenue per member, cost per club) – available to the sell side through Visible Alpha."],
+    whatif_cited=_CITED,
+    peer_value_table=True,
+    valuation_exhibits=[
+        dict(kind="table", title="DCF bridge, second edition (2 Nov) → third edition (3 Dec): each change measured, cumulative",
+             headers=["Step", "DCF per share", "Change", "WACC", "Ke"], rows=_brow,
+             source="Python replica of the workbook DCF (verify_dcf.py functions) run on the second- and third-edition data modules; examples/SATS/data/bridge_2026-12-03.json",
+             date=D3, left=(0,), note=f"The 2026E step books 9M + Q4E with the 2027-33 cost shares of the second edition; the next step re-bases those shares, so read the two together "
+                                      f"({_s26:+.2f}). The end point equals the Excel DCF (verify_dcf.py: Python = Excel)."),
+    ],
 )

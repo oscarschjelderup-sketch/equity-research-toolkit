@@ -466,3 +466,43 @@ file per new case) passes on the merged branch.
   `ENGINE['adj_from']` (Norwegian) all keep the first forecast year at nine months reported plus Q4E in every
   scenario. The merge put them behind `mb_inputs.scen_from()`: `ENGINE['scen_from']` is the name to use, the other
   two are aliases so the three cases build unchanged.
+
+## 2026-12-03 – SATS third edition: nine months booked, the balance sheet rolled from 30 September, the cost of capital by the house rules
+
+The second edition (2 Nov 2026: price 43.95, DCF 54.4, target 58, BUY) predates the lessons of the four reviewed cases. This edition
+applies them to SATS and lets the numbers land (branch `case-sats-3`).
+
+- **Result.** Price NOK 46.45 (2 Dec 2026 close), DCF 54.4 → **63.2**, peer value 60.5, target 58 → **67**, **BUY** by the house rule
+  (expected total return 48 % vs Ke 9.2 %). Bear / base / bull 12-month values 49 / 67 / 85 (DCF 41.5 / 63.2 / 85.0; 25/50/25 %). The price
+  implies a 2033 EBIT margin before IFRS 16 of 12.6 % against ours 16.5 % (2026E 14.3 %, 2025 11.7 %), or a WACC of 10.6 %. Gate passed in
+  full (Checks, verify_dcf Python = Excel 63.164, audit no FAIL/FLAG with C1, C2, C4 PASS, case gate, base rates, what-if C3, stress).
+- **Bridge, measured** (verify_dcf replica, cumulative; `examples/SATS/data/bridge_2026-12-03.json`): valuation date +0.21; shares after
+  the Oct-Nov buybacks and their cash +0.06; 2026E = 9M + Q4E with the variable cost shares re-based +2.27 (+8.24 for the 2026 drivers alone,
+  −5.97 for re-basing 2027-33 – read together); Q4E cash in the EV bridge +1.23; home-index fitness betas −6.64; rf 4.71 % → 4.217 % +3.69;
+  size premium 1.0 % → 0 % +7.92. Cash flows +3.8, cost of capital +5.0. At the second edition's WACC the new cash flows give 58.2.
+- **2026E = 9M reported + one Q4E**, built per country (Q4 2025 × Q3 2026 local growth × the further NOK strengthening, Oct 1-Dec 2 FX) and per
+  cost line; the location engine's 2026 drivers are solved in `sats_data._fit_2026()`. The 9M lease cost and owned D&A are taken on the
+  company's APM basis (derived from the quarterly EBITDA/EBIT before IFRS 16) so the model, the quarter preview and the text carry the same Q4
+  (revenue 1 434, EBITDA after leases 265, net profit 147). One fixed-cost inflation must fit the lease line, so the variable personnel share
+  is re-based to 12.6 % of revenue for every year (11.2 % before) – a judgement listed for the author; the 11.2 % run is a what-if (69.6).
+- **The balance sheet rolls from 30 Sep 2026 with no free plug:** 2026E net debt 898 = 1 065 − Q4E cash 285 + buybacks 53 (Oct-Nov) + 65
+  (December, EST); equity 1 384 = 1 355 + 147 − 118. Inputs 7 carries the items one by one; the one derived line (+76.7) is the gap between
+  the driver-based free cash flow and the cash reported for 9M + Q4E. The Q4E cash the stub does not value is in the EV bridge (EST, +236 less
+  the Oct-Nov buybacks 53).
+- **Cost of capital:** beta = median of the four listed fitness operators regressed on their home indices (5y monthly, n = 61, standard
+  errors shown; Blume; unlevered ex leases) 0.88 → relevered 1.00; SATS's own 0.69 (s.e. 0.34, R² 6 %) shown, not used; rf = Norway 10y on the
+  valuation date (4.217 %), 3-month mean 4.443 % as a what-if; **size premium 0 % as ANALYSE.md 1.2's table gives above NOK 5bn** – the first
+  two editions' 1.0 % was not the table; it is a what-if (55.2 / TP 61 BUY; with the 3-month rf 53.5 / 60 BUY). WACC 8.55 % (9.06 %).
+- **Other rules applied:** `ENGINE['scen_from'] = 1`; the what-if file is written from `WHATIF_RUNS` in the data module (27 runs; the 15 the
+  text cites exist; runs that change nothing were dropped); kill criteria dated with their latest observation and none breached (KILL 7th
+  element, KILL_TEXT, KILL_OBS); peer value reproduced step by step in the report; one bear and one bull value (49 / 85); page 1 states
+  where we differ from consensus (near term we do not: ±1 %; the long-run margin) and that the upside is mostly earnings, ~a third discount rate.
+  Historical multiples stay on each year's own year-end share count (EPS 2025 2.39 on year-end shares vs 2.35 reported on the weighted count).
+- **Template changes (opt-in, backwards compatible; the other cases' workbooks unchanged, maps regenerated with keys added only):**
+  (1) `MARKET['div_fc1']`, `['bb_fc1']`, `['bb_fc1_after']` – Inputs 7 items for distributions already paid in the first forecast year
+  (`mb_inputs`, `mb_model`: dividends, buybacks and the first-year share count); (2) `Comps|iv_*` cells in the map (`mb_val`) and an opt-in
+  `report['peer_value_table']` exhibit that rebuilds the peer value (`rb_sections`); (3) `MARKET['cons_tp_source']` for the front-page
+  consensus-target label; (4) the own-history chart's last label "Now (fwd)" → "Fwd" (it ran into the last year's label).
+- **Left to the author:** the size premium (house table 0 % vs the case's earlier 1.0 %), the personnel re-basing, the December buyback EST,
+  whether to log a new view. Nothing was written to the research book or the judgement log; the builder published the report to the
+  dashboard home (`cases/reports_pdf/SATS/`).

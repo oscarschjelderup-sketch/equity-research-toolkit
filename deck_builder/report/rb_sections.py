@@ -138,7 +138,7 @@ def front_page(r, prev):
                ("Share price", nok(H["price"], 2)),
                ("Target price (previous)", f"{nok(H['tp'])} ({nok(prev_tp) if prev_tp else 'first report'})"),
                ("Upside / expected total return", f"{pct(H['tp_up'], 0)} / {pct(H['tp_tr'], 0)}"),
-               ("Consensus target (Yahoo, mean)", nok(H["cons_tp"], 1) if isnum(H["cons_tp"]) else NA),
+               (f"Consensus target ({r.market().get('cons_tp_source', 'Yahoo')}, mean)", nok(H["cons_tp"], 1) if isnum(H["cons_tp"]) else NA),
                ("Next event", f"{esc(nxt[1])} – {fmt_date(nxt[0])}" if nxt else "<span class='na'>not collected</span>")])
     y0 = r.last_act
     lev = r.val("lev", y0, "Analysis")
@@ -832,7 +832,7 @@ def valuation(r):
     sh_h = r.row("shares", hy, "Hist")
     pe_h = [(pz / e) if (isnum(pz) and isnum(e) and e > 0) else None for pz, e in zip(px_ye, eps_h)]
     evx_h = [((pz * s + n) / eb) if all(isnum(v) for v in (pz, s, n, eb)) and eb > 0 else None for pz, s, n, eb in zip(px_ye, sh_h, nibd_h, ebitdaal_h)]
-    labels = [str(y) for y in hy] + ["Now (fwd)"]
+    labels = [str(y) for y in hy] + ["Fwd"]               # short: "Now (fwd)" ran into the last year's label (SATS, 3 Dec 2026)
     pe_now = H["price"] / r.val("eps", r.first_fc) if isnum(r.val("eps", r.first_fc)) and r.val("eps", r.first_fc) > 0 else None
     ev_now = (H["ev"]) / r.val("ebitdaal", r.first_fc) if isnum(r.val("ebitdaal", r.first_fc)) else None
     pe_vals = [v for v in pe_h if v is not None and v < 60]
