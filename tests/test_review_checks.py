@@ -34,7 +34,7 @@ def _cell(xlsx, cmap, key):
     return openpyxl.load_workbook(xlsx, data_only=True)[key.split("|")[0]][cells[key]].value
 
 
-@pytest.mark.parametrize("xlsx, cmap", [(EXAMPLE_XLSX, "model_map.json"), (SATS_XLSX, "model_map_sats.json")])
+@pytest.mark.parametrize("xlsx, cmap", [(EXAMPLE_XLSX, "model_map.json")])
 def test_new_inputs_default_to_the_old_behaviour(xlsx, cmap):
     """Older cases: every first-year item is zero, COGS stays a share of revenue and there are no scenario-path rows."""
     for k in NEW_INPUTS:
@@ -42,6 +42,22 @@ def test_new_inputs_default_to_the_old_behaviour(xlsx, cmap):
     assert _cell(xlsx, cmap, "Inputs|cogs_mode") == 1
     rows = json.loads((MB / cmap).read_text(encoding="utf8"))["rows"]
     assert not any(k.startswith("Drivers|sp_") for k in rows)
+
+
+def test_sats_third_edition_rolls_2026e_from_the_reported_balance_sheet():
+    """SATS (3 Dec 2026): 2026E = 9M reported + Q4E, the first-year items and distributions come from the data module, and the
+    workbook's 2026E equity and net debt equal 30 Sep 2026 plus the Q4E items (DECISIONS.md 2026-12-03)."""
+    sats = _import("sats_data", MB)
+    for k in NEW_INPUTS + ("div_fc1", "bb_fc1", "bb_fc1_after", "other_adj"):
+        assert _cell(SATS_XLSX, "model_map_sats.json", f"Inputs|{k}") == pytest.approx(sats.MARKET.get(k, 0.0)), k
+    rows = json.loads((MB / "model_map_sats.json").read_text(encoding="utf8"))["rows"]
+    model = openpyxl.load_workbook(SATS_XLSX, data_only=True)["Model"]
+    v = lambda key: model[f"L{rows['Model|' + key]}"].value   # noqa: E731
+    assert v("is_rev") == pytest.approx(sats.YTD["rev"] + sats.Q4E["rev"], abs=0.01)
+    assert v("ebitda") == pytest.approx(sats.YTD["ebitda"] + sats.Q4E["ebitda"], abs=0.01)
+    assert v("np_sh") == pytest.approx(sats.YTD["np_sh"] + sats.Q4E["np"], abs=0.05)
+    assert v("nibd") == pytest.approx(sats.NIBD26_TARGET, abs=0.05)
+    assert v("equity") == pytest.approx(sats.MARKET["equity_q"] + sats.Q4E["np"] - sats.BB_OCT_NOV - sats.BB_DEC, abs=0.1)
 
 
 def test_elkem_uses_paths_unit_costs_and_first_year_items(tmp_path):

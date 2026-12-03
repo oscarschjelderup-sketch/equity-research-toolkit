@@ -163,6 +163,16 @@ def _inputs_spec():
     if "shares_issue_ye1" in M:
         s.item("shares_issue_ye1", "Shares issued at the end of the first forecast year (in diluted shares, not in that year's EPS)", M["shares_issue_ye1"],
                fmt=F_NUM1, unit="m", note="Included in the diluted share count for the valuation; EPS of the first forecast year uses the shares before the issue")
+    # optional (SATS third edition, 3 Dec 2026): distributions already paid or committed in the first forecast year, so the forecast balance
+    # sheet rolls from the reported one instead of from the leverage-target buyback formula and last year's DPS
+    if "div_fc1" in M:
+        s.item("div_fc1", "Dividends paid in the first forecast year (reported to date + the rest of the year)", M["div_fc1"], fmt=F_NUM, unit="NOKm",
+               note="Replaces last year's DPS x shares in the first forecast year (semi-annual dividends)")
+    if "bb_fc1" in M:
+        s.item("bb_fc1", "Share buybacks in the first forecast year (reported to date + the rest of the year)", M["bb_fc1"], fmt=F_NUM, unit="NOKm",
+               note="Replaces the leverage-target buyback in the first forecast year only")
+        s.item("bb_fc1_after", "– of which after the share-count date (reduces the first forecast year's shares)", M.get("bb_fc1_after", 0.0), fmt=F_NUM,
+               unit="NOKm", note="Buybacks before the share-count date are already in the share count on this sheet")
     for _sg, (_i, _v) in (M.get("seg_entry") or {}).items():
         s.item(f"seg_entry_{_sg}", f"Segment {_sg.upper()}: revenue in its first consolidated year (forecast year {_i + 1})", _v, fmt=F_NUM, unit="NOKm",
                note="Segment mode: a segment with no revenue before enters at this value; later years grow with its volume and price/mix drivers")

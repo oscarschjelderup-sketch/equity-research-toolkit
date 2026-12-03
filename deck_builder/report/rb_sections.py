@@ -798,6 +798,22 @@ def valuation(r):
                                   else f"Implied value per share by peer group – {r.ylabel(yr)} metrics on the group's NTM multiples"),
                                  table(["Group", "Multiple", "n", "Min", "Median", "Max", "Value @ min", "Value @ median", "Value @ max"], trows, left=(1,)),
                                  "Case model; peer multiples from Yahoo Finance (data module)", _src_date(r)))
+    if peers and r.rep.get("peer_value_table") and r.c("Comps", "iv_pe_med") is not None:   # opt-in: the peer leg rebuilt from the Comps sheet
+        lab = {"evs": "EV / Sales", "evebitda": "EV / EBITDA after leases", "evebit": "EV / EBIT adj.", "pe": "P / E"}
+        yr_ = r.first_fc + int(r.c("Inputs", "peer_year", 2)) - 1
+        br_ = r.c("Comps", "bridge")
+        vrows = []
+        for k_ in ("evs", "evebitda", "evebit", "pe"):
+            inc = r.c("Comps", f"iv_{k_}_inc")
+            vrows.append([esc(lab[k_]), esc(r.ylabel(yr_)), num(r.c("Comps", f"iv_{k_}_metric"), 2 if k_ == "pe" else 0),
+                          mult(r.c("Comps", f"iv_{k_}_med"), 2 if k_ == "evs" else 1), "–" if k_ == "pe" else num(br_),
+                          nok(r.c("Comps", f"iv_{k_}_val"), 1), "yes" if inc else "no"])
+        vrows.append([f"<b>Peer value per share (average of the included rows)</b>", "", "", "", "", f"<b>{nok(H['peer_val'], 1)}</b>", ""])
+        parts.append(exhibit(f"Peer value of {nok(H['peer_val'], 1)} – each step as on the Comps sheet (median of all {len(peers)} peers' NTM multiples on our {r.ylabel(yr_)} metric)",
+                             table(["Multiple", "Year", "Our metric (NOKm / NOK)", "Peer median (x)", "Net debt and other claims (NOKm)", "Value per share", "Included"], vrows, left=(1,)),
+                             "Case model (Comps sheet); peer multiples in the table above", _src_date(r),
+                             note=f"Value = (metric × median + claims) ÷ {num(H['shares_dil'], 1)}m diluted shares; P/E = EPS × median. "
+                                  "EV/Sales is shown and not included (margins differ too much across the set)."))
     if peers:
         brows = []
         for pz in peers:

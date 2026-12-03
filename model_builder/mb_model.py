@@ -192,7 +192,8 @@ def _model_spec():
     _iss = "shares_issue_ye1" in ex.MARKET
     sh_fc = lambda c, p, i: ((f"={I('shares_dil')}" + (f"-{I('shares_issue_ye1')}" if _iss else "") if i == 0
                               else f"={p}{ROWS[('Model', 'shares')]}" + (f"+{I('shares_issue_ye1')}" if (_iss and i == 1) else ""))
-                             + f"+{c}{ROWS[('Model', 'buyback')]}/{c}{ROWS[('Model', 'bb_price')]}")
+                             + (f"-{I('bb_fc1_after')}/{c}{ROWS[('Model', 'bb_price')]}" if (i == 0 and "bb_fc1" in ex.MARKET)
+                                else f"+{c}{ROWS[('Model', 'buyback')]}/{c}{ROWS[('Model', 'bb_price')]}"))
     t.row("shares", "Diluted shares", "m", fmt=F_NUM1, hist=HL("shares"), fc=sh_fc, note="Reduced by buybacks (section 4)")
     t.row("eps", "EPS", "NOK", fmt=F_NOK, bold=True, hist=m("{np_sh}/{shares}"), fc=m("{np_sh}/{shares}"))
     t.row("g_eps", "EPS growth", "%", fmt=F_PCT, italic=True, hist_from=1,
@@ -237,7 +238,8 @@ def _model_spec():
     t.blank()
     # ------------------------------------------------------------------ 4
     t.section("4. Financing and balance sheet roll-forward")
-    t.row("div_paid", "Dividends paid", "NOKm", hist=HL("div_paid"), fc=m("-[dps]*[shares]"),
+    t.row("div_paid", "Dividends paid", "NOKm", hist=HL("div_paid"),
+          fc=lambda c, p, i, f_=m("-[dps]*[shares]"): f"=-{I('div_fc1')}" if (i == 0 and "div_fc1" in ex.MARKET) else f_(c, p, i),
           note="Dividend for year t-1 is paid in year t")
     t.row("nibd_pre", "NIBD before buybacks", "NOKm", italic=True, indent=1,
           fc=lambda c, p, i, f_=m("[nibd]-({fcff}+{netfin}+{special})-{div_paid}" if ex.ENGINE.get("tax_base") == "ebit"
@@ -247,7 +249,8 @@ def _model_spec():
     t.row("bb_price", "Assumed buyback price", "NOK", fmt=F_NOK, italic=True, indent=1,
           fc=lambda c, p, i: f"={I('price')}*(1+{DR('bb_g')})^{i + 1}", note="Current share price grown at the rate on Drivers E")
     t.row("buyback", "Share buybacks", "NOKm", indent=1,
-          fc=m(f"IF({DR('bb_on')}=1,-MAX(0,{DR('lev_t')}*{{ebitdaal}}-{{nibd_pre}}),0)"),
+          fc=lambda c, p, i, f_=m(f"IF({DR('bb_on')}=1,-MAX(0,{DR('lev_t')}*{{ebitdaal}}-{{nibd_pre}}),0)"):
+          (f"=-{I('bb_fc1')}" if (i == 0 and "bb_fc1" in ex.MARKET) else f_(c, p, i)),
           note="Cash above the target leverage (Drivers E) is returned when the switch is on")
     t.row("nibd", "Net interest-bearing debt excl. leases", "NOKm", key_row=True, hist=HL("nibd"),
           fc=m("{nibd_pre}-{buyback}"), note="NIBD before buybacks plus cash used for buybacks")
