@@ -96,6 +96,8 @@ def forecast(mode, dm=0.0, dg=0.0):
         pers_fix *= (1 + cpi) * (1 + fix_real)
         oth_fix *= (1 + cpi) * (1 + fix_real)
         lease = lease * (1 + cpi) * (1 + grow) if mode == 2 else R * B["lease"][i]
+        if i == 0 and "lease_fc1" in M:
+            lease = M["lease_fc1"]                                      # Inputs 7: the first forecast year's rent, partly reported
         if cmode == 2:
             unit = {s: u * (1 + (B.get("ucost") or [0.0] * 8)[i]) for s, u in unit.items()}
             cogs_ = sum(unit[s] * vol[s] for s in SEG) - grant[i]

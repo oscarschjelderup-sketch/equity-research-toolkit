@@ -546,3 +546,57 @@ point by point and implemented with the advisor's decisions.
   fan and line charts keep their labels inside; **`kv()` lets long values wrap** – the disclosures box had pushed the page wider than A4, so Chrome
   printed the whole report shrunk to fit (the reason the SATS reports were ~25 pages). At true size the report is 38 pages and the key-figures
   table moves to page 2 (as in the Europris and Norwegian reports). Other cases with long key-value rows will print at true size when rebuilt.
+
+## 2026-12-03 – A first forecast year that is mostly reported: small template additions from a private case's update
+
+A private case was brought up to date after its Q3 report with 2026E = nine months reported + an explicit Q4. Four things the
+template could not express without a plug, and two layout faults, were fixed generically; every change is opt-in or a layout
+fix, and the committed examples build unchanged (69 tests, three new in `tests/test_partly_reported_year.py`, fictional data only).
+
+- **Rent for the first forecast year from Inputs 7** (`MARKET['lease_fc1']`, `mb_inputs`, `mb_model`, `verify_dcf.py`): in location
+  mode the rent row grows last year's rent with inflation and the openings, so nine months of actual lease payments could only be
+  matched by bending CPI (which also drives the fixed cost base). The first year now reads the reported year to date plus the forecast
+  quarter, and later years grow from that level. Absent the key, the layout and every formula are as before.
+- **C1 against last year's seasonality** (`audit.py`): with `YTD['prior']` (the same months of the last actual year, on the model's
+  basis) the expected rest of the year is the year to date × (last full year / same period last year − 1) instead of a straight-line
+  run-rate. A retailer whose fourth quarter is the largest flagged on the run-rate although its Q4 matched last year's pattern; without
+  `prior` the check is unchanged.
+- **Quarter preview from the YTD totals** (`rb_sections.quarter_preview`): a company with no quarterly history before the reported
+  period (an IPO prospectus gives full years and H1 only) has no Q1–Q2 rows; when the YTD block covers exactly those months, its totals
+  stand in for the rows and the previewed quarter is still the full year less what is booked.
+- **SOTP from a later year** (`sotp_runs.py`, `SOTP['from_year']`): the "existing estate" step zeroed the openings of every forecast
+  year, including openings already made in a year that is mostly reported; `from_year=1` keeps the first year as in the base case.
+- **Layout:** the report's SOTP exhibit printed the keys of `sotp_<case>.json` (case, price, shares …) instead of its steps – it now
+  shows each step, what it adds and the cumulative value; the disclosures box and the front-page rail let long values wrap. Before
+  this, a table wider than the page made Chrome shrink every page of the PDF to fit, so reports built earlier are printed smaller than
+  the CSS says; a rebuild prints them at their designed size and longer.
+- **Excel busy** (`xl_retry.py`, called by `excel_finalize`, `stress_test`, `whatif_runs`, `sotp_runs`): on the new PC hidden Excel
+  instances intermittently answer COM calls with RPC_E_CALL_REJECTED, which failed the build gate's stress test on a model that passes
+  it. pywin32 has no message filter, so the script reruns itself (at most three attempts, only on exactly that error, closing the Excel
+  processes the failed attempt started); any other failure passes through unchanged.
+
+## 2026-12-03 – After the review of the same case: kill criteria in every year, seasonal borrowing, a size-premium band-edge rule
+
+An independent review of the private case's update (above) led to these generic changes; all opt-in or backwards compatible, the
+committed examples unchanged (C5 passes on all six committed workbooks), tests in `tests/test_partly_reported_year.py`.
+
+- **Audit C5 – the base case against its own kill criteria in every forecast year.** The workbook's Checks row tests the next year
+  only, so a base case that breached its own cash-conversion kill in years two and three passed the gate. C5 reads every forecast year
+  of each KILL row that points at a model row; a row may carry `dict(from_year=YYYY)` as its 7th element when the criterion applies
+  only from a later year. A breach is a FLAG (the gate refuses) unless `META['reasons']['C5']` explains it.
+- **Seasonal borrowing** (`MARKET['seasonal_debt']`, opt-in): interest is charged on opening net debt, which for a retailer that builds
+  stock in H1 and releases it at Christmas understates the year's interest. The input is the average intra-year draw above the year-end
+  net debt as a share of revenue, charged at the debt rate from the second forecast year (the first has `netfin_fc1`). P&L only: FCFF
+  and the DCF are unchanged.
+- **SOTP rows by step** (`SOTP['rows_by_step']`): driver rows set at a given step of `sotp_runs.py`, so a cost share that depends on the
+  store mix (a segment with its own margin) follows each step; the last step must leave the base case.
+- **Report:** a case without year-end prices in its history (listed this year) prints one line instead of empty trailing-multiple charts;
+  `report['owners']` may be a sentence explaining why the list is missing (no author instruction on the page); the segment history shows
+  one row when volume and locations are the same series; the company row in the peer table is labelled as our estimate years; the
+  stress-test line names the research stresses that flag by design; the Excel retry also covers DISP_E_MEMBERNOTFOUND while a hidden
+  Excel is still opening the workbook.
+- **House-method proposal (not code): the size premium near a band edge.** ANALYSE.md 1.2 maps the equity value to a premium in bands
+  (> NOK 5bn 0 %, 2–5bn 1 %, …). Read on one day's close, a price 3 % higher can move a case across an edge and its target by 10 %+.
+  Proposed rule: look the band up on the average market value since the listing (or the last three months for listed companies), and
+  do not switch band on a single close; show the other band only as a flip. A liquidity premium for a recently listed, thinly traded
+  share (within the 3pp cap) is a separate, stated judgement. Applied in the private case; the ANALYSE.md text is left for the author.

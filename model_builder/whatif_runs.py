@@ -16,6 +16,8 @@ import os
 import sys
 
 import win32com.client as w32
+import xl_retry
+xl_retry.rerun_on_busy(__file__)   # Excel busy (RPC_E_CALL_REJECTED): the run is started again, at most three times
 
 MB = os.path.dirname(os.path.abspath(__file__))
 MODEL = os.path.join(MB, os.environ.get("EQR_MODEL", "sats_final.xlsx"))

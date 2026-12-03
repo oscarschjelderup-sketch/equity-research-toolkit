@@ -160,6 +160,12 @@ def _inputs_spec():
     if "acq_fc1" in M:
         s.item("acq_fc1", "Acquisition in the first forecast year: consideration (cash + shares) less net cash acquired", M["acq_fc1"], fmt=F_NUM, unit="NOKm",
                note="Added to goodwill and to net debt at the end of the first forecast year (the share part is offset by 'Net equity raised')")
+    if "seasonal_debt" in M:  # opt-in (seasonal working capital): average intra-year borrowing above the year-end net debt, as a share of revenue
+        s.item("seasonal_debt", "Average intra-year borrowing above the year-end net debt (share of revenue), from the second forecast year",
+               M["seasonal_debt"], fmt=F_PCT, note="Charged at the debt rate in net financial items (P&L only; FCFF and the DCF are unchanged)")
+    if "lease_fc1" in M:     # opt-in (a first forecast year partly reported): rent for the year = reported year to date + the forecast quarter(s)
+        s.item("lease_fc1", "Lease payments in the first forecast year (reported year to date + forecast rest of year)", M["lease_fc1"], fmt=F_NUM,
+               unit="NOKm", note="Replaces the rent formula in the first forecast year (location mode); later years grow from this level")
     if "shares_issue_ye1" in M:
         s.item("shares_issue_ye1", "Shares issued at the end of the first forecast year (in diluted shares, not in that year's EPS)", M["shares_issue_ye1"],
                fmt=F_NUM1, unit="m", note="Included in the diluted share count for the valuation; EPS of the first forecast year uses the shares before the issue")

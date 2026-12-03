@@ -2,6 +2,8 @@
 import json
 import os
 import win32com.client as w32
+import xl_retry
+xl_retry.rerun_on_busy(__file__)   # Excel busy (RPC_E_CALL_REJECTED): the run is started again, at most three times
 
 RESULTS = []  # every snapshot, written to EQR_STRESS (default stress_<case>.json) so the report builder can read it
 KIND = ["base"]

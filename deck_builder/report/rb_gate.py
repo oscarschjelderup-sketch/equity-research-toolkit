@@ -79,7 +79,9 @@ def run_stress(model, map_path, case, out_json: Path) -> dict:
         item["results"] = json.loads(out_json.read_text(encoding="utf8"))
     errs = [r["tag"] for r in item["results"] if r.get("kind") in ("base", "switch", "roundtrip") and "ERROR" in str(r.get("status", ""))]
     item["ok"] = not errs
-    item["detail"] = (f"{len(item['results'])} runs; " + ("no ERROR on any switch" if not errs else "ERROR on: " + ", ".join(errs)))
+    by_design = [r["tag"] for r in item["results"] if r.get("kind") not in ("base", "switch", "roundtrip") and "ERROR" in str(r.get("status", ""))]
+    item["detail"] = (f"{len(item['results'])} runs; " + ("no ERROR on any switch" if not errs else "ERROR on: " + ", ".join(errs))
+                      + (f" (the research stresses flag by design: {', '.join(t.split(' ')[0] for t in by_design)})" if by_design else ""))
     return item
 
 

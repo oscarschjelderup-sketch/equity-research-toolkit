@@ -20,7 +20,8 @@ Builds the Excel workbook from code. Change the model here, not by hand in Excel
 | `verify_dcf.py` | Recalculates the forecast and DCF in Python and runs the reverse-DCF round trips |
 | `stress_test.py` | Flips switches and scenarios in Excel and reports the checks for each (Windows) |
 | `whatif_runs.py` | One-at-a-time sensitivities: value, target price and rating (Windows); writes `EQR_WHATIF` (default `whatif_runs_sats.json`), which the deck's assumptions slide reads |
-| `sotp_runs.py` | Sum-of-the-parts: rebuilds the DCF step by step in Excel – existing locations only, then expansion capex, then each segment's openings (Windows); writes `EQR_SOTP` (default `sotp_<case>.json`), which the deck's SOTP slide reads |
+| `sotp_runs.py` | Sum-of-the-parts: rebuilds the DCF step by step in Excel – existing locations only, then expansion capex, then each segment's openings (Windows); writes `EQR_SOTP` (default `sotp_<case>.json`), which the deck's SOTP slide reads; `SOTP['from_year']` keeps a mostly reported first year as in the base case |
+| `xl_retry.py` | Reruns an Excel script when Excel rejects a call while busy (RPC_E_CALL_REJECTED) – at most three attempts; other errors pass through |
 
 ## Build
 

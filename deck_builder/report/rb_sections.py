@@ -343,13 +343,14 @@ def company_overview(r):
     mg = rep.get("management") or r.ct("mgmt") or []
     mgmt = ul([f"**{m[1]}** – {m[2]}" for m in mg], "tight") if mg else placeholder("Management not listed", "report['management'] or mgmt in the case text module")
     own = rep.get("owners")
-    if own:
+    if own and isinstance(own, dict):
         owners = table(["Shareholder", "Stake"], [[esc(n), pct(v) if isnum(v) else esc(v)] for n, v in own["rows"]]) + \
             f"<div class='legend'>Source: {md(own['source'])}, {esc(own['date'])}.</div>"
     elif rep.get("owners_note"):                                  # opt-in: say plainly why the list is missing, without the template hint
         owners = f"<div class='small'>{md(rep['owners_note'])}</div>"
     else:
-        owners = placeholder("Largest shareholders not collected", "report['owners'] = dict(rows=[(name, stake)], source, date)")
+        owners = (placeholder("Largest shareholders not collected", own) if isinstance(own, str) else
+                  placeholder("Largest shareholders not collected", "report['owners'] = dict(rows=[(name, stake)], source, date)"))
     parts.append(cols(box("Financial targets (company)", tg), box("Key management", mgmt), box("Largest shareholders", owners)))
     # KPI history
     ys = _hist_years(r) or _yrs(r, r.years[0], y0)
@@ -357,8 +358,9 @@ def company_overview(r):
     mk = r.market()
     loc_lab, rpu_lab = mk.get("loc_label", "locations"), mk.get("rpu_label", "revenue per unit (NOK/month)")
     for s, n in zip(SEG, names):
-        spec += [(f"{n} – revenue (NOKm)", f"rev_{s}", "n"), (f"{n} – {r.c('Inputs', 'vol_unit', 'volume')}", f"vol_{s}", "n"),
-                 (f"{n} – {loc_lab}", f"loc_{s}", "n"), (f"{n} – {rpu_lab}", f"rpu_{s}", mk.get("rpu_fmt", "n"))]
+        same = r.row(f"vol_{s}", ys, "Hist") == r.row(f"loc_{s}", ys, "Hist")     # volume = locations (e.g. stores): one row, not two
+        spec += [(f"{n} – revenue (NOKm)", f"rev_{s}", "n"), (f"{n} – {r.c('Inputs', 'vol_unit', 'volume')}", f"vol_{s}", "n")] + \
+                ([] if same else [(f"{n} – {loc_lab}", f"loc_{s}", "n")]) + [(f"{n} – {rpu_lab}", f"rpu_{s}", mk.get("rpu_fmt", "n"))]
     rows, bold, rules = _rows(r, spec, ys, "Hist")
     parts.append(exhibit("Operating history by segment", table(_hdr(r, ys), rows), "Company reports (segment note)", f"FY {y0}"))
     hy = [str(y) for y in ys]
@@ -416,8 +418,12 @@ def quarter_preview(r):
     rows = []
     est_note = ""
     ytd = getattr(r.mod, "YTD", None) or {}
-    ytd_mode = bool(ytd) and nq > 1 and all(f"Q{i} {ny}" in q["rows"] for i in range(1, nq))
-    if len(full_years) >= 1 and ny in r.col:
+    ytd_rows = nq > 1 and all(f"Q{i} {ny}" in q["rows"] for i in range(1, nq))
+    # opt-in (a company with no quarterly history before the reported period, e.g. after an IPO): when Q1..Q(n-1) are not in QUARTERS but the
+    # YTD block covers exactly those months, its totals stand in for the quarter rows – the quarter is still the full year less what is booked
+    ytd_tot = bool(ytd) and nq > 1 and not ytd_rows and int(ytd.get("months") or 0) == 3 * (nq - 1)
+    ytd_mode = bool(ytd) and (ytd_rows or ytd_tot)
+    if (len(full_years) >= 1 or ytd_tot) and ny in r.col:
         yrs_used = full_years[-2:]
         est_note = (f"Our quarter EST = the full-year forecast for {ny}E × the average share of Q{nq} in the full year over {', '.join(map(str, yrs_used))} "
                     f"(a seasonality split of the annual model, not a separate quarterly forecast).")
@@ -440,7 +446,7 @@ def quarter_preview(r):
                     shares.append(qv / tot)
             est = fy * statistics.mean(shares) if (shares and isnum(fy)) else None
             if ytd_mode and isnum(fy) and key != "eps":   # the year is partly reported: the quarter is the full year less what is booked
-                done = [(q["rows"].get(f"Q{i} {ny}") or {}).get(key) for i in range(1, nq)]
+                done = ([ytd.get(key)] if ytd_tot else [(q["rows"].get(f"Q{i} {ny}") or {}).get(key) for i in range(1, nq)])
                 est = fy - sum(done) if all(isnum(x) for x in done) else None
             if ytd_mode and key == "eps" and isnum(ytd.get("np_sh")) and isnum(r.val("np_sh", ny)) and isnum(r.val("shares", ny)):
                 est = (r.val("np_sh", ny) - ytd["np_sh"]) / r.val("shares", ny)
@@ -774,7 +780,16 @@ def valuation(r):
     parts.append(cols(s1, s3))
     # SOTP
     sotp, _p = r.sotp()
-    if sotp:
+    if sotp and isinstance(sotp, dict) and isinstance(sotp.get("steps"), list):     # the file sotp_runs.py writes: steps in build order
+        srows, prev_v = [], None
+        for st_ in sotp["steps"]:
+            v_ = st_.get("dcf")
+            add = (v_ - prev_v) if (st_.get("kind") == "delta" and isnum(v_) and isnum(prev_v)) else None
+            srows.append([esc(st_.get("tag", "")), nok(add, 1) if add is not None else "–", nok(v_, 1)])
+            prev_v = v_
+        parts.append(exhibit("Sum of the parts – the DCF rebuilt step by step", table(["Step", "Adds per share", "Cumulative DCF per share"], srows, left=(0,)),
+                             "Case model (sotp_runs.py)", _src_date(r)))
+    elif sotp:
         srows = [[esc(k), nok(v.get("dcf"), 1) if isinstance(v, dict) else nok(v, 1)] for k, v in (sotp.items() if isinstance(sotp, dict) else [])]
         parts.append(exhibit("Sum of the parts – the DCF rebuilt step by step", table(["Step", "Value per share"], srows), "Case model (sotp_runs.py)", _src_date(r)))
     # peers
@@ -794,7 +809,8 @@ def valuation(r):
         prow.append([f"<b>Median, all peers</b>", "", num(st["median"]["evs"][0] if False else None)] + [mult(st["median"]["evs"][0], 2), mult(st["median"]["evs"][1], 2),
                      mult(st["median"]["evebitda"][0]), mult(st["median"]["evebitda"][1]), mult(st["median"]["evebit"][0]), mult(st["median"]["evebit"][1]),
                      mult(st["median"]["pe"][0]), mult(st["median"]["pe"][1])])
-        prow.append([f"<b>{esc(r.company)} at {nok(H['price'], 2)}</b>", "", num(H["mcap"])] + [mult(st["company"]["evs"][0], 2), mult(st["company"]["evs"][1], 2),
+        _y1, _y2 = r.years[r.years.index(r.first_fc)] if r.first_fc in r.years else r.first_fc, (r.first_fc or 0) + 1
+        prow.append([f"<b>{esc(r.ticker)}</b> (ours, {_y1:.0f}E/{_y2:.0f}E)", "", num(H["mcap"])] + [mult(st["company"]["evs"][0], 2), mult(st["company"]["evs"][1], 2),
                      mult(st["company"]["evebitda"][0]), mult(st["company"]["evebitda"][1]), mult(st["company"]["evebit"][0]), mult(st["company"]["evebit"][1]),
                      mult(st["company"]["pe"][0]), mult(st["company"]["pe"][1])])
         hdr = ["Peer", "Ctry", "Mcap (NOKm)", "EV/Sales LTM", "EV/Sales NTM", "EV/EBITDA LTM", "EV/EBITDA NTM", "EV/EBIT LTM", "EV/EBIT NTM", "P/E LTM", "P/E NTM"]
@@ -830,7 +846,7 @@ def valuation(r):
             brows.append([esc(name), esc(ctry), num(beta, 2), pct(de, 0), pct(tax, 0), num(bu, 2)]
                          + ([num((0.67 * beta + 0.33) / (1 + (1 - tax) * de), 2) if bu is not None else "–"] if r.market().get("beta_blume_column") else []))
         parts.append(exhibit("Peer betas – raw, debt-to-equity and unlevered (Blume-adjusted median feeds the WACC)",
-                             table(["Peer", "Ctry", "Raw beta (5y monthly)", "D/E", "Tax", "Unlevered beta"] + (["Unlevered, Blume-adjusted (feeds the WACC)"] if r.market().get("beta_blume_column") else []), brows), r.market().get("beta_note", "Yahoo Finance"), _src_date(r)))
+                             table(["Peer", "Ctry", r.market().get("beta_raw_header", "Raw beta (5y monthly)"), "D/E", "Tax", "Unlevered beta"] + (["Unlevered, Blume-adjusted (feeds the WACC)"] if r.market().get("beta_blume_column") else []), brows), r.market().get("beta_note", "Yahoo Finance"), _src_date(r)))
     # own history multiples
     hy = _hist_years(r) or _yrs(r, r.years[0], r.last_act)
     px_ye = r.row("price_ye", hy, "Hist")
@@ -857,12 +873,16 @@ def valuation(r):
                    bars(labels, [("EV/EBITDA after leases", evx_h + [ev_now])], unit="x", size=(3.4, 1.9), legend=False,
                         hline=(statistics.mean(ev_vals), f"avg {statistics.mean(ev_vals):.1f}x") if ev_vals else None),
                    "Company reports; Yahoo Finance (year-end prices); case model", _src_date(r))
-    parts.append(cols(own1, own2))
-    dps_h = r.row("dps", hy, "Hist")
-    hv = [[esc(str(y)), num(pz, 2), num(e, 2), num(dv, 2), mult(pe_), mult(ev_), pct(dv / pz) if (isnum(dv) and isnum(pz) and pz) else "–"]
-          for y, pz, e, dv, pe_, ev_ in zip(hy, px_ye, eps_h, dps_h, pe_h, evx_h)]
-    parts.append(exhibit("Historical valuation at year-end prices", table(["Year", "Price (year end)", "EPS", "DPS", "P/E", "EV / EBITDA after leases", "Dividend yield"], hv),
-                         "Company reports; Yahoo Finance (year-end prices)", _src_date(r)))
+    if not any(isnum(v) for v in px_ye):        # no year-end price in the history (listed this year): say so instead of empty charts
+        parts.append(p("No own trading history: the share has no year-end price before the first forecast year, so trailing multiples at "
+                       f"year-end prices do not exist. Today's price on {r.first_fc:.0f}E: P/E {mult(pe_now)}, EV/EBITDA after leases {mult(ev_now)}."))
+    else:
+        parts.append(cols(own1, own2))
+        dps_h = r.row("dps", hy, "Hist")
+        hv = [[esc(str(y)), num(pz, 2), num(e, 2), num(dv, 2), mult(pe_), mult(ev_), pct(dv / pz) if (isnum(dv) and isnum(pz) and pz) else "–"]
+              for y, pz, e, dv, pe_, ev_ in zip(hy, px_ye, eps_h, dps_h, pe_h, evx_h)]
+        parts.append(exhibit("Historical valuation at year-end prices", table(["Year", "Price (year end)", "EPS", "DPS", "P/E", "EV / EBITDA after leases", "Dividend yield"], hv),
+                             "Company reports; Yahoo Finance (year-end prices)", _src_date(r)))
     parts.append(_implied_grid(r, H))
     # football
     fb = r.rep.get("football") or r.football()      # opt-in: the case's own football field (label, low, mid, high)
@@ -940,7 +960,7 @@ def unknowns(r, gate):
     cons = r.consensus()
     missing_cons = [m for m in ("ebitda", "ebit", "dps") if all(not isnum(c) for _, c, _ in cons["rows"][m])]
     if missing_cons:
-        dm.append(("Consensus " + ", ".join(m.upper() for m in missing_cons), "Missing", f"{cons['source']} has revenue and EPS only; Bloomberg/FactSet not used"))
+        dm.append(("Consensus " + ", ".join(m.upper() for m in missing_cons), "Missing", f"{cons['source'].rstrip('. ')} – revenue and EPS only; Bloomberg/FactSet not used"))
     if not (cons.get("quarter")):
         dm.append(("Consensus for the next quarter by line and segment", "Missing", "Infront/Bloomberg not used; Yahoo gives one EPS and revenue mean"))
     if not r.quarters():
@@ -1027,7 +1047,7 @@ def disclosures(r, gate):
             ("Update frequency", disc.get("update_frequency", "")), ("12-month history", disc.get("history_12m", "")),
             ("Conflicts of interest", meta.get("conflicts") or "Not stated by the author (META['conflicts'] is empty) – the author must fill this before any distribution"),
             ("Data", r.market().get("data_note", ""))]
-    parts = [box("Disclosures (MAR art. 20 / 2016/958 and VPFF Standard 3 items, as applied to a student case)", kv([(k, md(v)) for k, v in rows]))]
+    parts = [box("Disclosures (MAR art. 20 / 2016/958 and VPFF Standard 3 items, as applied to a student case)", kv([(k, md(v)) for k, v in rows], cls="kv wrap"))]   # long texts wrap instead of running off the page
     hist = r.history()
     if hist:
         hrows = [[esc(fmt_date(h[0])), _tag(h[1], _rating_cls(h[1])), nok(h[2]), nok(h[3], 2), esc(h[4]) if len(h) > 4 else ""] for h in hist]

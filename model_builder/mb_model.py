@@ -148,8 +148,11 @@ def _model_spec():
     _grow = {"new_revenue": "{g_newc}", "new_locations": cap("loc")}.get(_ls, "{loc_g}")
     _how = {"new_revenue": "the revenue added by new locations (ramped)",
             "new_locations": "the mature revenue of the locations opened (at last year's revenue per location)"}.get(_ls, "the number of locations")
+    _lease_f = m("IF(@rev_mode=2,[lease]*(1+<cpi>)*(1+" + _grow + "),-{is_rev}*<lease>)")
+    if "lease_fc1" in ex.MARKET:      # opt-in: the first forecast year's rent from Inputs 7 (year to date + rest of year), later years grow from it
+        _lease_f = (lambda c, p, i, f_=_lease_f: f"=-{S('Inputs', 'lease_fc1')}" if i == 0 else f_(c, p, i))
     t.row("lease", "Lease payments (IFRS 16 adjustment)", "NOKm", hist=HL("lease_pay"),
-          fc=m("IF(@rev_mode=2,[lease]*(1+<cpi>)*(1+" + _grow + "),-{is_rev}*<lease>)"),
+          fc=_lease_f,
           note="Rent. Location mode: rent grows with cost inflation and " + _how + "; segment mode: % of revenue. An operating cost in the DCF")
     t.row("ebitdaal", "EBITDAaL (pre-IFRS 16)", "NOKm", bold=True, line=True,
           hist=m("{ebitda}+{lease}"), fc=m("{ebitda}+{lease}"))
@@ -171,8 +174,10 @@ def _model_spec():
           hist=m("{ebitda}+{da}+{rou_dep}+{special}"), fc=m("{ebitda}+{da}+{rou_dep}+{special}"))
     t.row("ebit_m", "EBIT margin (reported)", "%", fmt=F_PCT, italic=True, hist=m("{ebit}/{is_rev}"), fc=m("{ebit}/{is_rev}"))
     t.blank()
+    _seas = "seasonal_debt" in ex.MARKET          # opt-in: interest on the average intra-year borrowing above the year-end net debt
     t.row("netfin", "Net financial items excl. leases", "NOKm", hist=HL("netfin"),
-          fc=lambda c, p, i, f_=m("-[nibd]*IF([nibd]>0,<rdebt>,<rcash>)"): f_(c, p, i) + (f"+{I('netfin_fc1')}" if i == 0 else ""),
+          fc=lambda c, p, i, f_=m("-[nibd]*IF([nibd]>0,<rdebt>,<rcash>)"), g_=m("{is_rev}*<rdebt>"): f_(c, p, i)
+          + (f"+{I('netfin_fc1')}" if i == 0 else "") + (f"-{I('seasonal_debt')}*{g_(c, p, i)[1:]}" if (_seas and i > 0) else ""),
           note="Interest on opening net debt (avoids circularity); first year plus one-offs already booked (Inputs 7)")
     t.row("lease_int", "Interest on lease liabilities", "NOKm", hist=HL("lease_int"), fc=m("{lease}*<lint>"))
     t.row("pbt", "Profit before tax", "NOKm", bold=True, line=True,
