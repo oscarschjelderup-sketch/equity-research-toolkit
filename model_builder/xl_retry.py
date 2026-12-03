@@ -1,4 +1,4 @@
-"""Run an Excel automation script again when Excel rejects a call (RPC_E_CALL_REJECTED, "the callee rejected the call").
+"""Run an Excel automation script again when Excel rejects a call while busy (RPC_E_CALL_REJECTED; DISP_E_MEMBERNOTFOUND while opening).
 
 A hidden Excel instance that is still busy (opening, recalculating, an add-in loading) answers COM calls with 0x80010001. pywin32 has
 no message filter to wait for it, so the scripts that drive Excel (excel_finalize, stress_test, whatif_runs, sotp_runs) call
@@ -10,7 +10,8 @@ import subprocess
 import sys
 import time
 
-BUSY = "-2147418111"            # RPC_E_CALL_REJECTED as pywintypes prints it
+BUSY = ("-2147418111", "-2147352573")   # RPC_E_CALL_REJECTED, and DISP_E_MEMBERNOTFOUND which a hidden Excel that is still opening the
+                                        # workbook returns for Range on a sheet it has not finished loading (seen on the same lines that pass on a rerun)
 ATTEMPTS = 3
 
 
@@ -30,13 +31,13 @@ def rerun_on_busy(script: str) -> None:
         before = _excel_pids()
         res = subprocess.run([sys.executable, script, *sys.argv[1:]], env={**os.environ, "EQR_XL_ATTEMPT": str(attempt)},
                              capture_output=True, text=True, encoding="utf-8", errors="replace")
-        busy = res.returncode != 0 and BUSY in (res.stdout + res.stderr)
+        busy = res.returncode != 0 and any(code in (res.stdout + res.stderr) for code in BUSY)
         if not busy or attempt == ATTEMPTS:
             sys.stdout.write(res.stdout)
             sys.stderr.write(res.stderr)
             if attempt > 1:
                 print(f"(xl_retry: Excel was busy – succeeded on attempt {attempt})" if res.returncode == 0 else
-                      f"(xl_retry: Excel still busy after {attempt} attempts)")
+                      f"(xl_retry: attempt {attempt} failed{' – Excel still busy' if busy else ' with another error'})")
             sys.exit(res.returncode)
         for pid in _excel_pids() - before:      # the failed attempt's own hidden Excel, if Quit was rejected too
             subprocess.run(["taskkill", "/PID", pid, "/F"], capture_output=True)

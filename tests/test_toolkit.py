@@ -120,6 +120,6 @@ def test_audit_runs_on_the_committed_sats_case():
     case = audit.Case(SATS_XLSX, MB / "model_map_sats.json", "sats_data")
     res = audit.audit(case)
     ids = {r.id for r in res}
-    assert len(ids) == 33 and {"C1", "C2", "C4"} <= ids           # 30 failure modes + the three process checks of 27 Nov 2026
+    assert len(ids) == 34 and {"C1", "C2", "C4", "C5"} <= ids     # 30 failure modes + the process checks C1, C2, C4 (27 Nov) and C5 (3 Dec 2026)
     bad = [r for r in res if r.status in (audit.FAIL, audit.FLAG)]
     assert not bad, [(r.id, r.detail) for r in bad]

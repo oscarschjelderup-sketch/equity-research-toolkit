@@ -241,7 +241,7 @@ th .est { color: #003255; background: #D6E6EC; }
 .front .main { width: 63%; } .front .rail { width: 37%; }
 .front .brand { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #003255; padding-bottom: 4px; margin-bottom: 10px; }
 .front .brand .t1 { font: 700 9pt Arial; color: #003255; letter-spacing: 0.4px; }
-.front .brand .t2 { font: 7pt Arial; color: #6B6B6B; }
+.front .brand .t2 { font: 7pt Arial; color: #6B6B6B; } .front .brand .t2[style] { white-space: nowrap; }
 .front .co { font: 700 22pt/1.05 Arial; color: #003255; margin: 2px 0 0 0; }
 .front .title { font: 400 15pt/1.15 Arial; color: #003255; margin: 2px 0 8px 0; }
 .front .abstract { font-size: 10.6pt; line-height: 1.3; color: #222; margin-bottom: 9px; }

@@ -494,3 +494,29 @@ fix, and the committed examples build unchanged (69 tests, three new in `tests/t
   instances intermittently answer COM calls with RPC_E_CALL_REJECTED, which failed the build gate's stress test on a model that passes
   it. pywin32 has no message filter, so the script reruns itself (at most three attempts, only on exactly that error, closing the Excel
   processes the failed attempt started); any other failure passes through unchanged.
+
+## 2026-12-03 – After the review of the same case: kill criteria in every year, seasonal borrowing, a size-premium band-edge rule
+
+An independent review of the private case's update (above) led to these generic changes; all opt-in or backwards compatible, the
+committed examples unchanged (C5 passes on all six committed workbooks), tests in `tests/test_partly_reported_year.py`.
+
+- **Audit C5 – the base case against its own kill criteria in every forecast year.** The workbook's Checks row tests the next year
+  only, so a base case that breached its own cash-conversion kill in years two and three passed the gate. C5 reads every forecast year
+  of each KILL row that points at a model row; a row may carry `dict(from_year=YYYY)` as its 7th element when the criterion applies
+  only from a later year. A breach is a FLAG (the gate refuses) unless `META['reasons']['C5']` explains it.
+- **Seasonal borrowing** (`MARKET['seasonal_debt']`, opt-in): interest is charged on opening net debt, which for a retailer that builds
+  stock in H1 and releases it at Christmas understates the year's interest. The input is the average intra-year draw above the year-end
+  net debt as a share of revenue, charged at the debt rate from the second forecast year (the first has `netfin_fc1`). P&L only: FCFF
+  and the DCF are unchanged.
+- **SOTP rows by step** (`SOTP['rows_by_step']`): driver rows set at a given step of `sotp_runs.py`, so a cost share that depends on the
+  store mix (a segment with its own margin) follows each step; the last step must leave the base case.
+- **Report:** a case without year-end prices in its history (listed this year) prints one line instead of empty trailing-multiple charts;
+  `report['owners']` may be a sentence explaining why the list is missing (no author instruction on the page); the segment history shows
+  one row when volume and locations are the same series; the company row in the peer table is labelled as our estimate years; the
+  stress-test line names the research stresses that flag by design; the Excel retry also covers DISP_E_MEMBERNOTFOUND while a hidden
+  Excel is still opening the workbook.
+- **House-method proposal (not code): the size premium near a band edge.** ANALYSE.md 1.2 maps the equity value to a premium in bands
+  (> NOK 5bn 0 %, 2–5bn 1 %, …). Read on one day's close, a price 3 % higher can move a case across an edge and its target by 10 %+.
+  Proposed rule: look the band up on the average market value since the listing (or the last three months for listed companies), and
+  do not switch band on a single close; show the other band only as a flip. A liquidity premium for a recently listed, thinly traded
+  share (within the 3pp cap) is a separate, stated judgement. Applied in the private case; the ANALYSE.md text is left for the author.

@@ -79,3 +79,37 @@ def test_quarter_preview_from_ytd_totals_and_wrapping_disclosures(tmp_path):
     html = next(out.glob("*_2026-11-02.html")).read_text(encoding="utf-8")
     assert "Q3 2026 preview" in html and "less the reported Q1–Q2 2026 (H1 2026)" in html
     assert "class='kv wrap'" in html                                              # the disclosures box wraps long texts
+
+
+def test_seasonal_debt_is_opt_in_and_charged_from_the_second_year(tmp_path):
+    default = json.loads((MB / "model_map.json").read_text(encoding="utf8"))
+    assert "Inputs|seasonal_debt" not in default["cells"]
+    env = _case_module(tmp_path, "example_seasonal_data", "MARKET = dict(_e.MARKET, seasonal_debt=0.05)\n")
+    out, cmap = tmp_path / "seas.xlsx", tmp_path / "map.json"
+    res = subprocess.run([sys.executable, "build_model.py", str(out)], cwd=MB, capture_output=True, text=True, env={**env, "EQR_MAP": str(cmap)})
+    assert res.returncode == 0, res.stdout + res.stderr
+    reg = json.loads(cmap.read_text(encoding="utf8"))
+    wb = openpyxl.load_workbook(out)
+    cell = reg["cells"]["Inputs|seasonal_debt"].replace("$", "")
+    r = reg["rows"]["Model|netfin"]
+    assert cell not in wb["Model"][f"L{r}"].value.replace("$", "")                   # the first forecast year has netfin_fc1 instead
+    assert cell in wb["Model"][f"M{r}"].value.replace("$", "")
+
+
+def test_c5_tests_every_forecast_year():
+    audit = _import("audit", MB)
+    case = audit.Case(ELKEM_XLSX, MB / "model_map_elkem.json", "elkem_data")
+    real = case.data
+    res = {x.id: x for x in audit.process_checks(case)}
+    assert res["C5"].status == audit.PASS
+    # a threshold the base case crosses in a later year (but not the first) is caught; dating it after that year clears it
+    margins = case.row("Model|ebit_adj_m")
+    th = max(margins[1:]) - 1e-6
+    kill = [("EBIT adj. margin", "ebit_adj_m", "above", th, 0.01, "pct")]
+    case.data = types.SimpleNamespace(YTD=real.YTD, MARKET=real.MARKET, KILL=kill, KILL_OBS=[])
+    case.reasons = {}
+    res = {x.id: x for x in audit.process_checks(case)}
+    assert res["C5"].status == audit.FLAG
+    case.data.KILL = [kill[0] + (dict(from_year=2040),)]
+    res = {x.id: x for x in audit.process_checks(case)}
+    assert res["C5"].status == audit.PASS

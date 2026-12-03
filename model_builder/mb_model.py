@@ -174,8 +174,10 @@ def _model_spec():
           hist=m("{ebitda}+{da}+{rou_dep}+{special}"), fc=m("{ebitda}+{da}+{rou_dep}+{special}"))
     t.row("ebit_m", "EBIT margin (reported)", "%", fmt=F_PCT, italic=True, hist=m("{ebit}/{is_rev}"), fc=m("{ebit}/{is_rev}"))
     t.blank()
+    _seas = "seasonal_debt" in ex.MARKET          # opt-in: interest on the average intra-year borrowing above the year-end net debt
     t.row("netfin", "Net financial items excl. leases", "NOKm", hist=HL("netfin"),
-          fc=lambda c, p, i, f_=m("-[nibd]*IF([nibd]>0,<rdebt>,<rcash>)"): f_(c, p, i) + (f"+{I('netfin_fc1')}" if i == 0 else ""),
+          fc=lambda c, p, i, f_=m("-[nibd]*IF([nibd]>0,<rdebt>,<rcash>)"), g_=m("{is_rev}*<rdebt>"): f_(c, p, i)
+          + (f"+{I('netfin_fc1')}" if i == 0 else "") + (f"-{I('seasonal_debt')}*{g_(c, p, i)[1:]}" if (_seas and i > 0) else ""),
           note="Interest on opening net debt (avoids circularity); first year plus one-offs already booked (Inputs 7)")
     t.row("lease_int", "Interest on lease liabilities", "NOKm", hist=HL("lease_int"), fc=m("{lease}*<lint>"))
     t.row("pbt", "Profit before tax", "NOKm", bold=True, line=True,
