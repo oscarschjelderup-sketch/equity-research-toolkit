@@ -160,9 +160,31 @@ def _inputs_spec():
     if "acq_fc1" in M:
         s.item("acq_fc1", "Acquisition in the first forecast year: consideration (cash + shares) less net cash acquired", M["acq_fc1"], fmt=F_NUM, unit="NOKm",
                note="Added to goodwill and to net debt at the end of the first forecast year (the share part is offset by 'Net equity raised')")
+    if "seasonal_debt" in M:  # opt-in (seasonal working capital): average intra-year borrowing above the year-end net debt, as a share of revenue
+        s.item("seasonal_debt", "Average intra-year borrowing above the year-end net debt (share of revenue), from the second forecast year",
+               M["seasonal_debt"], fmt=F_PCT, note="Charged at the debt rate in net financial items (P&L only; FCFF and the DCF are unchanged)")
+    if "lease_fc1" in M:     # opt-in (a first forecast year partly reported): rent for the year = reported year to date + the forecast quarter(s)
+        s.item("lease_fc1", "Lease payments in the first forecast year (reported year to date + forecast rest of year)", M["lease_fc1"], fmt=F_NUM,
+               unit="NOKm", note="Replaces the rent formula in the first forecast year (location mode); later years grow from this level")
     if "shares_issue_ye1" in M:
         s.item("shares_issue_ye1", "Shares issued at the end of the first forecast year (in diluted shares, not in that year's EPS)", M["shares_issue_ye1"],
                fmt=F_NUM1, unit="m", note="Included in the diluted share count for the valuation; EPS of the first forecast year uses the shares before the issue")
+    # optional (SATS third edition, 3 Dec 2026): distributions already paid or committed in the first forecast year, so the forecast balance
+    # sheet rolls from the reported one instead of from the leverage-target buyback formula and last year's DPS
+    if "div_fc1" in M:
+        s.item("div_fc1", "Dividends paid in the first forecast year (reported to date + the rest of the year)", M["div_fc1"], fmt=F_NUM, unit="NOKm",
+               note="Replaces last year's DPS x shares in the first forecast year (semi-annual dividends)")
+    if "shares_avg_fc1" in M:      # opt-in (SATS review, 3 Dec 2026): EPS on the weighted-average share count, as companies and consensus report it
+        s.item("shares_avg_fc1", "Weighted-average diluted shares in the first forecast year (reported to date + the rest of the year)", M["shares_avg_fc1"],
+               fmt=F_NUM1, unit="m", note="EPS of the first forecast year; later years use the average of opening and closing shares")
+    if "dps_paid_fc1" in M:        # opt-in: the part of the first forecast year's DPS already paid (semi-annual dividends)
+        s.item("dps_paid_fc1", "DPS for the first forecast year already paid before the valuation date", M["dps_paid_fc1"], fmt=F_NOK, unit="NOK",
+               note="The target's 12-month dividend = the rest of this year's DPS + half of next year's (semi-annual)")
+    if "bb_fc1" in M:
+        s.item("bb_fc1", "Share buybacks in the first forecast year (reported to date + the rest of the year)", M["bb_fc1"], fmt=F_NUM, unit="NOKm",
+               note="Replaces the leverage-target buyback in the first forecast year only")
+        s.item("bb_fc1_after", "– of which after the share-count date (reduces the first forecast year's shares)", M.get("bb_fc1_after", 0.0), fmt=F_NUM,
+               unit="NOKm", note="Buybacks before the share-count date are already in the share count on this sheet")
     for _sg, (_i, _v) in (M.get("seg_entry") or {}).items():
         s.item(f"seg_entry_{_sg}", f"Segment {_sg.upper()}: revenue in its first consolidated year (forecast year {_i + 1})", _v, fmt=F_NUM, unit="NOKm",
                note="Segment mode: a segment with no revenue before enters at this value; later years grow with its volume and price/mix drivers")

@@ -148,8 +148,11 @@ def _model_spec():
     _grow = {"new_revenue": "{g_newc}", "new_locations": cap("loc")}.get(_ls, "{loc_g}")
     _how = {"new_revenue": "the revenue added by new locations (ramped)",
             "new_locations": "the mature revenue of the locations opened (at last year's revenue per location)"}.get(_ls, "the number of locations")
+    _lease_f = m("IF(@rev_mode=2,[lease]*(1+<cpi>)*(1+" + _grow + "),-{is_rev}*<lease>)")
+    if "lease_fc1" in ex.MARKET:      # opt-in: the first forecast year's rent from Inputs 7 (year to date + rest of year), later years grow from it
+        _lease_f = (lambda c, p, i, f_=_lease_f: f"=-{S('Inputs', 'lease_fc1')}" if i == 0 else f_(c, p, i))
     t.row("lease", "Lease payments (IFRS 16 adjustment)", "NOKm", hist=HL("lease_pay"),
-          fc=m("IF(@rev_mode=2,[lease]*(1+<cpi>)*(1+" + _grow + "),-{is_rev}*<lease>)"),
+          fc=_lease_f,
           note="Rent. Location mode: rent grows with cost inflation and " + _how + "; segment mode: % of revenue. An operating cost in the DCF")
     t.row("ebitdaal", "EBITDAaL (pre-IFRS 16)", "NOKm", bold=True, line=True,
           hist=m("{ebitda}+{lease}"), fc=m("{ebitda}+{lease}"))
@@ -171,8 +174,10 @@ def _model_spec():
           hist=m("{ebitda}+{da}+{rou_dep}+{special}"), fc=m("{ebitda}+{da}+{rou_dep}+{special}"))
     t.row("ebit_m", "EBIT margin (reported)", "%", fmt=F_PCT, italic=True, hist=m("{ebit}/{is_rev}"), fc=m("{ebit}/{is_rev}"))
     t.blank()
+    _seas = "seasonal_debt" in ex.MARKET          # opt-in: interest on the average intra-year borrowing above the year-end net debt
     t.row("netfin", "Net financial items excl. leases", "NOKm", hist=HL("netfin"),
-          fc=lambda c, p, i, f_=m("-[nibd]*IF([nibd]>0,<rdebt>,<rcash>)"): f_(c, p, i) + (f"+{I('netfin_fc1')}" if i == 0 else ""),
+          fc=lambda c, p, i, f_=m("-[nibd]*IF([nibd]>0,<rdebt>,<rcash>)"), g_=m("{is_rev}*<rdebt>"): f_(c, p, i)
+          + (f"+{I('netfin_fc1')}" if i == 0 else "") + (f"-{I('seasonal_debt')}*{g_(c, p, i)[1:]}" if (_seas and i > 0) else ""),
           note="Interest on opening net debt (avoids circularity); first year plus one-offs already booked (Inputs 7)")
     t.row("lease_int", "Interest on lease liabilities", "NOKm", hist=HL("lease_int"), fc=m("{lease}*<lint>"))
     t.row("pbt", "Profit before tax", "NOKm", bold=True, line=True,
@@ -192,9 +197,14 @@ def _model_spec():
     _iss = "shares_issue_ye1" in ex.MARKET
     sh_fc = lambda c, p, i: ((f"={I('shares_dil')}" + (f"-{I('shares_issue_ye1')}" if _iss else "") if i == 0
                               else f"={p}{ROWS[('Model', 'shares')]}" + (f"+{I('shares_issue_ye1')}" if (_iss and i == 1) else ""))
-                             + f"+{c}{ROWS[('Model', 'buyback')]}/{c}{ROWS[('Model', 'bb_price')]}")
+                             + (f"-{I('bb_fc1_after')}/{c}{ROWS[('Model', 'bb_price')]}" if (i == 0 and "bb_fc1" in ex.MARKET)
+                                else f"+{c}{ROWS[('Model', 'buyback')]}/{c}{ROWS[('Model', 'bb_price')]}"))
     t.row("shares", "Diluted shares", "m", fmt=F_NUM1, hist=HL("shares"), fc=sh_fc, note="Reduced by buybacks (section 4)")
-    t.row("eps", "EPS", "NOK", fmt=F_NOK, bold=True, hist=m("{np_sh}/{shares}"), fc=m("{np_sh}/{shares}"))
+    _eavg = "shares_avg_fc1" in ex.MARKET      # opt-in: EPS on weighted-average shares (first year from Inputs, then the average of opening and closing)
+    t.row("eps", "EPS", "NOK", fmt=F_NOK, bold=True, hist=m("{np_sh}/{shares}"),
+          fc=(lambda c, p, i, f_=m("{np_sh}/AVERAGE([shares],{shares})"), g_=m("{np_sh}"): (g_(c, p, i) + f"/{I('shares_avg_fc1')}") if i == 0 else f_(c, p, i))
+          if _eavg else m("{np_sh}/{shares}"),
+          note="Weighted-average shares (first year: Inputs 7; then the average of opening and closing)" if _eavg else None)
     t.row("g_eps", "EPS growth", "%", fmt=F_PCT, italic=True, hist_from=1,
           hist=m('IF([eps]<=0,"n.m.",{eps}/[eps]-1)'), fc=m('IF([eps]<=0,"n.m.",{eps}/[eps]-1)'))
     t.row("dps", "DPS", "NOK", fmt=F_NOK, hist=HL("dps"), fc=m("MAX(0,{eps}*<payout>)"))
@@ -237,7 +247,8 @@ def _model_spec():
     t.blank()
     # ------------------------------------------------------------------ 4
     t.section("4. Financing and balance sheet roll-forward")
-    t.row("div_paid", "Dividends paid", "NOKm", hist=HL("div_paid"), fc=m("-[dps]*[shares]"),
+    t.row("div_paid", "Dividends paid", "NOKm", hist=HL("div_paid"),
+          fc=lambda c, p, i, f_=m("-[dps]*[shares]"): f"=-{I('div_fc1')}" if (i == 0 and "div_fc1" in ex.MARKET) else f_(c, p, i),
           note="Dividend for year t-1 is paid in year t")
     t.row("nibd_pre", "NIBD before buybacks", "NOKm", italic=True, indent=1,
           fc=lambda c, p, i, f_=m("[nibd]-({fcff}+{netfin}+{special})-{div_paid}" if ex.ENGINE.get("tax_base") == "ebit"
@@ -247,7 +258,8 @@ def _model_spec():
     t.row("bb_price", "Assumed buyback price", "NOK", fmt=F_NOK, italic=True, indent=1,
           fc=lambda c, p, i: f"={I('price')}*(1+{DR('bb_g')})^{i + 1}", note="Current share price grown at the rate on Drivers E")
     t.row("buyback", "Share buybacks", "NOKm", indent=1,
-          fc=m(f"IF({DR('bb_on')}=1,-MAX(0,{DR('lev_t')}*{{ebitdaal}}-{{nibd_pre}}),0)"),
+          fc=lambda c, p, i, f_=m(f"IF({DR('bb_on')}=1,-MAX(0,{DR('lev_t')}*{{ebitdaal}}-{{nibd_pre}}),0)"):
+          (f"=-{I('bb_fc1')}" if (i == 0 and "bb_fc1" in ex.MARKET) else f_(c, p, i)),
           note="Cash above the target leverage (Drivers E) is returned when the switch is on")
     t.row("nibd", "Net interest-bearing debt excl. leases", "NOKm", key_row=True, hist=HL("nibd"),
           fc=m("{nibd_pre}-{buyback}"), note="NIBD before buybacks plus cash used for buybacks")
@@ -406,18 +418,24 @@ def _dcf_spec():
     b.item("tp_dcf", "DCF value per share (NOK)" if "pw_uplift" not in ex.MARKET else "DCF leg: base DCF + scenario-weighting uplift (NOK)",
            lambda: f"={B('dcf_ps')}" + (f"+{S('Inputs', 'pw_uplift')}" if "pw_uplift" in ex.MARKET else ""), fmt=F_NOK)
     b.item("tp_peer", "Peer multiples value per share (NOK)",
-           lambda: f"={S('Inputs', 'peer_ext')}" if "peer_ext" in ex.MARKET else f"={S('Comps', 'peer_val')}", fmt=F_NOK)
+           lambda: (f"={S('Inputs', 'peer_ext')}" if "peer_ext" in ex.MARKET else f"={S('Comps', 'peer_val')}")
+           + (f"*{S('Drivers', 'exit')}/({S('Drivers', 'exit')}-{S('Drivers', 'adj_exit')})"
+              if ex.MARKET.get("peer_scen_derate") else ""), fmt=F_NOK,
+           note="Scaled by the active scenario's exit-multiple adjustment (bear de-rating / bull re-rating; 1 in the base)"
+           if ex.MARKET.get("peer_scen_derate") else None)
     b.item("tp_fair", "Blended fair value per share (NOK)",
            lambda: f"={B('tp_dcf')}*{S('Inputs', 'w_dcf')}+{B('tp_peer')}*{S('Inputs', 'w_peers')}", fmt=F_NOK, bold=True)
     b.item("tp_ke", "Cost of equity", lambda: f"={S('WACC', 'ke')}", fmt=F_PCT)
     b.item("tp_roll", "Roll-forward factor (12 months)", lambda: f"=IF({S('Inputs', 'roll12')}=1,1+{B('tp_ke')},1)", fmt=F_FAC)
     b.item("tp_div", "Less: expected dividend next 12 months (NOK)",
-           lambda: f"=IF({S('Inputs', 'roll12')}=1,Model!$L${ROWS[('Model', 'dps')]},0)", fmt=F_NOK)
+           lambda: (f"=IF({S('Inputs', 'roll12')}=1,Model!$L${ROWS[('Model', 'dps')]}-{S('Inputs', 'dps_paid_fc1')}+0.5*Model!$M${ROWS[('Model', 'dps')]},0)"
+                    if "dps_paid_fc1" in ex.MARKET else f"=IF({S('Inputs', 'roll12')}=1,Model!$L${ROWS[('Model', 'dps')]},0)"), fmt=F_NOK)
     b.item("tp_raw", "12-month target price, unrounded (NOK)", lambda: f"={B('tp_fair')}*{B('tp_roll')}-{B('tp_div')}", fmt=F_NOK)
     b.item("tp", "Target price (NOK)", lambda: f"=ROUND({B('tp_raw')}/{S('Inputs', 'round_to')},0)*{S('Inputs', 'round_to')}",
            fmt=F_NOK, bold=True)
     b.item("tp_up", "Upside / (downside) to target price", lambda: f"={B('tp')}/{B('price')}-1", fmt=F_PCT)
-    b.item("tp_dy", "Expected dividend yield (next 12 months)", lambda: f"=Model!$L${ROWS[('Model', 'dps')]}/{B('price')}", fmt=F_PCT)
+    b.item("tp_dy", "Expected dividend yield (next 12 months)",
+           lambda: f"={B('tp_div')}/{B('price')}" if "dps_paid_fc1" in ex.MARKET else f"=Model!$L${ROWS[('Model', 'dps')]}/{B('price')}", fmt=F_PCT)
     b.item("tp_tr", "Expected total return", lambda: f"={B('tp_up')}+{B('tp_dy')}", fmt=F_PCT, bold=True)
     b.item("tp_excess", "Excess return: expected total return minus cost of equity", lambda: f"={B('tp_tr')}-{B('tp_ke')}", fmt=F_PCT,
            bold=True, note="A fairly priced share returns its cost of equity – only the excess justifies a rating")

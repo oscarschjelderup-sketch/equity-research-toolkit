@@ -5,6 +5,8 @@ import sys
 import time
 import pythoncom
 import win32com.client as w32
+import xl_retry
+xl_retry.rerun_on_busy(__file__)   # Excel busy (RPC_E_CALL_REJECTED): the run is started again, at most three times
 T0 = time.time()
 
 

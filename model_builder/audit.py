@@ -442,17 +442,25 @@ def process_checks(case: Case) -> list[Result]:
     if ytd:
         months = float(ytd["months"])
         probs, parts = [], []
+        # opt-in YTD['prior'] = the same period of the last actual year (rev, ebitda, np on the model's basis): the expected rest of the year
+        # follows last year's seasonality (last actual year from the model less that period) instead of a straight-line run-rate
+        prior = ytd.get("prior") or {}
         for k, row in (("rev", "Model|is_rev"), ("ebitda", "Model|ebitda"), ("np", "Model|np")):
             y, fy = ytd.get(k), v1(row)
             if not (_num(y) and _num(fy)):
                 continue
             rest = fy - y
             exp_ = y / months * (12 - months)
-            parts.append(f"{k} {fy:,.0f} = {ytd['period']} {y:,.0f} + rest of year {rest:,.0f} (run-rate {exp_:,.0f})")
+            basis = "run-rate"
+            last_fy = (case.hist(row) or [None])[-1]
+            if _num(prior.get(k)) and _num(last_fy) and prior[k] > 0:
+                exp_ = y * (last_fy / prior[k] - 1)
+                basis = "last year's seasonality"
+            parts.append(f"{k} {fy:,.0f} = {ytd['period']} {y:,.0f} + rest of year {rest:,.0f} ({basis} {exp_:,.0f})")
             if y > 0 and rest < 0:
                 probs.append(f"{k}: the forecast year is below what is already reported (implied rest of year {rest:,.0f})")
             elif exp_ > 0 and abs(rest / exp_ - 1) > YTD_TOL[k]:
-                probs.append(f"{k}: implied rest of year {rest / exp_ - 1:+.0%} vs the year-to-date run-rate")
+                probs.append(f"{k}: implied rest of year {rest / exp_ - 1:+.0%} vs the year to date ({basis})")
         d = "; ".join(parts) or "no comparable lines"
         out.append(_flag(case, "C1", name, d + " – " + "; ".join(probs), "Elkem review 27 Nov 2026 (F1)") if probs
                    else Result("C1", name, PASS, d, "Elkem review 27 Nov 2026 (F1)"))
@@ -511,6 +519,30 @@ def process_checks(case: Case) -> list[Result]:
         out.append(Result("C4", name, WARN, d + " – " + "; ".join(warns), "Elkem review 27 Nov 2026 (E10)"))
     else:
         out.append(Result("C4", name, PASS if n_rows else NA, d, "Elkem review 27 Nov 2026 (M7)"))
+    # C5 – the base case against its own kill criteria in EVERY forecast year (the workbook's Checks sheet tests the next year only).
+    # A KILL row may carry dict(from_year=YYYY) as its 7th element: the criterion applies from that year (e.g. after a planned build-out).
+    name = "Base case consistent with its own kill criteria (every forecast year)"
+    hits, n5 = [], 0
+    yrs = case.years(FC) if case.has("Model|is_rev") else []
+    for row_ in kill:
+        lab, key, direction, th = row_[0], row_[1], row_[2], row_[3]
+        opt = row_[6] if len(row_) > 6 and isinstance(row_[6], dict) else {}
+        rk = next((f"{sh}|{key}" for sh in ("Model", "Analysis") if case.has(f"{sh}|{key}")), None)
+        if not rk or not _num(th):
+            continue
+        n5 += 1
+        for y, v in zip(yrs, case.row(rk)):
+            yi = int(str(y)[:4]) if str(y)[:4].isdigit() else None      # header cells read '2026E' (or a number)
+            if not _num(v) or (yi and _num(opt.get("from_year")) and yi < opt["from_year"]):
+                continue
+            if (direction == "below" and v < th) or (direction == "above" and v > th):
+                hits.append(f"{lab}: {yi or y}E {v:.3g} vs {th:.3g}")
+    d = f"{n5} model-row criteria tested in every forecast year"
+    if hits:
+        out.append(_flag(case, "C5", name, d + " – " + "; ".join(hits[:6]) + ": change the forecast or the threshold (or date it with from_year)",
+                         "Borr review 30 Nov 2026 (kill criteria not breached by our own base)"))
+    else:
+        out.append(Result("C5", name, PASS if n5 else NA, d, "Borr review 30 Nov 2026 (kill criteria not breached by our own base)"))
     return out
 
 

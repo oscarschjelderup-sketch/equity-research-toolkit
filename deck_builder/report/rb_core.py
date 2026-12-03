@@ -87,7 +87,8 @@ def md(s) -> str:
     for part in s.split("**"):
         out.append(f"<b>{part}</b>" if bold else part)
         bold = not bold
-    return "".join(out)
+    # *italic* (single asterisks around non-blank text; SATS review 3 Dec 2026: the asterisks were printed raw)
+    return re.sub(r"(?<![*\w])\*(?=\S)([^*<>]+?)(?<=\S)\*(?![*\w])", lambda m_: "<i>" + m_.group(1) + "</i>", "".join(out))
 
 
 # ------------------------------------------------------------------ html blocks
@@ -123,7 +124,15 @@ def exhibit(title: str, body: str, source: str, date: str, note: str | None = No
         raise ValueError(f"exhibit '{title}' needs a source and a date")
     n = f"<div class='note'>Note: {md(note)}</div>" if note else ""
     return (f"<figure class='ex {cls}'><figcaption>{md(title)}</figcaption>{body}{n}"
-            f"<div class='src'>Source: {md(source)}. Data as of {esc(date)}.</div></figure>")
+            f"<div class='src'>Source: {md(_src_clean(source))}. Data as of {esc(str(date).rstrip('.'))}.</div></figure>")
+
+
+def _src_clean(source: str) -> str:
+    """No doubled 'Source:' prefix and no doubled full stop in an exhibit's source line (SATS review, 3 Dec 2026)."""
+    s = str(source).strip()
+    if s.lower().startswith("source:"):
+        s = s[7:].strip()
+    return s.rstrip(". ")
 
 
 def section(sid: str, title: str, lead: str | None = None, body: str = "", number: int | None = None, cont: bool = False) -> str:
@@ -162,7 +171,10 @@ def cols(*parts, widths=None):
 
 
 def kv(rows, cls="kv"):
-    return f"<table class='{cls}'>" + "".join(f"<tr><td class='txt'>{md(k)}</td><td>{v}</td></tr>" for k, v in rows) + "</table>"
+    """Key-value rows; a long text value wraps left-aligned instead of pushing the table off the page (SATS review, 3 Dec 2026)."""
+    _long = lambda v: len(re.sub(r"<[^>]+>", "", str(v))) > 70  # noqa: E731
+    wrap = " class='txt'"
+    return f"<table class='{cls}'>" + "".join(f"<tr><td class='txt'>{md(k)}</td><td{wrap if _long(v) else ''}>{v}</td></tr>" for k, v in rows) + "</table>"
 
 
 def placeholder(what: str, how: str = "") -> str:
@@ -226,6 +238,7 @@ table.num tr.rule td { border-top: 1px solid #003255; }
 table.num tbody tr:nth-child(even) td { background: #FAFCFD; }
 table.kv { font-size: 8.5pt; } table.kv td { padding: 2.4px 3px; border-bottom: 0.5px solid #E3EAEE; text-align: right; white-space: nowrap; }
 table.kv td.txt { text-align: left; color: #333; white-space: normal; }
+table.kv.wrap { width: 100%; table-layout: fixed; } table.kv.wrap td { white-space: normal; text-align: left; } table.kv.wrap td.txt { width: 20%; }
 table.wrap td, table.wrap th { white-space: normal !important; vertical-align: top; }
 .est { display: inline-block; font-size: 5.6pt; font-weight: 700; color: #003255; background: #D6E6EC; border-radius: 2px; padding: 0 2px; margin-left: 3px; vertical-align: 1px; }
 th .est { color: #003255; background: #D6E6EC; }
@@ -240,7 +253,7 @@ th .est { color: #003255; background: #D6E6EC; }
 .front .main { width: 63%; } .front .rail { width: 37%; }
 .front .brand { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #003255; padding-bottom: 4px; margin-bottom: 10px; }
 .front .brand .t1 { font: 700 9pt Arial; color: #003255; letter-spacing: 0.4px; }
-.front .brand .t2 { font: 7pt Arial; color: #6B6B6B; }
+.front .brand .t2 { font: 7pt Arial; color: #6B6B6B; } .front .brand .t2[style] { white-space: nowrap; }
 .front .co { font: 700 22pt/1.05 Arial; color: #003255; margin: 2px 0 0 0; }
 .front .title { font: 400 15pt/1.15 Arial; color: #003255; margin: 2px 0 8px 0; }
 .front .abstract { font-size: 10.6pt; line-height: 1.3; color: #222; margin-bottom: 9px; }
@@ -252,6 +265,7 @@ th .est { color: #003255; background: #D6E6EC; }
 .front .rec .r3 { font-size: 7.6pt; color: #333; }
 .front .rail h4 { font: 700 7.6pt Arial; color: #003255; margin: 7px 0 2px 0; border-bottom: 1px solid #81B0C0; text-transform: uppercase; letter-spacing: 0.3px; }
 .front .rail table.kv { font-size: 7.6pt; }
+.front .rail table.kv { width: 100%; table-layout: fixed; } .front .rail table.kv td.txt { width: 47%; } .front .rail table.kv td { white-space: normal; }
 .front .fin { margin-top: 8px; }
 .front .fin table { font-size: 7.8pt; }
 .front .disc { font-size: 6.6pt; color: #444; border-top: 1px solid #81B0C0; margin-top: 8px; padding-top: 3px; }

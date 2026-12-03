@@ -246,6 +246,9 @@ CELLS[("Comps", "peer_low")] = f"G{CR['avg']}"
 CELLS[("Comps", "peer_high")] = f"I{CR['avg']}"
 CELLS[("Comps", "year")] = f"C{CR['yr']}"
 CELLS[("Comps", "bridge")] = f"C{CR['bridge']}"
+for _k in ("evs", "evebitda", "evebit", "pe"):           # the implied-value rows by multiple (read by the report's peer-value exhibit)
+    for _c, _n in zip("CDEFGHIJ", ("metric", "q1", "med", "q3", "v_q1", "val", "v_q3", "inc")):
+        CELLS[("Comps", f"iv_{_k}_{_n}")] = f"{_c}{CR[_k]}"
 
 
 def write_comps(wb):

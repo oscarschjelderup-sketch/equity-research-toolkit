@@ -466,3 +466,137 @@ file per new case) passes on the merged branch.
   `ENGINE['adj_from']` (Norwegian) all keep the first forecast year at nine months reported plus Q4E in every
   scenario. The merge put them behind `mb_inputs.scen_from()`: `ENGINE['scen_from']` is the name to use, the other
   two are aliases so the three cases build unchanged.
+
+## 2026-12-03 – SATS third edition: nine months booked, the balance sheet rolled from 30 September, the cost of capital by the house rules
+
+The second edition (2 Nov 2026: price 43.95, DCF 54.4, target 58, BUY) predates the lessons of the four reviewed cases. This edition
+applies them to SATS and lets the numbers land (branch `case-sats-3`).
+
+- **Result.** Price NOK 46.45 (2 Dec 2026 close), DCF 54.4 → **63.2**, peer value 60.5, target 58 → **67**, **BUY** by the house rule
+  (expected total return 48 % vs Ke 9.2 %). Bear / base / bull 12-month values 49 / 67 / 85 (DCF 41.5 / 63.2 / 85.0; 25/50/25 %). The price
+  implies a 2033 EBIT margin before IFRS 16 of 12.6 % against ours 16.5 % (2026E 14.3 %, 2025 11.7 %), or a WACC of 10.6 %. Gate passed in
+  full (Checks, verify_dcf Python = Excel 63.164, audit no FAIL/FLAG with C1, C2, C4 PASS, case gate, base rates, what-if C3, stress).
+- **Bridge, measured** (verify_dcf replica, cumulative; `examples/SATS/data/bridge_2026-12-03.json`): valuation date +0.21; shares after
+  the Oct-Nov buybacks and their cash +0.06; 2026E = 9M + Q4E with the variable cost shares re-based +2.27 (+8.24 for the 2026 drivers alone,
+  −5.97 for re-basing 2027-33 – read together); Q4E cash in the EV bridge +1.23; home-index fitness betas −6.64; rf 4.71 % → 4.217 % +3.69;
+  size premium 1.0 % → 0 % +7.92. Cash flows +3.8, cost of capital +5.0. At the second edition's WACC the new cash flows give 58.2.
+- **2026E = 9M reported + one Q4E**, built per country (Q4 2025 × Q3 2026 local growth × the further NOK strengthening, Oct 1-Dec 2 FX) and per
+  cost line; the location engine's 2026 drivers are solved in `sats_data._fit_2026()`. The 9M lease cost and owned D&A are taken on the
+  company's APM basis (derived from the quarterly EBITDA/EBIT before IFRS 16) so the model, the quarter preview and the text carry the same Q4
+  (revenue 1 434, EBITDA after leases 265, net profit 147). One fixed-cost inflation must fit the lease line, so the variable personnel share
+  is re-based to 12.6 % of revenue for every year (11.2 % before) – a judgement listed for the author; the 11.2 % run is a what-if (69.6).
+- **The balance sheet rolls from 30 Sep 2026 with no free plug:** 2026E net debt 898 = 1 065 − Q4E cash 285 + buybacks 53 (Oct-Nov) + 65
+  (December, EST); equity 1 384 = 1 355 + 147 − 118. Inputs 7 carries the items one by one; the one derived line (+76.7) is the gap between
+  the driver-based free cash flow and the cash reported for 9M + Q4E. The Q4E cash the stub does not value is in the EV bridge (EST, +236 less
+  the Oct-Nov buybacks 53).
+- **Cost of capital:** beta = median of the four listed fitness operators regressed on their home indices (5y monthly, n = 61, standard
+  errors shown; Blume; unlevered ex leases) 0.88 → relevered 1.00; SATS's own 0.69 (s.e. 0.34, R² 6 %) shown, not used; rf = Norway 10y on the
+  valuation date (4.217 %), 3-month mean 4.443 % as a what-if; **size premium 0 % as ANALYSE.md 1.2's table gives above NOK 5bn** – the first
+  two editions' 1.0 % was not the table; it is a what-if (55.2 / TP 61 BUY; with the 3-month rf 53.5 / 60 BUY). WACC 8.55 % (9.06 %).
+- **Other rules applied:** `ENGINE['scen_from'] = 1`; the what-if file is written from `WHATIF_RUNS` in the data module (27 runs; the 15 the
+  text cites exist; runs that change nothing were dropped); kill criteria dated with their latest observation and none breached (KILL 7th
+  element, KILL_TEXT, KILL_OBS); peer value reproduced step by step in the report; one bear and one bull value (49 / 85); page 1 states
+  where we differ from consensus (near term we do not: ±1 %; the long-run margin) and that the upside is mostly earnings, ~a third discount rate.
+  Historical multiples stay on each year's own year-end share count (EPS 2025 2.39 on year-end shares vs 2.35 reported on the weighted count).
+- **Template changes (opt-in, backwards compatible; the other cases' workbooks unchanged, maps regenerated with keys added only):**
+  (1) `MARKET['div_fc1']`, `['bb_fc1']`, `['bb_fc1_after']` – Inputs 7 items for distributions already paid in the first forecast year
+  (`mb_inputs`, `mb_model`: dividends, buybacks and the first-year share count); (2) `Comps|iv_*` cells in the map (`mb_val`) and an opt-in
+  `report['peer_value_table']` exhibit that rebuilds the peer value (`rb_sections`); (3) `MARKET['cons_tp_source']` for the front-page
+  consensus-target label; (4) the own-history chart's last label "Now (fwd)" → "Fwd" (it ran into the last year's label).
+- **Left to the author:** the size premium (house table 0 % vs the case's earlier 1.0 %), the personnel re-basing, the December buyback EST,
+  whether to log a new view. Nothing was written to the research book or the judgement log; the builder published the report to the
+  dashboard home (`cases/reports_pdf/SATS/`).
+
+## 2026-12-03 – SATS third edition after the red-team review: margin capped at 15 %, EPS on weighted shares, kill lines at the bear
+
+An independent review of the first build of the day (1 fatal, 5 major, 17 minor, 8 layout faults; 46 figures checked, 7 off) was checked
+point by point and implemented with the advisor's decisions.
+
+- **Result.** DCF 63.2 → **57.7**, target 67 → **62**, **BUY** (expected total return 37 % vs Ke 9.2 %; the BUY line is a target of ~51.4). Bear /
+  base / bull 12-month values 43 / 62 / 82 (DCF 36.7 / 57.7 / 78.8); deep bear = stress #4 (2023-25 mean margins) DCF 36.1 / TP 40, SELL. The price
+  implies a 2033 margin of 12.4 % (ours 15.0 %) or a WACC of 10.0 %. Gate passed in full (verify_dcf Python = Excel 57.698).
+- **Bridge from the first build (measured):** margin cap −5.47 on the DCF (target 66.60 → 62.42 unrounded); EPS on weighted shares −0.17 (P/E leg
+  60.49 → 59.86, DPS 1.53 → 1.49); the 12-month dividend in the roll-forward −0.17 (1.53 → 1.66); target 62. From the second edition (2 Nov): 54.4 →
+  57.7 = cost of capital +4.5, cash flows −1.2 (2026 booked +3.8, the cap −5.0).
+- **Terminal margin (F3, advisor):** the drivers give 16.5 % in 2033, above every listed company-operated fitness peer (Life Time 13.5 %, fitness
+  median 9.4 %, lease-adjusted). The base glides from 2027E's 14.85 % to 15.0 % in 2033 through the variable other-opex share (a stated peer
+  ceiling, solved by a Python copy of the engine in `sats_data._wb_forecast`); the uncapped path, 16 / 14 % glides, flat at 2026E, flat at 13.0 /
+  12.5 % and fixed personnel costs at wage growth (+0.75pp a year) are what-if runs and a table on the valuation page. B19 and A4 answered.
+- **EPS on the weighted-average share count (F1, advisor):** history = reported basic EPS (Hist shares = weighted averages from note 4 of the Q4
+  reports; year-end counts in `SHARES_YE` for market caps); 2026E on 195.43m weighted diluted shares (EST from the 9M 196.47m), later years on the
+  average of opening and closing shares. **Audit A11 still reports PASS** – not because an estimate differs: the check counts the consensus lines
+  that are not available (EBIT, year 3) as "not within ±2 %". On the available lines every gap is within ±2 % (revenue +0.3 / +0.4 %, EBITDA +0.8 /
+  +0.2 %, EPS +0.3 / −1.0 %). audit.py, ANALYSE.md and the gate were not changed; the policy question is listed for the author.
+- **Kill lines at the bear (F2):** FY2027 EBIT adj. margin below 14.0 % and currency-adjusted ARPM growth below +2.5 % for FY2027, both judged at the
+  Q4 2027 report; members per club and cash conversion kept; reported-NOK price/mix and leverage are watch lines. Our bear's 2027E margin is
+  14.03 % – it sits on the 14.0 % line, not below it; the ARPM line trips (bear ~2.45 %).
+- **Bear coherent (F4):** the peer leg moves with the scenario's exit-multiple de-/re-rating (`MARKET['peer_scen_derate']`), so the bear's 12-month
+  value is 43 (SELL), not 49; page 1 shows the bear DCF, its total return against Ke and names stress #4 as the deep bear.
+- **Facts (F8-F12, F17):** 52-week closes 46.95 / 38.60 (unadjusted), clubs 273 → 268 (net −5; the "3 openings, 6 closures" was not in the source),
+  738 000 insider shares (two-thirds of the holding), rf 7 Oct 4.682 % (the second edition's 4.71 % kept in its bridge step, relabelled), opex
+  "+6 % cc against revenue +7 % cc", 2027E net profit 4 % below consensus, one 2026E EBITDA-before-IFRS-16 number (1 030), the target's dividend =
+  the next twelve months.
+- **Rejected or not done, with reason:** F14 (drop fitness EV/EBIT) – kept the all-peer leg and printed the peer-group sensitivity (fitness 66.9,
+  Nordic 56.2) instead; F20 (segment-mode stress) – reported as it comes out, not removed (stress_test.py is generic); F21 (lease-consistent beta) –
+  stated as an open assumption, peers' lease intensities not collected; F19 (stale pitch deck) – labelled in the README, not rebuilt.
+- **Template changes (opt-in unless noted; the other cases' workbooks and maps unchanged):** `MARKET['shares_avg_fc1']` (weighted EPS),
+  `['dps_paid_fc1']` (12-month dividend), `['peer_scen_derate']` (peer leg in scenarios), VARIANT metric key `margin_gap`, `SHARES_YE` for market
+  caps in the own-history exhibit, `report['owners_note']`, `MARKET['rpu_fmt']`, competition/macro `date`. Generic report fixes: `md()` renders
+  *italic*; source lines lose a doubled "Source:" and full stop; raw floats in audit text rounded; the stress table explains its asterisk; range-bar,
+  fan and line charts keep their labels inside; **`kv()` lets long values wrap** – the disclosures box had pushed the page wider than A4, so Chrome
+  printed the whole report shrunk to fit (the reason the SATS reports were ~25 pages). At true size the report is 38 pages and the key-figures
+  table moves to page 2 (as in the Europris and Norwegian reports). Other cases with long key-value rows will print at true size when rebuilt.
+
+## 2026-12-03 – A first forecast year that is mostly reported: small template additions from a private case's update
+
+A private case was brought up to date after its Q3 report with 2026E = nine months reported + an explicit Q4. Four things the
+template could not express without a plug, and two layout faults, were fixed generically; every change is opt-in or a layout
+fix, and the committed examples build unchanged (69 tests, three new in `tests/test_partly_reported_year.py`, fictional data only).
+
+- **Rent for the first forecast year from Inputs 7** (`MARKET['lease_fc1']`, `mb_inputs`, `mb_model`, `verify_dcf.py`): in location
+  mode the rent row grows last year's rent with inflation and the openings, so nine months of actual lease payments could only be
+  matched by bending CPI (which also drives the fixed cost base). The first year now reads the reported year to date plus the forecast
+  quarter, and later years grow from that level. Absent the key, the layout and every formula are as before.
+- **C1 against last year's seasonality** (`audit.py`): with `YTD['prior']` (the same months of the last actual year, on the model's
+  basis) the expected rest of the year is the year to date × (last full year / same period last year − 1) instead of a straight-line
+  run-rate. A retailer whose fourth quarter is the largest flagged on the run-rate although its Q4 matched last year's pattern; without
+  `prior` the check is unchanged.
+- **Quarter preview from the YTD totals** (`rb_sections.quarter_preview`): a company with no quarterly history before the reported
+  period (an IPO prospectus gives full years and H1 only) has no Q1–Q2 rows; when the YTD block covers exactly those months, its totals
+  stand in for the rows and the previewed quarter is still the full year less what is booked.
+- **SOTP from a later year** (`sotp_runs.py`, `SOTP['from_year']`): the "existing estate" step zeroed the openings of every forecast
+  year, including openings already made in a year that is mostly reported; `from_year=1` keeps the first year as in the base case.
+- **Layout:** the report's SOTP exhibit printed the keys of `sotp_<case>.json` (case, price, shares …) instead of its steps – it now
+  shows each step, what it adds and the cumulative value; the disclosures box and the front-page rail let long values wrap. Before
+  this, a table wider than the page made Chrome shrink every page of the PDF to fit, so reports built earlier are printed smaller than
+  the CSS says; a rebuild prints them at their designed size and longer.
+- **Excel busy** (`xl_retry.py`, called by `excel_finalize`, `stress_test`, `whatif_runs`, `sotp_runs`): on the new PC hidden Excel
+  instances intermittently answer COM calls with RPC_E_CALL_REJECTED, which failed the build gate's stress test on a model that passes
+  it. pywin32 has no message filter, so the script reruns itself (at most three attempts, only on exactly that error, closing the Excel
+  processes the failed attempt started); any other failure passes through unchanged.
+
+## 2026-12-03 – After the review of the same case: kill criteria in every year, seasonal borrowing, a size-premium band-edge rule
+
+An independent review of the private case's update (above) led to these generic changes; all opt-in or backwards compatible, the
+committed examples unchanged (C5 passes on all six committed workbooks), tests in `tests/test_partly_reported_year.py`.
+
+- **Audit C5 – the base case against its own kill criteria in every forecast year.** The workbook's Checks row tests the next year
+  only, so a base case that breached its own cash-conversion kill in years two and three passed the gate. C5 reads every forecast year
+  of each KILL row that points at a model row; a row may carry `dict(from_year=YYYY)` as its 7th element when the criterion applies
+  only from a later year. A breach is a FLAG (the gate refuses) unless `META['reasons']['C5']` explains it.
+- **Seasonal borrowing** (`MARKET['seasonal_debt']`, opt-in): interest is charged on opening net debt, which for a retailer that builds
+  stock in H1 and releases it at Christmas understates the year's interest. The input is the average intra-year draw above the year-end
+  net debt as a share of revenue, charged at the debt rate from the second forecast year (the first has `netfin_fc1`). P&L only: FCFF
+  and the DCF are unchanged.
+- **SOTP rows by step** (`SOTP['rows_by_step']`): driver rows set at a given step of `sotp_runs.py`, so a cost share that depends on the
+  store mix (a segment with its own margin) follows each step; the last step must leave the base case.
+- **Report:** a case without year-end prices in its history (listed this year) prints one line instead of empty trailing-multiple charts;
+  `report['owners']` may be a sentence explaining why the list is missing (no author instruction on the page); the segment history shows
+  one row when volume and locations are the same series; the company row in the peer table is labelled as our estimate years; the
+  stress-test line names the research stresses that flag by design; the Excel retry also covers DISP_E_MEMBERNOTFOUND while a hidden
+  Excel is still opening the workbook.
+- **House-method proposal (not code): the size premium near a band edge.** ANALYSE.md 1.2 maps the equity value to a premium in bands
+  (> NOK 5bn 0 %, 2–5bn 1 %, …). Read on one day's close, a price 3 % higher can move a case across an edge and its target by 10 %+.
+  Proposed rule: look the band up on the average market value since the listing (or the last three months for listed companies), and
+  do not switch band on a single close; show the other band only as a flip. A liquidity premium for a recently listed, thinly traded
+  share (within the 3pp cap) is a separate, stated judgement. Applied in the private case; the ANALYSE.md text is left for the author.

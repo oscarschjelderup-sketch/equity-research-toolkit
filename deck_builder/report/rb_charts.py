@@ -137,7 +137,7 @@ def line(x, series, unit=None, size=(5.2, 2.2), avg=None, markers=False, labels_
         if labels_last:
             last = [(xx, v) for xx, v in zip(x, vals) if v is not None]
             if last:
-                ax.text(last[-1][0], last[-1][1], " " + _lab(last[-1][1], unit), fontsize=6, va="center", color=colors[k % len(colors)])
+                ax.text(last[-1][0], last[-1][1], "   " + _lab(last[-1][1], unit), fontsize=6, va="center", color=colors[k % len(colors)])
     if avg is not None:
         ax.axhline(avg[0], color=GREY, linewidth=0.8, linestyle="--")
         ax.text(x[0], avg[0], avg[1], fontsize=6, color=GREY, va="bottom")
@@ -147,6 +147,9 @@ def line(x, series, unit=None, size=(5.2, 2.2), avg=None, markers=False, labels_
     if len(series) > 1:
         ax.legend(frameon=False, ncol=min(len(series), 4), loc="upper left", bbox_to_anchor=(0, 1.14))
     _dates(ax, list(x))
+    if labels_last:                                  # room for the end labels (they were clipped at the right edge)
+        lo_, hi_ = ax.get_xlim()
+        ax.set_xlim(lo_, hi_ + (hi_ - lo_) * 0.10)
     return _svg(fig)
 
 
@@ -207,8 +210,8 @@ def price_fan(dates, prices, index=None, index_label="OSEBX (rebased)", horizon_
         for lab, v, c in points:
             ax.plot([x0, horizon_date], [y0, v], color=c, linewidth=0.8, linestyle="--")
             ax.plot([horizon_date], [v], marker="o", color=c, markersize=3)
-            ax.text(horizon_date, v, "  " + lab, fontsize=6, va="center", color=c)
-        ax.text(x0, y0, f"  {y0:.1f}", fontsize=6, va="bottom", color=NAVY)
+            ax.text(horizon_date, v, "    " + lab, fontsize=6, va="center", color=c)
+        ax.text(x0, y0, f"{y0:.1f} ", fontsize=6, va="top", ha="right", color=NAVY)
         ax.set_xlim(dates[0], horizon_date + (horizon_date - dates[0]) * 0.22)
     ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:.0f}"))
     ax.legend(frameon=False, ncol=2, loc="upper left", bbox_to_anchor=(0, 1.14))
@@ -241,7 +244,11 @@ def range_bars(rows, current, target, unit="NOK", size=(5.2, 3.0), xlabel="Value
     ax.set_yticklabels([r[0] for r in rows], fontsize=6.3)
     ax.set_xlabel(xlabel)
     ax.grid(axis="y", visible=False)
-    ax.set_ylim(-0.6, len(rows) + 0.3)
+    ax.set_ylim(-0.6, len(rows) + 0.6)
+    vals = [v for row in rows for v in row[1:] if v is not None] + [current] + ([target] if target is not None else [])
+    if vals:                                         # every range inside the axis, with room for its end labels
+        lo_, hi_ = min(vals), max(vals)
+        ax.set_xlim(lo_ - (hi_ - lo_) * 0.10, hi_ + (hi_ - lo_) * 0.08)
     return _svg(fig)
 
 

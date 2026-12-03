@@ -25,13 +25,13 @@ where every assumption is visible, sourced and stress-tested.
 
 ## The SATS ASA case
 
-| As of 30 October 2026 (close), share price NOK 43.95 – second edition after the Q3 2026 report | |
+| As of 2 December 2026 (close), share price NOK 46.45 – third edition after an independent review (nine months of 2026 reported, cost of capital rebuilt, terminal margin capped) | |
 |---|---|
-| Recommendation | **BUY**, 12-month target price **NOK 58** (+32%, 36% total return); first edition 6 Oct 2026: NOK 54 at a price of 39.75 |
-| DCF value per share / blended fair value | NOK 54.4 / NOK 54.1 (70% DCF, 30% peer multiples) |
-| Bear / base / bull (DCF) | NOK 31 / 54 / 78, probability-weighted 54 |
-| What the share price implies | an EBIT margin (pre-IFRS 16) of 13.3% in 2033 – we model 15.9%, SATS earned 11.7% in 2025 and 13.6% in the twelve months to Q3 2026 |
-| WACC / terminal growth | 9.1% / 2.0%, terminal value 66% of EV |
+| Recommendation | **BUY**, 12-month target price **NOK 62** (+33%, 37% total return); second edition 2 Nov 2026: NOK 58 at 43.95; first edition 6 Oct 2026: NOK 54 at 39.75 |
+| DCF value per share / blended fair value | NOK 57.7 / NOK 58.3 (70% DCF, 30% peer multiples) |
+| Bear / base / bull (DCF today; 12-month values) | NOK 36.7 / 57.7 / 78.8; 43 / 62 / 82 |
+| What the share price implies | an EBIT margin (pre-IFRS 16) of 12.4% in 2033 – we model 15.0% (capped; the drivers give 16.5%); SATS earned 11.7% in 2025 and 14.3% in 2026E (nine months reported + Q4E) |
+| WACC / terminal growth | 8.6% / 2.0% (rf 4.22% on 2 Dec 2026, home-index fitness peer beta, size premium 0% per ANALYSE.md; 1.0% gives DCF 50.5, still BUY), terminal value 67% of EV |
 
 The thesis is operating leverage: about 70% of personnel costs and 60% of other operating costs are fixed per club and
 rent is indexed per club, so price increases and fuller clubs lift the margin. The market prices in little of it.
@@ -48,7 +48,7 @@ a year against a target of 8-12, NOK 9m per club against guidance of 7-8m, buyba
 | ![From revenue growth to cash and shareholder returns](docs/img/sats_slide_15.png) | ![Peer group](docs/img/sats_slide_16.png) |
 | ![Competitive landscape and macro backdrop](docs/img/sats_slide_18.png) | |
 
-Files in [`examples/SATS`](examples/SATS): the workbook, the full 19-slide deck (four content slides plus a twelve-slide
+Files in [`examples/SATS`](examples/SATS): the workbook (third edition), the full 19-slide deck (first edition, 6 Oct 2026 – not rebuilt) (four content slides plus a twelve-slide
 appendix for Q&A) and the six-slide submission version. `build_deck.py --review` builds the same deck without the team
 slide and with a neutral cover for readers outside the competition. *A case exercise, not investment advice.*
 
@@ -67,7 +67,7 @@ carries a source and a date; estimates are marked EST; data we do not have says 
 
 *The fictional Example Company – every section filled with invented, labelled data (`deck_builder/example_deck.py`).*
 
-The SATS edition of 2 November 2026 (after the Q3 2026 report) is in [`examples/SATS/report`](examples/SATS/report) – 25 pages built through the full gate; `docs/rapport/sats-sammenligning.md` compares it page by page with a full-length broker note.
+The SATS third edition of 3 December 2026 is in [`examples/SATS/report`](examples/SATS/report) – 38 pages built through the full gate, with the second edition of 2 November beside it and the measured DCF bridge between them in `examples/SATS/data/`; `docs/rapport/sats-sammenligning.md` compares it page by page with a full-length broker note.
 
 | ![SATS report front page](docs/img/sats_report_p01.png) | ![SATS investment case](docs/img/sats_report_p02.png) |
 |---|---|
@@ -155,7 +155,7 @@ Choices that matter:
 
 ## What would make the case wrong
 
-A red-team pass on our own BUY, with the model's answers:
+A red-team pass on our own BUY, with the model's answers (first edition, 8 Oct 2026; the third edition's flips are on the report's "What we do not know" page):
 
 - **The BUY is a bet on prices outrunning costs.** Price growth 0.5pp lower and cost inflation 0.5pp higher every year
   give NOK 35 – a SELL. Price growth 1pp lower alone gives NOK 32. Price/mix below 1.5% is kill criterion #1.
